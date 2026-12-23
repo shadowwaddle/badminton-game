@@ -1,0 +1,217 @@
+import * as THREE from 'three';
+import { Game, PERFECT, WINDOW, HOLD } from './game.js';
+import { LEVELS } from './ai.js';
+import { buildHall, ShuttleView, Dust } from './scene.js';
+import { Character, makePose } from './character.js';
+import { nudge } from './between.js';
+import { sfx, unlock } from './audio.js';
+import { Touch } from './touch.js';
+
+const $ = id => document.getElementById(id);
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+const hall = buildHall(scene), shuttle = new ShuttleView(scene), dust = new Dust(scene);
+const looks = [
+  { skin: 0xd9a077, shirt: 0xff8a3d, panel: 0xfff1dc, shorts: 0x232a5c, sock: 0xfff6e8, stripe: 0xff7a2d, shoe: 0x2f6bff, hair: 0x2c1d1b, trim: 0xfff1dc, dark: 0x8f3f1c, ink: '#232a5c', name: 'FEATHER', number: '8' },
+  { skin: 0xf0c6a4, shirt: 0x6a4df0, panel: 0x35d6b0, shorts: 0xddd6f5, skirt: 0xf7f4ff, sock: 0xf7f4ff, shoe: 0xff5f7a, hair: 0x5a2f22, trim: 0x5ff0c4, dark: 0x2f1f80, ink: '#ffffff', name: 'RIVAL', number: '21', long: true, slim: true },
+];
+const chars = looks.map(l => new Character(scene, l));
+const spot = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.33, 24), new THREE.MeshBasicMaterial({ color: 0xcdf5ff, transparent: true, opacity: 0.85 }));
+spot.rotation.x = -Math.PI / 2; spot.position.y = 0.025; scene.add(spot);
+const pulse = new THREE.Mesh(spot.geometry, new THREE.MeshBasicMaterial({ color: 0x6ff0bd, transparent: true })); pulse.rotation.x = -Math.PI / 2; scene.add(pulse);
+
+// Which way the feet are set, drawn on the floor under the player while waiting.
+const feet = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 1.5), new THREE.MeshBasicMaterial({ color: 0x6ff0bd, transparent: true, opacity: 0 })); feet.rotation.order = 'YXZ'; feet.rotation.x = -Math.PI / 2; scene.add(feet);
+let baseFov = 40, crisp = 1;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.3, 800 / h)) * crisp); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = baseFov = w / h < 1.3 ? 56 : 40; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+// If a device cannot keep up, draw a little softer; if that does not help, the drawing was not the problem, so put it back.
+const pace = { n: 0, sum: 0, before: 0, done: false };
+function watchPace(dt) {
+  if (pace.done || dt > 0.045) return; pace.sum += dt; if (++pace.n < 150) return;
+  const avg = pace.sum / pace.n; pace.n = pace.sum = 0;
+  if (pace.before && avg > pace.before * 0.9) { crisp = Math.min(1, crisp / 0.8); pace.done = true; resize(); }
+  else if (avg > 0.0195 && crisp > 0.6) { pace.before = avg; crisp *= 0.8; resize(); } else pace.before = 0;
+}
+
+const opts = { level: 'Club', points: '11', assist: '0', ...JSON.parse(localStorage.getItem('feather') || '{}') };
+if (!LEVELS[opts.level]) opts.level = 'Club';
+$('level').innerHTML = Object.keys(LEVELS).map(l => `<button data-v="${l}">${l}</button>`).join('');
+function paint() { for (const k of ['level', 'points', 'assist']) for (const b of $(k).children) { b.classList.toggle('on', b.dataset.v === opts[k]); b.setAttribute('aria-pressed', b.dataset.v === opts[k]); } localStorage.setItem('feather', JSON.stringify(opts)); }
+for (const k of ['level', 'points', 'assist']) $(k).onclick = e => { if (e.target.dataset.v) { opts[k] = e.target.dataset.v; paint(); } };
+paint();
+
+let game, mode = 'menu', paused = false, memo = [{}, {}], frames = [], replay = null, replayDue = 0, callUntil = 0, meterUntil = 0, acc = 0;
+const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21 });
+game = demo();
+function begin() {
+  unlock(); game = new Game({ level: LEVELS[opts.level], target: +opts.points, assist: opts.assist === '1', names: ['You', opts.level] });
+  mode = 'play'; paused = false; frames = []; replay = null; replayDue = 0; callUntil = 0; held.clear(); fresh.clear();
+  $('menu').hidden = true; $('hud').hidden = false; $('name1').textContent = opts.level; $('call').textContent = ''; $('shot').textContent = ''; $('card').className = ''; $('play').blur();
+}
+function toMenu() { mode = 'menu'; game = demo(); replay = null; replayDue = 0; frames = []; $('menu').hidden = false; $('hud').hidden = true; }
+$('play').onclick = begin;
+const touchy = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', touchy);
+const touch = new Touch($('pads'), { active: () => mode === 'play' && !paused && !replay && game.phase !== 'over', game: () => game, player: () => game.players[0] });
+$('pads').addEventListener('pointerdown', () => { unlock(); if (replay && !paused) replay = null; });
+const SKIP = touchy ? 'Tap to skip' : 'Space to skip', PAUSED = `Paused<small>${touchy ? '' : 'P to carry on, Esc for the menu'}</small>`;
+function pause(on) { paused = on; touch.clear(); held.clear(); fresh.clear(); game.players[0].key = null; $('call').innerHTML = on ? PAUSED : ''; callUntil = 0; }
+$('pause').onclick = () => { if (game.phase !== 'over') pause(!paused); };
+$('again').onclick = () => { if (game.phase === 'over') begin(); else pause(false); };
+$('quit').onclick = toMenu;
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused && game.phase !== 'over') pause(true); });
+for (const t of ['touchmove', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (mode === 'play') e.preventDefault(); }, { passive: false });
+
+// Left hand moves (WASD), right hand hits (arrows or IJKL). A direction pressed while a shot key is down aims.
+const held = new Set(), fresh = new Set(), SHOTS = {
+  ArrowRight: 'smash', KeyL: 'smash', ArrowUp: 'clear', KeyI: 'clear', ArrowDown: 'drop', KeyK: 'drop', ArrowLeft: 'drive', KeyJ: 'drive',
+};
+let shotCode = null;
+addEventListener('keydown', e => {
+  if (mode !== 'play') return;
+  if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
+  if (e.repeat || e.metaKey || e.ctrlKey) return;
+  if (game.phase === 'over') { if (e.code === 'Enter') begin(); if (e.code === 'Escape') toMenu(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (paused && e.code === 'Escape') return toMenu(); pause(!paused); return; }
+  if (replay) { if (e.code === 'Space' || e.code === 'Enter') replay = null; }
+  const me = game.players[0];
+  if (/^Key[WASD]$/.test(e.code)) {
+    held.add(e.code); if (paused || replay) return;
+    if (me.key) fresh.add(e.code); else { const d = axes(held); if (d.x || d.y) game.tap(me, e.code, d.x, -d.y); }
+  }
+  else if (paused || replay) return;
+  else if (game.phase === 'point') nudge(game, me);
+  else if (e.code === 'Space') game.hop(me);
+  else if (SHOTS[e.code]) { game.press(me, SHOTS[e.code]); if (me.key) { shotCode = e.code; } }
+});
+addEventListener('keyup', e => {
+  held.delete(e.code); fresh.delete(e.code);
+  if (e.code === shotCode) { shotCode = null; if (mode === 'play' && !paused && !replay) game.release(game.players[0]); fresh.clear(); }
+});
+addEventListener('blur', () => { shotCode = null; if (mode === 'play' && !paused && game.phase !== 'over') pause(true); });
+const axes = s => ({ x: s.has('KeyD') - s.has('KeyA'), y: s.has('KeyW') - s.has('KeyS') });
+function input() { const m = axes(new Set([...held].filter(k => !fresh.has(k)))), a = axes(fresh); return { x: m.x, y: m.y, aimX: a.x, aimY: a.y, stick: touchy && !held.size ? touch.axes() : null }; }
+
+function say(big, small, secs) { const c = $('call'); c.textContent = big; const s = document.createElement('small'); s.textContent = small; c.append(s); callUntil = performance.now() + secs * 1000; }
+function handle(e) {
+  const loud = mode === 'play', who = game.players[e.player], x = who?.x ?? 0, far = e.player === 1;
+  if (e.type === 'landed') dust.puff(x, who.z, 5); else if (e.type === 'slide') dust.puff(x, who.z, 9, (who.lungeDir?.x ?? 0) * 0.8, (who.lungeDir?.z ?? 0) * 0.8); else if (e.type === 'plant' && e.hard) dust.puff(x, who.z, 3);
+  if (e.type === 'hit') {
+    if (!loud) return;
+    sfx.hit(e.kmh, e.q, e.name, e.pt.x, far); card(e.name, e.kmh, e.player === 0); $('rally').textContent = `Shot ${game.shots}`;
+    if (e.player === 0) meter(e.err, e.held);
+    // Impact: a kick of the camera and a buzz. Never a freeze, which reads as a stutter.
+    const heavy = /mash|kill/.test(e.name) ? Math.min(1, e.kmh / 320) : 0, clean = e.player === 0 && Math.abs(e.err) <= PERFECT && !e.held;
+    if (e.player === 0) navigator.vibrate?.(heavy ? 25 : 10);
+    shake = Math.max(shake, heavy * (e.player === 0 ? 1 : 0.5));
+    if (clean) { const b = $('burst'), v = new THREE.Vector3(e.pt.x, e.pt.y, e.pt.z).project(camera); b.style.left = `${(v.x + 1) * 50}%`; b.style.top = `${(1 - v.y) * 50}%`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  } else if (e.type === 'feed' && loud) sfx.hit(40, 0.5, 'feed', x, far); else if ((e.type === 'caught' || e.type === 'pick') && loud) sfx.swish(0.12, x);
+  else if (e.type === 'whiff' && loud) { sfx.swish(0.3, x); if (e.player === 0) { card('Missed', 0, false); } }
+  else if (e.type === 'fooled' && loud) { sfx.gasp(); $('timing').textContent = 'Wrong-footed!'; $('timing').className = 'held'; }
+  else if (e.type === 'stuck') { if (loud && e.player === 0) { quickAt = game.now; pulse.material.color.set(0xff8a5c); } }
+  else if (e.type === 'quick' && loud) { quickAt = game.now; pulse.material.color.set(0x6ff0bd); }
+  else if (e.type === 'split' && loud) sfx.split(x, far);
+  else if (e.type === 'step' && e.burst) { dust.puff(x, who.z, 2); if (loud) sfx.push(x, far); }
+  else if (e.type === 'step' && loud) sfx.step(far ? 0.2 : 0.26, x, far);
+  else if (loud && /^(plant|landed|dive|slide|jump)$/.test(e.type)) sfx[e.type](x, far, e.hard);
+  else if ((e.type === 'lunge' || e.type === 'dash') && loud) sfx.push(x, far);
+  else if (e.type === 'point') {
+    const joy = Math.min(1, 0.25 + e.shots / 22 + (e.clean ? 0.2 : 0)); hall.cheer(joy * 1.6);
+    if (!loud) return;
+    if (e.why === 'Net') sfx.net(); else sfx.land(e.spot.x); sfx.cheer(joy);
+    say(e.clean ? (e.winner === 0 ? 'Your point' : `${opts.level}'s point`) : e.why, e.clean ? `${e.why}, ${e.shots} shots` : e.winner === 0 ? 'Your point' : `${opts.level}'s point`, 1.6);
+    if (e.clean && (e.shots >= 9 || /smash|kill/i.test(e.why))) replayDue = game.now + 0.8;
+  } else if (e.type === 'game' && loud) say(e.winner === 0 ? 'Game to you' : `Game to ${opts.level}`, `${e.score[0]} – ${e.score[1]}`, 3);
+  else if (e.type === 'match') { if (!loud) { game = demo(); return; } say(e.winner === 0 ? 'You win the match' : `${opts.level} wins the match`, touchy ? '' : 'Enter to play again, Esc for the menu', 1e6); }
+  else if (e.type === 'next') { $('rally').textContent = ''; }
+}
+function card(name, kmh, mine) {
+  $('shot').textContent = name; if (kmh) { const s = document.createElement('small'); s.textContent = `${kmh} km/h`; $('shot').append(s); }
+  $('card').className = mine ? 'on mine' : 'on'; meterUntil = performance.now() + 1500;
+}
+function meter(err, held) { // a dot springs out from the middle of the line to where the swing met the shuttle
+  const perfect = Math.abs(err) <= PERFECT, dot = $('needle'); dot.style.left = `${50 + Math.max(-1, Math.min(1, err / WINDOW)) * 48}%`; dot.classList.remove('go'); void dot.offsetWidth; dot.classList.add('go');
+  $('timing').textContent = perfect ? 'Perfect' : `${Math.abs(err) < PERFECT * 2 ? 'A touch ' : ''}${err < 0 ? 'early' : 'late'}`.replace(/^./, c => c.toUpperCase()); $('timing').className = perfect ? 'perfect' : '';
+  if (held) { $('timing').textContent = err > 0.02 ? 'Held too long' : 'Held'; $('timing').className = 'held'; }
+}
+
+const camAt = new THREE.Vector3(0, 5, 13), camTo = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), camGo = new THREE.Vector3(0, 5, 13), lookGo = new THREE.Vector3(0, 1, 0); let peek = 1;
+let lift = 0;
+function moveCamera(sh, dt, cut) {
+  if (replay) { camera.fov = baseFov; camera.updateProjectionMatrix(); const s = replay.side; camera.position.set(s * 5.6, 1.5, replay.z); camera.lookAt(sh.x * 0.5, 1 + sh.y * 0.25, sh.z * 0.55); return; }
+  const me = game.players[0];
+  if (mode === 'menu') tmp.set(-6.4, 4.4, 9.6); else { // just above the tape and nearly level, so a shuttle's height against the net is plain to see
+    const foe = game.players[1], z = 12 + Math.max(0, me.z - 4) * 0.6, r = (z - me.z) / (z - foe.z), x = me.x * 0.45, off = x + (foe.x - x) * r - me.x;
+    if (peek * off < -0.6) peek = -peek; tmp.set(x + peek * Math.min(1.7, Math.max(0, 0.8 - peek * off) / (1 - r)), 2.35, z); // lean out a little when the player would hide the rival
+  };
+  const ease = 1 - Math.exp(-dt * 7); camGo.lerp(tmp, cut ? 1 : ease); camAt.lerp(camGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.position.copy(camAt); // eased twice, so it never starts or stops sharply
+  tmp.set(mode === 'menu' ? -2.6 : me.x * 0.2 + sh.x * 0.12, (mode === 'menu' ? 0.9 : 1.5) + Math.max(0, sh.y - 3) * 0.25, mode === 'menu' ? 0 : 0.3); lookGo.lerp(tmp, cut ? 1 : ease); camTo.lerp(lookGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.lookAt(camTo);
+  // Tilt up and widen just enough to keep a high shuttle in the picture.
+  const half = baseFov / 2 * Math.PI / 180, rise = Math.atan2(sh.y - camera.position.y, camera.position.z - sh.z) - camera.rotation.x;
+  const over = mode === 'play' ? Math.max(0, rise - half * 0.8) : 0, fast = cut ? 1 : 1 - Math.exp(-dt * (over > lift ? 14 : 4));
+  lift += (over - lift) * fast; camera.rotateX(lift * 0.6); camera.fov = baseFov + lift * 0.9 * 180 / Math.PI; camera.updateProjectionMatrix();
+}
+function ring(sh) {
+  const el = $('ring'), me = game.players[0], wait = game.holding(me), held = wait > 0 && wait < HOLD + 0.04; let left = null;
+  if (mode === 'play' && !replay && !paused) {
+    if (game.phase === 'serve' && me.key) left = me.keyAt + 0.6 - game.now;
+    else if (game.phase === 'rally' && !me.pending) { const c = game.contact(me); if (c && c.t - game.now < 0.75) left = c.t - game.now; }
+  }
+  if (held && mode === 'play' && !replay && !paused) left = 0;
+  if (left === null) { el.style.display = 'none'; return; }
+  const v = new THREE.Vector3(sh.x, sh.y, sh.z).project(camera);
+  el.style.display = 'block'; el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px)`;
+  el.firstElementChild.style.inset = `${-4 - Math.max(0, left) * 75}px`; // grow the ring, not its line
+  el.classList.toggle('hold', held); el.style.setProperty('--held', `${Math.min(1, wait / HOLD) * 360}deg`);
+  el.classList.toggle('go', !held && Math.abs(left) <= PERFECT + 0.015); el.classList.toggle('late', left < -PERFECT - 0.015);
+}
+
+let lastRaw = performance.now(), last = performance.now(), first = true, shake = 0, quickAt = -9;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const real = Math.min(0.05, (ms - last) / 1000); last = ms;
+  touch.tick(); if (mode === 'play' && !paused && !document.hidden) watchPace((ms - lastRaw) / 1000); lastRaw = ms;
+  const dt = paused ? 0 : real * game.level.pace;
+  let sh, cut = first; first = false;
+  if (!replay && !paused) {
+    acc += dt; const inp = mode === 'play' ? input() : {};
+    while (acc >= 1 / 120) { acc -= 1 / 120; game.step(1 / 120, inp); for (const e of game.events.splice(0)) handle(e); }
+    if (replayDue && game.now >= replayDue) { replayDue = 0; const f = frames.filter(q => q.t > game.now - 2.9); if (f.length > 20) { replay = { f, t: f[0].t, side: 1, z: Math.sign(f.at(-1).sh.z) * -3.2 }; shuttle.past = []; } }
+  }
+  if (replay) {
+    if (!paused) replay.t += real * 0.5;
+    const i = replay.f.findIndex(q => q.t >= replay.t);
+    if (i < 0) { replay = null; cut = true; shuttle.past = []; } else { const q = replay.f[i]; q.poses.forEach((p, k) => chars[k].update(p)); sh = q.sh; $('rally').textContent = 'Replay'; card(SKIP, 0, false); }
+  }
+  if (!replay) {
+    // Draw the exact moment between two simulation steps, so motion is even at any refresh rate.
+    const view = Object.create(game); view.now = game.now + (paused ? 0 : acc); sh = view.shuttle();
+    const poses = game.players.map((p, i) => { const q = Object.create(p); q.x = p.x + p.vx * acc; q.z = p.z + p.vz * acc; if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc); return makePose(q, view, memo[i], dt); }); poses.forEach((p, i) => chars[i].update(p));
+    if (!paused) { frames.push({ t: game.now, poses, sh: { x: sh.x, y: sh.y, z: sh.z } }); while (frames[0].t < game.now - 4) frames.shift(); }
+    if ($('shot').textContent === SKIP) { $('shot').textContent = $('rally').textContent = ''; $('card').className = ''; }
+  }
+  moveCamera(sh, real, cut);
+  if (shake > 0.01) { camera.position.x += Math.sin(ms * 0.09) * shake * 0.032; camera.position.y += Math.cos(ms * 0.11) * shake * 0.032; shake *= Math.exp(-real * 11); } shuttle.update(sh, real, camera, game.traj && game.phase === 'rally' && game.now - game.traj.pts[0].t < 0.35 ? game.last?.kmh : 0); dust.update(dt); hall.update(ms / 1000, real);
+  const me = game.players[0], go = mode === 'play' && !replay && game.phase === 'rally' && game.traj.net !== 'net' ? game.intercept(me) : null;
+  const lost = mode === 'play' && !replay && game.rest?.stage === 'down' && game.rest.owner === 0 && game.phase === 'point';
+  spot.visible = !!go || lost; if (lost) { spot.position.x = game.rest.spot.x; spot.position.z = game.rest.spot.z; spot.material.color.set(0xffc15e); } if (go) { spot.position.x = go.x; spot.position.z = go.z; const d = Math.hypot(go.x - me.x, go.z - me.z); spot.material.color.set(go.pt.y < 1.75 && d < 2.4 ? 0x6ff0bd : go.late > 0 ? 0xffc15e : 0xe4ecff); }
+  const q = (game.now - quickAt) / 0.35; pulse.visible = mode === 'play' && !replay && q >= 0 && q < 1; // a well-timed first step
+  if (pulse.visible) { pulse.position.set(me.x, 0.026, me.z); pulse.scale.setScalar(0.6 + q * 2.2); pulse.material.opacity = 0.8 * (1 - q); }
+  const wait = mode === 'play' && !replay && game.phase === 'rally' && me.y <= 0 && !me.key && (game.hitter === 0 || game.now - me.splitAt < 0.3), glide = 1 - Math.exp(-real * 18);
+  feet.material.opacity += ((wait ? 0.6 : 0) - feet.material.opacity) * glide; feet.visible = feet.material.opacity > 0.02; feet.position.set(me.x, 0.023, me.z); feet.rotation.y += ((me.stance === 'long' ? 0 : Math.PI / 2) - feet.rotation.y) * glide;
+  camera.updateMatrixWorld(); ring(sh);
+  $('choices').hidden = !(mode === 'play' && (paused || game.phase === 'over')); $('again').textContent = game.phase === 'over' ? 'Play again' : 'Carry on';
+  if (mode === 'play') {
+    for (const i of [0, 1]) { const el = $('s' + i), v = String(game.score[i]); if (el.textContent !== v) { el.textContent = v; el.classList.remove('up'); void el.offsetWidth; if (v !== '0') el.classList.add('up'); } $('g' + i).textContent = '●'.repeat(game.games[i]); $('serve' + i).className = game.server === i ? 'on' : ''; }
+    for (const [id, p] of [['stamina', me], ['foeStamina', game.players[1]]]) { const el = $(id); el.firstElementChild.style.transform = `scaleX(${p.stamina})`; el.className = p.stamina < 0.2 ? 'spent' : p.stamina < 0.45 ? 'low' : ''; }
+    if (!paused && ms > callUntil && callUntil) { callUntil = 0; $('call').textContent = ''; }
+    const rest = game.phase === 'point' && !replay ? game.rest : null, send = rest?.stage === 'held' && rest.owner === 0 && game.server !== 0;
+    if (!callUntil && !paused && (send || (rest?.stage === 'down' && rest.owner === 0))) $('call').innerHTML = `<small>${send ? (touchy ? 'Tap the right side to send it over' : 'Press a shot to send it over') : 'Pick up the shuttle'}</small>`;
+    else if (!callUntil && !paused && game.phase === 'serve' && game.server === 0 && !me.key) $('call').innerHTML = touchy ? '<small>Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>' : '<small>Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>'; else if (!callUntil && !paused) $('call').textContent = '';
+    if (ms > meterUntil) $('card').className = '';
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+if (import.meta.env.DEV) window.feather = { renderer, scene, THREE, get game() { return game; }, screen: () => { const q = game.shuttle(); return new THREE.Vector3(q.x, q.y, q.z).project(camera); } };
