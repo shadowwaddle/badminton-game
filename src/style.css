@@ -42,7 +42,8 @@ kbd { background: var(--paper); color: var(--ink); border-radius: 3px; padding: 
 .stick.right::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: conic-gradient(var(--sand) var(--power, 0deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
 .stick.right i { background: var(--coral); } .stick b { position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%); white-space: nowrap; font-size: 17px; text-shadow: 0 2px 4px #000; }
 
-.stick.left { width: 128px; height: 128px; margin: -64px; } .stick.left i { width: 50px; height: 50px; margin: -25px; }
+.stick.left { width: 144px; height: 144px; margin: -72px; } .stick.left i { width: 50px; height: 50px; margin: -25px; }
+.stick.left::after { content: ""; position: absolute; inset: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #fff8e84d; } .stick.left.push::after { box-shadow: inset 0 0 0 2px var(--mint); }
 
 .stick.left::before { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 96px; margin: -48px -2.5px; border-radius: 3px; background: linear-gradient(var(--mint), transparent 38%, transparent 62%, var(--mint)); opacity: 0; transition: opacity .12s, transform .16s; } .stick.left.long::before { opacity: .8; } .stick.left.square::before { opacity: .8; transform: rotate(90deg); }
 .stick.flash { animation: flash .3s ease-out; } @keyframes flash { from { box-shadow: inset 0 0 0 4px var(--sand), 0 0 26px var(--sand); } }
@@ -58,3 +59,20 @@ h1 { margin: 0; font-size: 60px; font-weight: 900; font-style: italic; letter-sp
 @media (max-height: 500px) { #score { width: 168px; font-size: 13px; top: 10px; } .row { padding: 3px 11px; } .row strong { font-size: 17px; } #rally, #card { top: 10px; } #menu { padding-top: 16px; padding-bottom: 16px; } h1 { font-size: 38px; } .sub { margin: 12px 0; } .opts { margin-bottom: 8px; } #play { margin: 6px 0 10px; padding: 10px; } }
 @media (max-aspect-ratio: 7/10) { .touch #turn { position: fixed; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; font-size: 22px; background: var(--ink); } }
 @media (prefers-reduced-motion: reduce) { #burst.go, #needle.go, .row strong.up { animation: none; } }
+
+/* The look: dark bars with a coloured edge and chunky lettering, over a gently darkened picture edge */
+:root { --ink: #1b1620; --glass: #1d1822eb; --line: transparent; --paper: #fff3dc; --mute: #c9b9a4; --coral: #d8433f; --teal: #2f7d67; --mint: #7be0a4; --sand: #ffc94d; --pix: "Jersey 10", "Avenir Next", sans-serif; }
+html, body { background: #120c0e; }
+#view + #ring::before { content: none; } #hud::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 58%, #1207058c 118%); }
+#score, #rally, #card, #pause { border-radius: 0; box-shadow: inset 0 -3px 0 var(--coral), 0 3px 10px #0005; font-family: var(--pix); font-weight: 400; letter-spacing: .02em; }
+#score { width: 186px; padding-bottom: 3px; } .row { padding: 3px 12px; font-size: 21px; text-transform: uppercase; } .row b { border-radius: 0; } .row strong { font-size: 27px; font-weight: 400; color: var(--sand); } #foeStamina { height: 3px; margin: 1px 12px 5px; }
+#rally { padding: 6px 14px 9px; font-size: 22px; color: var(--sand); text-transform: uppercase; } #card { padding: 6px 18px 10px; font-size: 22px; text-transform: uppercase; } #shot small { font-size: 22px; } #timing { font-family: var(--pix); font-size: 19px; text-transform: none; }
+#pause { border-radius: 0; background: var(--glass); font-size: 20px; }
+#call { font-family: var(--pix); font-weight: 400; text-transform: uppercase; text-shadow: 0 4px 0 #1b1620, 0 0 2px #1b1620, 0 6px 18px #000a; } #call small { font-family: var(--pix); font-weight: 400; text-transform: none; font-size: 22px; text-shadow: 0 2px 0 #1b1620, 0 0 6px #1b1620; }
+#legs { bottom: max(9px, env(safe-area-inset-bottom)); font-family: var(--pix); font-weight: 400; font-size: 17px; width: 190px; margin-left: -95px; } #legs span { display: none; } #stamina { height: 6px; border-radius: 0; background: #1d1822d9; box-shadow: 0 0 0 2px #1d1822d9; } #stamina i, #foeStamina i { border-radius: 0; }
+button { border-radius: 0; background: #3a2f3b; font-family: var(--pix); font-weight: 400; } #menu { background: linear-gradient(90deg, #1b1620f7 78%, #1b1620d0); box-shadow: 4px 0 0 var(--coral); } h1 { font-family: var(--pix); font-style: normal; font-weight: 400; letter-spacing: .02em; } h1::after { border-radius: 0; transform: none; height: 4px; } .opts button { font-size: 20px; } .opts button.on { background: var(--teal); }
+#play, #again { background: var(--coral); color: #fff3dc; font-weight: 400; } #play { font-size: 30px; } .touch #turn { font-family: var(--pix); }
+@media (max-height: 500px) { #score { width: 164px; } .row { font-size: 19px; padding: 1px 11px; } .row strong { font-size: 24px; } #rally, #card, #shot small { font-size: 20px; } #call small { font-size: 21px; } h1 { font-size: 50px; } }
+/* The shot label sits under the score, clear of high shuttles */
+#card { left: var(--l); top: 104px; transform: none; min-width: 186px; padding: 4px 12px 8px; text-align: left; } #meter { width: 100%; margin: 8px 0 6px; }
+@media (max-height: 500px) { #card { top: 94px; min-width: 164px; } }

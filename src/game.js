@@ -3,6 +3,7 @@ import { COURT, clamp, lerp, gauss, solveShot, velocity, trajectory, sample } fr
 import { think } from './ai.js';
 import { startRest, restShuttle, tidy, carry } from './between.js';
 
+export const PACE = 1; // speed of play, the same at every level
 export const REACH = 1.3, LUNGE_REACH = 1.7, DIVE_REACH = 1.95;
 export const PERFECT = 0.05, WINDOW = 0.18;
 export const DROP = 0.38; // how long into a high serve the fingers let go
@@ -15,8 +16,10 @@ const BACKPEDAL = 0.63, TURN = 0.12, DASH = 2, REFLEX = 0.9, SAVE = 1.9; // SAVE
 // How well each one starts in each direction.
 export const STANCE = { long: { fwd: 1.2, back: 1.12, side: 0.76 }, square: { fwd: 0.84, back: 0.95, side: 1.2 } };
 // Every fresh push bursts off the mark; the strides after it are ordinary running. The split-step hop is for show and never holds anyone up.
-export const BURST = 1.5; const RUN = 0.8, GRIP = 25, // how fast the body takes up what the feet ask for: nobody starts, turns or stops in an instant
+export const BURST = 1.32; const RUN = 0.8, GRIP = 25, // how fast the body takes up what the feet ask for: nobody starts, turns or stops in an instant
    SETTLED = 3.2, SNAP = 0.45;
+// Under the thumb: lightly held is soft steps, dragged out past SOFT is a push. HOP is how long the split step has the feet off the floor.
+export const SOFT = 0.55; const HOP = 0.11, LOADED = 0.65, GALLOP = 0.27;
 // Distance covered at fraction u of a move. k is how explosive it is: 0 glides, 1.2 bursts and then plants.
 const covered = (s, u) => s.len * ((1 + s.k / 2) * u - s.k / 2 * u * u);
 // What each stroke gives up or gains. Early and in the air is best; a high backhand is a rescue.
@@ -37,7 +40,7 @@ class Player {
   reset(x, z) {
     this.x = x; this.z = z; this.vx = this.vz = this.ux = this.uz = 0; this.y = this.vy = 0; this.step = null; this.want = null; this.leap = null; this.there = null; this.moved = null; this.stance = 'long'; this.started = null; this.backpedal = BACKPEDAL; this.push = null; this.lastTap = null; this.splitAt = -9;
     this.key = null; this.keyAt = 0; this.aim = { x: 0, y: 0 }; this.swing = null; this.pending = null; this.sweet = null; this.fooledAt = -9;
-    this.busyUntil = 0; this.freeAt = 0; this.went = null; this.lungeUntil = 0; this.lungeDir = null; this.diving = false; this.ai = null; this.face = 0; this.idle = 9; this.fore = 0;
+    this.busyUntil = 0; this.freeAt = 0; this.went = null; this.lungeUntil = 0; this.lungeDir = null; this.diving = false; this.ai = null; this.face = 0; this.idle = 9; this.fore = 0; this.drv = null; this.boost = null; this.gallop = 0; this.paced = 0; this.at = null; this.sprung = null;
   }
 }
 
@@ -122,13 +125,16 @@ export class Game {
   // Where the step or jump in progress will have put this player.
   ahead(p, dt) {
     if (dt <= 0) return p;
-    const s = p.step, y = p.y > 0 ? Math.max(0, p.y + p.vy * dt - 4.905 * dt * dt) : 0, e = Math.exp(-GRIP * dt);
+    const s = p.step, y = p.y > 0 ? Math.max(0, p.y + p.vy * dt - 4.905 * dt * dt) : 0, grip = p.drv?.rate ?? GRIP, e = Math.exp(-grip * dt);
     let gx = 0, gz = 0, ex = 0, ez = 0; // what the feet still have to cover, and how fast they will be going by then
     if (s) {
       const u0 = clamp((this.now - s.t0) / s.T, 0, 1), u1 = clamp((this.now + dt - s.t0) / s.T, 0, 1), d = covered(s, u1) - covered(s, u0), v = u1 < 1 ? s.len / s.T * (1 + s.k / 2 - s.k * u1) : 0;
       gx = s.x * d; gz = s.z * d; ex = s.x * v; ez = s.z * v;
     }
-    return { x: p.x + gx + (p.ux - ex) * (1 - e) / GRIP, z: p.z + gz + (p.uz - ez) * (1 - e) / GRIP, y };
+    else if (p.drv?.v) { // under the thumb: on to the shuttle if that is where they are going, otherwise a stride or so
+      const q = p.drv, last = q.stop != null ? q.stop / q.v : 0.3, t = Math.min(dt, last); gx = q.x * q.v * t; gz = q.z * q.v * t; if (dt < last) { ex = q.x * q.v; ez = q.z * q.v; }
+    }
+    return { x: p.x + gx + (p.ux - ex) * (1 - e) / grip, z: p.z + gz + (p.uz - ez) * (1 - e) / grip, y };
   }
 
   // Where to run: the highest point on the path that can still be reached in time.
@@ -185,13 +191,13 @@ export class Game {
   watchSweet(p) {
     if (!p.key || this.phase !== 'rally' || this.hitter === p.index || p.sweet?.traj === this.traj) return;
     const c = this.contact(p); if (!c || this.now < c.t) return;
-    const s = p.step, steady = p.y <= 0 && !(p.diving && this.now < p.lungeUntil) && (!s || s.len < 0.5 || s.t0 + s.T - this.now < 0.06); // a lunge that has arrived counts
+    const s = p.step, steady = p.y <= 0 && !(p.diving && this.now < p.lungeUntil) && (s ? s.len < 0.5 || s.t0 + s.T - this.now < 0.06 : !p.drv || Math.hypot(p.vx, p.vz) < 1.1); // a lunge that has arrived counts
     p.sweet = { traj: this.traj, t: c.t, key: p.key, x: p.aim.x, set: steady && c.t - p.keyAt >= 0.18 && c.d < 1.35 };
   }
   // The little hop as the shuttle is struck, if standing or only drifting. Any push cuts straight through it.
   split(p) {
-    const s = p.step; if (p.y > 0 || this.now < p.lungeUntil || this.now < p.freeAt || this.now - p.splitAt < 0.36 || (s && (s.kind !== 'step' || s.len / s.T > SETTLED))) return false;
-    p.step = null; p.vx = p.vz = 0; p.splitAt = this.now; p.went = null; this.emit('split', { player: p.index }); return true;
+    const s = p.step, thumb = !this.cpu[p.index] && p.drv; if (p.y > 0 || this.now < p.lungeUntil || this.now < p.freeAt || this.now - p.splitAt < 0.36 || (s && (s.kind !== 'step' || s.len / s.T > SETTLED))) return false;
+    p.step = null; if (!thumb) p.vx = p.vz = 0; p.splitAt = this.now; p.went = null; this.emit('split', { player: p.index }); return true;
   }
   // A held shot arrives after the other player has guessed. They hesitate, and may already be going the wrong way.
   fool(foe, hold, turned) {
@@ -286,7 +292,7 @@ export class Game {
       }
       return true;
     }
-    const dive = g.d > 1.4; // shots already lunge for what is near, so a big swipe is for what is not
+    const dive = g.d > 1.4 && g.z * p.side < 0.7; // nobody dives backwards; shots already lunge for what is near, so a big swipe is for what is not
     return this.stretch(p, g, dive ? DIVE : BIG_LUNGE, rate * kick * (dive ? 1.7 : 1.55), dive);
   }
   // The next swipe after the first movement to this shuttle. High shuttle: jump out to it, no hurry and no need to repeat the direction.
@@ -312,7 +318,7 @@ export class Game {
     const struck = this.hitter === p.index ? -9 : this.traj.pts[0].t, burst = cmd.burst ?? (this.now - (p.lastStep ?? -9) > 0.14 || (this.cpu[p.index] && p.started !== this.traj));
     if (burst) { if (p.push) p.push.used = true; if (this.now - struck < SNAP) this.emit('quick', { player: p.index }); }
     const g = cmd.exact ? cmd : this.steer(p, cmd.x, cmd.z, cmd.d ?? STEP), turned = p.stance === 'long' && p.started !== this.traj && this.hitter !== p.index, kick = this.pushOff(p, g.x, g.z), tired = 0.62 + 0.38 * Math.min(1, p.stamina / 0.6);
-    const rate = p.speed * tired * (cmd.pace ?? 1) * (burst ? (this.now - struck < SNAP ? BURST : 1.3) : RUN) * kick * (this.now < p.busyUntil ? 0.75 : 1) * lerp(1, turned ? 1 : p.backpedal, clamp(g.z * p.side, 0, 1));
+    const rate = p.speed * tired * (cmd.pace ?? 1) * (burst ? (this.now - struck < SNAP ? BURST : 1.08) : RUN) * kick * (this.now < p.busyUntil ? 0.75 : 1) * (this.cpu[p.index] && g.d > 1.8 && -g.z * p.side > 0.7 ? 1.15 : 1) * lerp(1, turned ? 1 : p.backpedal, clamp(g.z * p.side, 0, 1));
     // The last step to a low or distant shuttle is a lunge.
     const left = g.i ? g.i.t - this.now : 9;
     if (g.i && g.d > 0.5 && g.d < LUNGE + 0.4 && left < 0.7 && (g.i.pt.y < 1.5 || g.i.late > 0)) this.stretch(p, g, LUNGE, rate * 1.25, false, 0.025);
@@ -342,7 +348,7 @@ export class Game {
     if (d > reach + 0.2 || pt.y < 0.06 || pt.z * p.side < 0) { p.busyUntil = this.now + 0.35; this.emit('whiff', { player: p.index }); return; }
     const timing = clamp(1 - Math.max(0, Math.abs(err) - PERFECT) / (WINDOW - PERFECT), 0.1, 1);
     const stretch = clamp((d - 0.8) / 0.85, 0, 1), behind = clamp((pt.z - p.z) * p.side - 0.2, 0, 1);
-    const stroke = p.swing?.stroke ?? this.stroke(p, pt), run = this.now < p.lungeUntil ? (p.diving ? 0.9 : 0.5) : Math.hypot(p.vx, p.vz) / 5.2;
+    const stroke = p.swing?.stroke ?? this.stroke(p, pt), run = this.now < p.lungeUntil ? (p.diving ? 0.9 : 0.5) : Math.max(0, Math.hypot(p.vx, p.vz) - 0.9) / 4.3; // settling steps cost nothing
     const before = sample(this.traj, this.now - 1 / 60), pace = Math.hypot(pt.x - before.x, pt.y - before.y, pt.z - before.z) * 60;
     const rushed = clamp((pace - 9) / 17, 0, 1); // a fast shuttle is hard to control
     const back = p.y <= 0 && !p.step?.dash ? clamp(p.vz * p.side / 2.2, 0, 1) : 0; // hitting while backing away: no weight behind it
@@ -415,9 +421,10 @@ export class Game {
       if (!i || this.now - p.leap.at > 1.4) p.leap = null;
       else if (i.t - this.now < 0.44 && this.grounded(p)) { p.leap = null; if (i.pt.y > 1.4 && this.jumpOut(p, i.x - p.x || p.side * 0.01, i.z - p.z)) return null; }
     }
-    if (p.key && p.sweet?.traj === this.traj && p.sweet.set) return null; // set and waiting: feet stay planted
-    if (p.key && i) { const go = this.reachFor(p); if (go) return go === 'lunge' ? null : go; }
-    if (input.stick && !(p.key && i && d < 0.95)) return this.stickMove(p, input.stick, i);
+    const st = this.phase === 'rally' ? input.stick : null;
+    if (p.key && p.sweet?.traj === this.traj && p.sweet.set) return st ? { drive: true, x: 0, z: 0, v: 0, rate: 16 } : null; // set and waiting: feet stay planted
+    if (p.key && i) { const go = this.reachFor(p); if (go === 'lunge') return null; if (go && !(st?.mag > 0.15)) return st ? { drive: true, x: go.x, z: go.z, v: p.speed * 0.95, rate: 16, stop: go.d } : go; }
+    if (st) return p.key && i && d < 0.95 ? { drive: true, x: d > 0.02 ? (i.x - p.x) / d : 0, z: d > 0.02 ? (i.z - p.z) / d : 0, v: Math.min(2.6, d * 7), rate: 16, stop: d } : this.drive(p, st, i);
     if (p.want && this.now - p.want.at < 0.16) return p.want;
     p.want = null;
     // Swinging: small adjusting steps are automatic, getting there is not. Holding a direction: stop once in place instead of dancing past it.
@@ -426,47 +433,69 @@ export class Game {
     const l = Math.hypot(mx, mz); return { x: mx / l, z: mz / l };
   }
 
-  // Thumb stick: push the way you want to go, further for longer, quicker strides. Left alone, the player drifts back to base after a shot.
-  // Jumps and dives are never automatic here. They belong to the swipe.
-  stickMove(p, st, i) {
-    if (this.phase !== 'rally') return null;
-    p.backpedal = 0.8;
-    const mine = this.hitter === p.index, base = this.baseOf(p), sx = st.x * p.side, sz = -st.y * p.side; // stick up is towards the net
-    if (st.mag >= 0.55 && (!p.push || p.push.x * sx + p.push.z * sz < 0.6)) p.push = { x: sx, z: sz, at: this.now, used: false }; else if (st.mag < 0.25) p.push = null;
-    let tx, tz, hit = null, pace = st.mag < 0.55 ? 0.35 + 0.4 * st.mag : 0.75 + 0.25 * st.mag;
-    if (st.mag < 0.15) {
-      if (!mine || this.now - this.traj.pts[0].t < 0.12) return null;
-      tx = base.x; tz = base.z; pace = 0.8; // an easy drift, there to be overruled
-    } else {
-      const reach = 0.45 + 0.7 * st.mag; tx = p.x + sx * reach; tz = p.z + sz * reach;
-      if (i) {
-        const ax = i.x - p.x, az = i.z - p.z, l = Math.hypot(ax, az);
-        if (l < 0.35) { // arrived: stay put while the stick is simply still held, but a fresh push is an adjustment
-          if (p.there !== this.traj) { p.there = this.traj; p.thereAt = this.now; }
-          if (p.push && p.push.at <= p.thereAt) hit = i;
-        } else if ((ax * sx + az * sz) / l > 0.72) hit = i;
+  // Thumb stick. There are no committed steps here: direction and speed are the thumb's, every tick, and the body follows within a few hundredths
+  // of a second. Dragging out past SOFT, or swinging the stick somewhere new, is a push with a burst in it; straight off the split step it is a big one.
+  // Never lets go of control except for the lunge at the end. Left alone, the player drifts back to base after a shot.
+  drive(p, st, i) {
+    p.backpedal = 0.88; const now = this.now, mine = this.hitter === p.index, sx = st.x * p.side, sz = -st.y * p.side, out = st.mag >= SOFT, struck = this.traj.pts[0].t; // stick up is towards the net
+    const tired = 0.62 + 0.38 * Math.min(1, p.stamina / 0.6), run = p.speed * RUN * tired;
+    if (st.mag < 0.12) {
+      p.push = null; p.gallop = 0; if (!mine || now - struck < 0.12) return { drive: true, x: 0, z: 0, v: 0, rate: 15 };
+      const b = this.baseOf(p), dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz); return { drive: true, x: d ? dx / d : 0, z: d ? dz / d : 0, v: d < 0.12 ? 0 : Math.min(run * 0.8, d * 3), rate: 9, stop: d };
+    }
+    let x = sx, z = sz, stop = null, held = false, l = 9, c = 0;
+    if (i) { const ax = i.x - p.x, az = i.z - p.z; l = Math.hypot(ax, az); c = l > 0.02 ? (ax * sx + az * sz) / l : 1; }
+    // Pushes
+    if (st.mag < SOFT - 0.09) p.push = null;
+    const landed = !mine && p.splitAt >= struck && now - p.splitAt >= HOP && p.sprung !== this.traj; let shove = false;
+    if (out && (!p.push || p.push.x * sx + p.push.z * sz < 0.6)) { shove = !p.boost || now - p.boost.at > 0.2; p.push = { x: sx, z: sz, at: now }; }
+    else if (p.push) { p.push.x += (sx - p.push.x) * 0.06; p.push.z += (sz - p.push.z) * 0.06; }
+    if (landed) { if (out && c > 0.3 && p.started !== this.traj) shove = true; p.sprung = this.traj; } // already leaning the right way as the feet come down
+    if (shove) {
+      const quick = !mine && now - struck < LOADED, kick = this.pushOff(p, sx, sz); p.boost = { at: now, amp: quick ? 0.55 : 0.15, kick };
+      p.stamina = Math.max(0, p.stamina - 0.012); if (quick && kick >= 0.92) this.emit('quick', { player: p.index }); this.emit('step', { player: p.index, burst: true }); p.paced = 0;
+    }
+    let v = out ? run * lerp(0.86, 1, (st.mag - SOFT) / (1 - SOFT)) : lerp(0.5, 2, st.mag / SOFT) * tired;
+    // From the back of the court to the net you run, not shuffle: it builds over the first stride.
+    const f = -sz * p.side, far = i && c > 0.6 ? l > 0.9 : Math.abs(p.z) > 2.7; p.gallop += ((out && f > 0.7 && far ? 1 : 0) - p.gallop) * 0.06; v *= 1 + GALLOP * p.gallop;
+    v *= lerp(1, 0.93, clamp(-f, 0, 1)) * (now < p.busyUntil ? 0.85 : 1) * (now - p.splitAt < HOP ? 0.8 : 1);
+    const b = p.boost, since = b ? now - b.at : 9; if (since < 0.45) { v *= (1 + b.amp * clamp((0.45 - since) / 0.3, 0, 1)) * lerp(1, b.kick, 0.6); }
+    if (i && c > 0.7 || l < 0.35) { // roughly towards the shuttle: bend the line a little and do not run past it
+      if (l < 0.35) {
+        if (p.at?.traj !== this.traj) p.at = { traj: this.traj, x: sx, z: sz, mag: st.mag, free: false };
+        if (p.at.x * sx + p.at.z * sz < 0.8 || Math.abs(p.at.mag - st.mag) > 0.3) p.at.free = true; // the thumb has something else in mind
+        if (!p.at.free) { held = true; v = Math.min(v, l * 6); x = l > 0.02 ? (i.x - p.x) / l : 0; z = l > 0.02 ? (i.z - p.z) / l : 0; stop = l; }
+      } else if (!p.at?.free || p.at.traj !== this.traj) {
+        const w = 0.65 * clamp((c - 0.7) / 0.2, 0, 1); x = sx * (1 - w) + (i.x - p.x) / l * w; z = sz * (1 - w) + (i.z - p.z) / l * w; const n = Math.hypot(x, z) || 1; x /= n; z /= n; stop = l; v = Math.min(v, 0.6 + l * 7);
+        // The last stride to a low or distant shuttle is a lunge.
+        const left = i.t - now; if (out && l > 0.5 && l < LUNGE + 0.4 && i.pt.y < 1.85 && (i.pt.y < 1.5 || i.late > 0) && left < Math.max(0.2, l / (run * 1.35)) + 0.16 && this.grounded(p)) { this.stretch(p, { x: (i.x - p.x) / l, z: (i.z - p.z) / l, d: l, i }, LUNGE, Math.max(run * 1.35, v), false, 0.025); return null; }
       }
     }
-    if (hit) { tx = hit.x; tz = hit.z; }
-    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < (hit ? 0.12 : 0.3)) return null;
-    const x = dx / d, z = dz / d;
-    const burst = !!p.push && !p.push.used, stride = burst ? 1.45 : 1.2; // each fresh push is a burst; a light touch only walks
-    return { x, z, d, reach: d / Math.max(1, Math.ceil(d / stride - 0.08)), exact: true, i: hit, burst, pace };
+    return { drive: true, x, z, v, stop, rate: held ? 18 : since < 0.2 && b.amp > 0.3 ? 22 : 14 };
   }
 
   move(p, cmd, dt) { const was = p.step; this.feet(p, cmd, dt); if (this.phase === 'point' && !p.step && !was) { p.ux = p.vx; p.uz = p.vz; return; } this.glide(p, dt); }
   // The steps ask for a speed; the body follows with its own weight. Distance is unchanged, only the corners are rounded off.
   glide(p, dt) {
-    const k = 1 - Math.exp(-GRIP * dt); p.ux += (p.vx - p.ux) * k; p.uz += (p.vz - p.uz) * k; p.vx = p.ux; p.vz = p.uz;
+    const k = 1 - Math.exp(-(p.drv?.rate ?? GRIP) * dt); p.ux += (p.vx - p.ux) * k; p.uz += (p.vz - p.uz) * k; p.vx = p.ux; p.vz = p.uz;
     p.x += p.vx * dt; p.z += p.vz * dt; p.x = clamp(p.x, -3.9, 3.9);
     const z = clamp(p.z * p.side, 0.4, 7.8); if (z !== p.z * p.side) p.vz = p.uz = 0; p.z = z * p.side;
-    if (!p.step) p.stamina = Math.min(1, p.stamina + 0.065 * dt); // breath comes back only while the feet are still
+    const v = Math.hypot(p.vx, p.vz);
+    if (p.drv && v > 0.6) { // running costs breath, and every stride lands
+      p.stamina = Math.max(0, p.stamina - (v > 2.2 ? 0.019 : 0.004) * v * dt); p.paced += v * dt; if (p.paced > (v > 2.2 ? 1.15 : 0.62)) { p.paced = 0; this.emit('step', { player: p.index, soft: v < 2.2 }); }
+    } else if (!p.step) p.stamina = Math.min(1, p.stamina + 0.065 * dt); // breath comes back only while the feet are still
   }
   feet(p, cmd, dt) { const was = p.step; this.stride(p, cmd, dt); const s = p.step; if (s && s !== was) { const v = s.len / s.T * (1 + s.k / 2); p.vx = s.x * v; p.vz = s.z * v; } } // no gap between one stride and the next
   stride(p, cmd, dt) {
+    p.drv = null;
     if (p.y > 0) { p.vy -= 9.81 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.busyUntil = Math.max(p.busyUntil, this.now + 0.1); this.emit('landed', { player: p.index }); } }
     if (this.phase === 'serve') { p.vx = p.vz = 0; p.step = null; return; }
     if (this.phase === 'point' && !p.step) { if (p.y <= 0 && this.now >= p.lungeUntil && this.now >= p.freeAt) { p.stamina = Math.min(1, p.stamina + 0.065 * dt); return; } p.vx = p.vz = 0; } // walking about: see between.js
+    if (cmd?.drive) {
+      if (p.step?.kind === 'step' && !p.step.reflex && !p.step.dash) p.step = null;
+      if (!p.step && p.y <= 0) { const go = this.now >= p.freeAt ? cmd.v : 0; p.vx = cmd.x * go; p.vz = cmd.z * go; p.drv = { rate: cmd.rate, stop: cmd.stop, v: go, x: cmd.x, z: cmd.z }; return; }
+      cmd = null;
+    }
     const s = p.step;
     if (s) {
       const jolt = s.kind === 'step' && !s.reflex && !s.dash && !s.burst && !!cmd?.burst; // a real push cuts straight through a walk

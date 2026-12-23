@@ -33,3 +33,5 @@ test('between points nobody teleports, a shuttle hit miles wide is still fetched
     assert.equal(g.phase, 'serve'); assert.ok(t < 12, `${t}`); assert.equal(g.server, winner);
   }
 });
+
+test('the game runs at the same speed at every level; only the opponent changes', () => { for (const l of Object.values(LEVELS)) assert.ok(!('pace' in l)); });

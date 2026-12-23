@@ -56,12 +56,18 @@ test('stick: about three strides across the court, then a drift back to the midd
   run(2, { stick: stick(0, 0, 0) }); assert.ok(Math.hypot(p.x, p.z - 3.6) < 0.45, `drifted to ${p.x}, ${p.z}`);
   const b = go(); b.run(0.3, { stick: stick(0, 0, 0) }); assert.ok(b.p.x > -1.95); b.run(0.6, { stick: stick(-1, 0) }); assert.ok(b.p.x < -2, `${b.p.x}`);
 });
-test('every fresh push bursts at once, holding just runs, and a light touch walks', () => {
-  const go = mag => { const { g, p, run } = rally(); p.x = -1.5; g.hitter = 0; g.last = { name: 'Lift', kmh: 60 }; g.traj.end = 99; run(0.5, { stick: stick(-0.01, 0, 0) }); p.x = -1.5; p.step = null; g.events.length = 0; const x = p.x; run(0.15, { stick: stick(1, 0, mag) }); const first = p.x - x; run(0.5, { stick: stick(1, 0, mag) }); return { first, steps: g.events.filter(e => e.type === 'step' && e.player === 0).map(e => !!e.burst) }; };
-  const full = go(1), light = go(0.4); assert.ok(full.first > 0.6, `${full.first}`); assert.ok(full.first > light.first * 2.5); assert.equal(full.steps[0], true); assert.ok(full.steps.slice(1).every(b => !b)); assert.ok(!light.steps.includes(true));
+test('off the split step a push is a big one, otherwise it is measured, holding just runs, and a light touch walks', () => {
+  const go = (mag, split) => {
+    const { g, p, run } = rally(), flight = () => ({ pts: [{ t: g.now, x: 0, y: 3, z: -3 }, { t: g.now + 99, x: 0, y: 3, z: -3 }], land: { x: 0, z: -3 }, end: g.now + 99 });
+    p.x = -1.5; g.hitter = 0; g.last = { name: 'Lift', kmh: 60 }; g.traj = flight(); run(0.1, { stick: stick(0, 0, 0) }); if (split) { g.traj = flight(); g.hitter = 1; p.splitAt = -9; g.split(p); }
+    p.ux = p.uz = p.vx = p.vz = 0; g.events.length = 0; const x = p.x; run(0.15, { stick: stick(1, 0, mag) }); const first = p.x - x; run(0.5, { stick: stick(1, 0, mag) });
+    return { first, steps: g.events.filter(e => e.type === 'step' && e.player === 0).map(e => !!e.burst) };
+  };
+  const big = go(1, true), full = go(1), light = go(0.4); assert.ok(big.first > full.first * 1.5, `${big.first} v ${full.first}`); assert.ok(full.first > light.first * 2, `${full.first} v ${light.first}`);
+  assert.equal(full.steps[0], true); assert.ok(full.steps.slice(1).every(b => !b)); assert.ok(!light.steps.includes(true));
 });
 test('the hop never delays a push, and turning the stick bursts the new way', () => {
-  const { g, p, run } = rally(); p.splitAt = -9; g.split(p); const x = p.x; run(0.05, { stick: stick(1, 0) }); assert.ok(p.x > x + 0.1, `${p.x - x}`);
+  const { g, p, run } = rally(); p.splitAt = -9; g.split(p); const x = p.x; run(0.05, { stick: stick(1, 0) }); assert.ok(p.x > x + 0.06, `${p.x - x}`);
   run(0.2, { stick: stick(1, 0) }); g.events.length = 0; run(0.2, { stick: stick(0, -1) }); assert.ok(g.events.some(e => e.type === 'step' && e.burst));
 });
 test('playing a lift at a low shuttle lunges to it if it is close, and not if the feet have not done their work', () => {
@@ -103,16 +109,16 @@ test('a smash away from the body needs a reflex step to block', () => {
   };
   const still = block(false), swiped = block(true); assert.ok(swiped, 'blocked with a swipe'); assert.ok(!still || still.q < swiped.q - 0.05, `${still?.q} v ${swiped.q}`);
 });
-test('out of position costs: at the back, a drop is out of reach; from base it is not', () => {
-  const get = z => {
+test('a drop from the back of the court takes a quick start and a run; from base it is easy', () => {
+  const get = (z, react = 0.3) => {
     const { g, p } = rally(); p.z = z; const a = { x: 0, y: 2.6, z: -5 }, t = { x: 1.2, z: 1.4 }, k = solveShot(a, t, { kind: 'flat' }, 0.08); g.traj = trajectory(a, velocity(a, t, k.speed, k.elev, 0), g.now); const t0 = g.now;
     for (let i = 0; i < 300 && g.hitter === 1 && g.phase === 'rally'; i++) {
-      const it = g.intercept(p), c = g.contact(p); let s = stick(0, 0, 0); if (it && g.now - t0 > 0.3) { const dx = it.x - p.x, dz = it.z - p.z, d = Math.hypot(dx, dz); if (d > 0.15) s = stick(dx / d, -dz / d); if (!p.key && it.t - g.now < 0.5) g.press(p, 'clear'); }
+      const it = g.intercept(p), c = g.contact(p); let s = stick(0, 0, 0); if (it && g.now - t0 > react) { const dx = it.x - p.x, dz = it.z - p.z, d = Math.hypot(dx, dz); if (d > 0.15) s = stick(dx / d, -dz / d); if (!p.key && it.t - g.now < 0.5) g.press(p, 'clear'); }
       if (p.key && c && g.now >= c.t - 0.005) g.release(p); g.step(1 / 120, { stick: s });
     }
     return g.hitter === 0;
   };
-  assert.equal(get(3.6), true); assert.equal(get(6.2), false);
+  assert.equal(get(3.6), true); assert.equal(get(6, 0.2), true); assert.equal(get(6.4, 0.6), false);
 });
 test('mistiming a clear leaves it short', () => {
   const depth = err => { const { g, p } = rally(); p.x = 0; p.z = 5.4; const pt = { x: 0.2, y: 2.4, z: 5 }; g.traj = { pts: [{ t: 0, ...pt }, { t: 99, ...pt }], land: pt, end: 99 }; p.pending = { at: 0, key: 'clear', charge: 1, err, aim: { x: 0, y: 0 } }; g.strike(p); return Math.abs(g.traj.land.z); };
@@ -130,7 +136,7 @@ test('each stance is quick one way and slow the other', () => {
 });
 test('a thumb sliding out through the walking zone still bursts at once', () => {
   const { g, p, run } = rally(); p.x = -1.5; g.hitter = 0; g.last = { name: 'Lift', kmh: 60 }; g.traj.end = 99; p.step = null; p.lastStep = -9; p.splitAt = -9; g.events.length = 0; const x = p.x;
-  run(0.03, { stick: stick(1, 0, 0.3) }); run(0.15, { stick: stick(1, 0) }); assert.ok(g.events.some(e => e.type === 'step' && e.burst && e.player === 0)); assert.ok(p.x - x > 0.55, `${p.x - x}`);
+  run(0.03, { stick: stick(1, 0, 0.3) }); run(0.15, { stick: stick(1, 0) }); assert.ok(g.events.some(e => e.type === 'step' && e.burst && e.player === 0)); assert.ok(p.x - x > 0.32, `${p.x - x}`);
 });
 test('the next swipe after moving jumps at a high shuttle, in any useful direction; the first one never does', () => {
   const high = (px, pz) => { const r = rally(); r.p.x = px; r.p.z = pz; r.g.traj = trajectory({ x: 0, y: 1.2, z: -3 }, { x: 1.6, y: 17, z: 24 }, r.g.now); r.p.started = null; return r; };
@@ -145,4 +151,15 @@ test('running is smooth: no jerks between strides, and clears go high early, fla
   assert.ok(Math.max(...vs.slice(80, 150)) - Math.min(...vs.slice(80, 150)) < 0.4);
   const top = err => { const { g, p } = rally(); p.x = 0; p.z = 5.4; const pt = { x: 0.2, y: 2.4, z: 5 }; g.traj = { pts: [{ t: 0, ...pt }, { t: 99, ...pt }], land: pt, end: 99 }; p.pending = { at: 0, key: 'clear', charge: 1, err, aim: { x: 0, y: 0 } }; g.strike(p); return Math.max(...g.traj.pts.map(q => q.y)); };
   assert.ok(top(-0.05) > top(0) && top(0) > top(0.05) + 0.7);
+});
+test('the thumb is in charge: reversing is immediate, and speed follows how far it is dragged', () => {
+  const go = mag => { const { g, p, run } = rally(); p.x = -1.5; g.hitter = 0; g.last = { name: 'Drop', kmh: 60 }; g.traj.end = 99; run(0.8, { stick: stick(1, 0, mag) }); return { p, run }; };
+  const v = [0.2, 0.35, 0.5, 0.7, 1].map(m => go(m).p.vx); for (let i = 1; i < v.length; i++) assert.ok(v[i] > v[i - 1] + 0.1, v.join());
+  const a = go(1); a.run(0.07, { stick: stick(-1, 0) }); assert.ok(a.p.vx < 0, `${a.p.vx}`);
+});
+test('the split step happens on the move, keeps the momentum, and dragging out afterwards is a big push', () => {
+  const { g, p, run } = rally(); p.x = -1.5; g.hitter = 0; g.last = { name: 'Lift', kmh: 60 }; g.traj.end = 99; run(0.5, { stick: stick(1, 0, 0.4) }); const soft = p.vx; assert.ok(soft > 1);
+  g.traj = trajectory({ x: 0, y: 2.4, z: -4 }, { x: 14, y: 7, z: 22 }, g.now); g.hitter = 1; g.events.length = 0; assert.ok(g.split(p)); let low = 9;
+  for (let i = 0; i < 24; i++) { g.step(1 / 120, { stick: stick(1, 0, 0.4) }); low = Math.min(low, p.vx); } assert.ok(low > soft * 0.6, `${low} of ${soft}`);
+  run(0.12, { stick: stick(1, 0) }); assert.ok(p.vx > soft * 2.5, `${p.vx}`); assert.ok(g.events.some(e => e.type === 'quick' && e.player === 0));
 });

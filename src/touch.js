@@ -1,7 +1,8 @@
 // Two thumbs: a stick on the left half moves, a stick on the right half hits.
 import { nudge } from './between.js';
-const REACH = 64; // travel of the movement stick
+const REACH = 72; // travel of the movement stick
 const FLICK = 28, TWICE = 480; // pixels that make a second swipe, and how soon a repeat must follow to be a dive
+const SOFT_PUSH = 0.55; // same line as SOFT in game.js: inside it soft steps, outside a push
 export const RADIUS = 92, SOFT = 54;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -87,7 +88,7 @@ export class Touch {
   find(e) { return this.move?.id === e.pointerId ? this.move : this.shot?.id === e.pointerId ? this.shot : null; }
   // Every frame: start the swing as soon as the player is free, and keep the shot in step with the thumb.
   tick(letGo = false) {
-    if (this.move) { const g = this.hooks.game(), p = this.hooks.player(), wait = g.phase === 'rally' && g.hitter === p.index; this.left.el.classList.toggle('long', wait && p.stance === 'long'); this.left.el.classList.toggle('square', wait && p.stance === 'square'); }
+    if (this.move) { const g = this.hooks.game(), p = this.hooks.player(), wait = g.phase === 'rally' && g.hitter === p.index; this.left.el.classList.toggle('push', Math.hypot(this.move.dx, this.move.dy) >= REACH * SOFT_PUSH); this.left.el.classList.toggle('long', wait && p.stance === 'long'); this.left.el.classList.toggle('square', wait && p.stance === 'square'); }
     const t = this.shot; if (!t || !this.hooks.active()) return;
     const g = this.hooks.game(), p = this.hooks.player();
     if (!t.live) { g.press(p, 'drop'); t.live = !!p.key; }

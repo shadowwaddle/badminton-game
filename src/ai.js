@@ -1,11 +1,12 @@
 // Computer player. It plays through the same movement, swing and shot code as the human.
 import { gauss, clamp } from './physics.js';
 
+// Levels differ only in how good the opponent is. The game itself runs at the same speed for all of them: PACE in game.js.
 export const LEVELS = {
-  Beginner: { speed: 2.3, react: 0.44, timing: 0.085, smart: 0.25, attack: 0.25, pace: 0.95 },
-  Club: { speed: 2.5, react: 0.34, timing: 0.062, smart: 0.5, attack: 0.4, pace: 1.08 },
-  County: { speed: 2.8, react: 0.25, timing: 0.052, smart: 0.72, attack: 0.52, pace: 1.18 },
-  Elite: { speed: 3.2, react: 0.21, timing: 0.042, smart: 0.9, attack: 0.6, pace: 1.28 },
+  Beginner: { speed: 2.3, react: 0.45, timing: 0.085, smart: 0.3, attack: 0.25 },
+  Club: { speed: 2.75, react: 0.31, timing: 0.055, smart: 0.62, attack: 0.4 },
+  County: { speed: 3.3, react: 0.22, timing: 0.043, smart: 0.84, attack: 0.55 },
+  Elite: { speed: 4.05, react: 0.14, timing: 0.026, smart: 1, attack: 0.85 },
 };
 
 function pick(rng, options) {
@@ -64,7 +65,7 @@ export function think(game, p) {
   if (!i) return stay;
   // Turned round by a push or clear: dash back if walking would mean meeting it late.
   const quick = game.intercept(p, true) ?? i, back = (quick.z - p.z) * p.side, far = Math.hypot(quick.x - p.x, quick.z - p.z);
-  if (back > 1 && far > 1.3 && i.t - now > 0.45 && !p.ai.dashed && !p.key) { p.ai.dashed = true; if (p.stamina > 0.25 && rng() < 0.3 + level.smart * 0.55) game.explode(p, quick.x - p.x, quick.z - p.z); }
+  if (back > 1 && far > 1.3 && i.t - now > 0.45 && !p.ai.dashed && !p.key) { p.ai.dashed = true; if (p.stamina > 0.25 && rng() < 0.12 + level.smart * 0.3) game.explode(p, quick.x - p.x, quick.z - p.z); }
   // Jump out to cut off a high shuttle, legs permitting; otherwise step to it.
   if (i.pt.y > 2.1 && i.t - now < 0.4 && !p.ai.jumped && Math.abs(i.pt.z) > 2.5) {
     p.ai.jumped = true; if (p.stamina > 0.4 && rng() < level.attack * 0.7) game.jumpOut(p, i.x - p.x, i.z - p.z);

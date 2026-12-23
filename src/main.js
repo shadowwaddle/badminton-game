@@ -1,7 +1,8 @@
+import '@fontsource/jersey-10/latin-400.css';
 import * as THREE from 'three';
-import { Game, PERFECT, WINDOW, HOLD } from './game.js';
+import { Game, PACE, PERFECT, WINDOW, HOLD } from './game.js';
 import { LEVELS } from './ai.js';
-import { buildHall, ShuttleView, Dust } from './scene.js';
+import { buildHall, ShuttleView, Dust, Contact } from './scene.js';
 import { Character, makePose } from './character.js';
 import { nudge } from './between.js';
 import { sfx, unlock } from './audio.js';
@@ -9,12 +10,12 @@ import { Touch } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
-const hall = buildHall(scene), shuttle = new ShuttleView(scene), dust = new Dust(scene);
+const hall = buildHall(scene), shuttle = new ShuttleView(scene), dust = new Dust(scene), under = [new Contact(scene), new Contact(scene)];
 const looks = [
-  { skin: 0xd9a077, shirt: 0xff8a3d, panel: 0xfff1dc, shorts: 0x232a5c, sock: 0xfff6e8, stripe: 0xff7a2d, shoe: 0x2f6bff, hair: 0x2c1d1b, trim: 0xfff1dc, dark: 0x8f3f1c, ink: '#232a5c', name: 'FEATHER', number: '8' },
-  { skin: 0xf0c6a4, shirt: 0x6a4df0, panel: 0x35d6b0, shorts: 0xddd6f5, skirt: 0xf7f4ff, sock: 0xf7f4ff, shoe: 0xff5f7a, hair: 0x5a2f22, trim: 0x5ff0c4, dark: 0x2f1f80, ink: '#ffffff', name: 'RIVAL', number: '21', long: true, slim: true },
+  { skin: 0xd6956a, shirt: 0x35609c, panel: 0xf3e6c8, shorts: 0xf1e7d2, sock: 0xf6eedd, stripe: 0x2f5fa8, shoe: 0xe9e2d2, sole: 0xc7553a, hair: 0x2b1a14, trim: 0xf3e6c8, dark: 0x1c3560, ink: '#f7edd6', name: 'FEATHER', number: '8' },
+  { skin: 0xeab98f, shirt: 0xc24a44, panel: 0xf5e6c6, shorts: 0x2a2f49, skirt: 0x2f3654, sock: 0xf5eee0, shoe: 0xf2c14d, sole: 0xf5eee0, hair: 0x3f2117, trim: 0xf5e6c6, dark: 0x7a2024, ink: '#f9ecd0', name: 'RIVAL', number: '21', long: true, slim: true },
 ];
 const chars = looks.map(l => new Character(scene, l));
 const spot = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.33, 24), new THREE.MeshBasicMaterial({ color: 0xcdf5ff, transparent: true, opacity: 0.85 }));
@@ -24,8 +25,10 @@ const pulse = new THREE.Mesh(spot.geometry, new THREE.MeshBasicMaterial({ color:
 // Which way the feet are set, drawn on the floor under the player while waiting.
 const feet = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 1.5), new THREE.MeshBasicMaterial({ color: 0x6ff0bd, transparent: true, opacity: 0 })); feet.rotation.order = 'YXZ'; feet.rotation.x = -Math.PI / 2; scene.add(feet);
 let baseFov = 40, crisp = 1;
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.3, 800 / h)) * crisp); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = baseFov = w / h < 1.3 ? 56 : 40; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+// Measured from the page itself: right after a phone is turned, the window can still report its old size.
+let W = 1, H = 1;
+function resize() { const v = $('view'); W = v.clientWidth || innerWidth; H = v.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.3, 800 / H)) * crisp); renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = baseFov = W / H < 1.3 ? 56 : 40; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe($('view')); addEventListener('orientationchange', () => setTimeout(resize, 350)); resize();
 // If a device cannot keep up, draw a little softer; if that does not help, the drawing was not the problem, so put it back.
 const pace = { n: 0, sum: 0, before: 0, done: false };
 function watchPace(dt) {
@@ -47,7 +50,7 @@ const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 2
 game = demo();
 function begin() {
   unlock(); game = new Game({ level: LEVELS[opts.level], target: +opts.points, assist: opts.assist === '1', names: ['You', opts.level] });
-  mode = 'play'; paused = false; frames = []; replay = null; replayDue = 0; callUntil = 0; held.clear(); fresh.clear();
+  mode = 'play'; first = true; paused = false; frames = []; replay = null; replayDue = 0; callUntil = 0; held.clear(); fresh.clear();
   $('menu').hidden = true; $('hud').hidden = false; $('name1').textContent = opts.level; $('call').textContent = ''; $('shot').textContent = ''; $('card').className = ''; $('play').blur();
 }
 function toMenu() { mode = 'menu'; game = demo(); replay = null; replayDue = 0; frames = []; $('menu').hidden = false; $('hud').hidden = true; }
@@ -113,7 +116,7 @@ function handle(e) {
   else if (e.type === 'quick' && loud) { quickAt = game.now; pulse.material.color.set(0x6ff0bd); }
   else if (e.type === 'split' && loud) sfx.split(x, far);
   else if (e.type === 'step' && e.burst) { dust.puff(x, who.z, 2); if (loud) sfx.push(x, far); }
-  else if (e.type === 'step' && loud) sfx.step(far ? 0.2 : 0.26, x, far);
+  else if (e.type === 'step' && loud) sfx.step(e.soft ? 0.1 : far ? 0.2 : 0.26, x, far);
   else if (loud && /^(plant|landed|dive|slide|jump)$/.test(e.type)) sfx[e.type](x, far, e.hard);
   else if ((e.type === 'lunge' || e.type === 'dash') && loud) sfx.push(x, far);
   else if (e.type === 'point') {
@@ -142,15 +145,15 @@ function moveCamera(sh, dt, cut) {
   if (replay) { camera.fov = baseFov; camera.updateProjectionMatrix(); const s = replay.side; camera.position.set(s * 5.6, 1.5, replay.z); camera.lookAt(sh.x * 0.5, 1 + sh.y * 0.25, sh.z * 0.55); return; }
   const me = game.players[0];
   if (mode === 'menu') tmp.set(-6.4, 4.4, 9.6); else { // just above the tape and nearly level, so a shuttle's height against the net is plain to see
-    const foe = game.players[1], z = 12 + Math.max(0, me.z - 4) * 0.6, r = (z - me.z) / (z - foe.z), x = me.x * 0.45, off = x + (foe.x - x) * r - me.x;
-    if (peek * off < -0.6) peek = -peek; tmp.set(x + peek * Math.min(1.7, Math.max(0, 0.8 - peek * off) / (1 - r)), 2.35, z); // lean out a little when the player would hide the rival
+    const foe = game.players[1], z = 12.7 + Math.max(0, me.z - 4.5) * 0.35, r = (z - me.z) / (z - foe.z), x = me.x * 0.45, off = x + (foe.x - x) * r - me.x;
+    if (peek * off < -0.6) peek = -peek; tmp.set(x + peek * Math.min(1.7, Math.max(0, 0.8 - peek * off) / (1 - r)), 3.05, z); // lean out a little when the player would hide the rival
   };
   const ease = 1 - Math.exp(-dt * 7); camGo.lerp(tmp, cut ? 1 : ease); camAt.lerp(camGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.position.copy(camAt); // eased twice, so it never starts or stops sharply
-  tmp.set(mode === 'menu' ? -2.6 : me.x * 0.2 + sh.x * 0.12, (mode === 'menu' ? 0.9 : 1.5) + Math.max(0, sh.y - 3) * 0.25, mode === 'menu' ? 0 : 0.3); lookGo.lerp(tmp, cut ? 1 : ease); camTo.lerp(lookGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.lookAt(camTo);
-  // Tilt up and widen just enough to keep a high shuttle in the picture.
+  tmp.set(mode === 'menu' ? -2.6 : me.x * 0.2 + sh.x * 0.12, mode === 'menu' ? 0.9 : 0.86, mode === 'menu' ? 0 : 0); lookGo.lerp(tmp, cut ? 1 : ease); camTo.lerp(lookGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.lookAt(camTo);
+  // For a high shuttle the picture grows upwards only. Its bottom edge never moves, so the whole court stays in view.
   const half = baseFov / 2 * Math.PI / 180, rise = Math.atan2(sh.y - camera.position.y, camera.position.z - sh.z) - camera.rotation.x;
-  const over = mode === 'play' ? Math.max(0, rise - half * 0.8) : 0, fast = cut ? 1 : 1 - Math.exp(-dt * (over > lift ? 14 : 4));
-  lift += (over - lift) * fast; camera.rotateX(lift * 0.6); camera.fov = baseFov + lift * 0.9 * 180 / Math.PI; camera.updateProjectionMatrix();
+  const over = mode === 'play' ? Math.min(0.62, Math.max(0, rise - half * 0.84)) : 0, fast = cut ? 1 : 1 - Math.exp(-dt * (over > lift ? 14 : 4));
+  lift += (over - lift) * fast; camera.rotateX(lift / 2); camera.fov = baseFov + lift * 180 / Math.PI; camera.updateProjectionMatrix();
 }
 function ring(sh) {
   const el = $('ring'), me = game.players[0], wait = game.holding(me), held = wait > 0 && wait < HOLD + 0.04; let left = null;
@@ -161,7 +164,7 @@ function ring(sh) {
   if (held && mode === 'play' && !replay && !paused) left = 0;
   if (left === null) { el.style.display = 'none'; return; }
   const v = new THREE.Vector3(sh.x, sh.y, sh.z).project(camera);
-  el.style.display = 'block'; el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px)`;
+  el.style.display = 'block'; el.style.transform = `translate(${(v.x + 1) / 2 * W}px, ${(1 - v.y) / 2 * H}px)`;
   el.firstElementChild.style.inset = `${-4 - Math.max(0, left) * 75}px`; // grow the ring, not its line
   el.classList.toggle('hold', held); el.style.setProperty('--held', `${Math.min(1, wait / HOLD) * 360}deg`);
   el.classList.toggle('go', !held && Math.abs(left) <= PERFECT + 0.015); el.classList.toggle('late', left < -PERFECT - 0.015);
@@ -172,7 +175,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
   const real = Math.min(0.05, (ms - last) / 1000); last = ms;
   touch.tick(); if (mode === 'play' && !paused && !document.hidden) watchPace((ms - lastRaw) / 1000); lastRaw = ms;
-  const dt = paused ? 0 : real * game.level.pace;
+  const dt = paused ? 0 : real * PACE;
   let sh, cut = first; first = false;
   if (!replay && !paused) {
     acc += dt; const inp = mode === 'play' ? input() : {};
@@ -182,12 +185,12 @@ function frame(ms) {
   if (replay) {
     if (!paused) replay.t += real * 0.5;
     const i = replay.f.findIndex(q => q.t >= replay.t);
-    if (i < 0) { replay = null; cut = true; shuttle.past = []; } else { const q = replay.f[i]; q.poses.forEach((p, k) => chars[k].update(p)); sh = q.sh; $('rally').textContent = 'Replay'; card(SKIP, 0, false); }
+    if (i < 0) { replay = null; cut = true; shuttle.past = []; } else { const q = replay.f[i]; q.poses.forEach((p, k) => { chars[k].update(p); under[k].update(p); }); sh = q.sh; $('rally').textContent = 'Replay'; card(SKIP, 0, false); }
   }
   if (!replay) {
     // Draw the exact moment between two simulation steps, so motion is even at any refresh rate.
     const view = Object.create(game); view.now = game.now + (paused ? 0 : acc); sh = view.shuttle();
-    const poses = game.players.map((p, i) => { const q = Object.create(p); q.x = p.x + p.vx * acc; q.z = p.z + p.vz * acc; if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc); return makePose(q, view, memo[i], dt); }); poses.forEach((p, i) => chars[i].update(p));
+    const poses = game.players.map((p, i) => { const q = Object.create(p); q.x = p.x + p.vx * acc; q.z = p.z + p.vz * acc; if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc); return makePose(q, view, memo[i], dt); }); poses.forEach((p, i) => { chars[i].update(p); under[i].update(p); });
     if (!paused) { frames.push({ t: game.now, poses, sh: { x: sh.x, y: sh.y, z: sh.z } }); while (frames[0].t < game.now - 4) frames.shift(); }
     if ($('shot').textContent === SKIP) { $('shot').textContent = $('rally').textContent = ''; $('card').className = ''; }
   }
@@ -214,4 +217,4 @@ function frame(ms) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
-if (import.meta.env.DEV) window.feather = { renderer, scene, THREE, get game() { return game; }, screen: () => { const q = game.shuttle(); return new THREE.Vector3(q.x, q.y, q.z).project(camera); } };
+if (import.meta.env.DEV) window.feather = { chars, renderer, scene, THREE, get game() { return game; }, screen: () => { const q = game.shuttle(); return new THREE.Vector3(q.x, q.y, q.z).project(camera); } };
