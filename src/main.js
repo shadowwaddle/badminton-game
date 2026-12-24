@@ -27,6 +27,7 @@ import {
 } from './stage.js';
 import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
+import * as juice from './juice.js';
 import { FX } from './surface.js';
 
 const opts = save.settings;
@@ -105,6 +106,7 @@ const SKIP = touchy ? 'Tap to skip' : 'Space to skip',
   PAUSED = `Paused<small>${touchy ? '' : 'P to carry on, Esc for the menu'}</small>`;
 function pause(on) {
   S.paused = on;
+  juice.closeSettings();
   touch.clear();
   held.clear();
   fresh.clear();
@@ -291,14 +293,14 @@ function frame(ms) {
       if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc);
       return makePose(q, now, memo[i], dt);
     });
-    poses.forEach((p, i) => {
-      chars[i].update(p);
-      under[i].update(p);
-    });
     if (!S.paused) {
       frames.push({ t: S.game.now, poses, sh: { x: sh.x, y: sh.y, z: sh.z } });
       while (frames[0].t < S.game.now - 4) frames.shift();
     }
+    juice.drawn(frames, poses).forEach((p, i) => {
+      chars[i].update(p);
+      under[i].update(p);
+    });
     if ($('shot').textContent === SKIP) {
       $('shot').textContent = $('rally').textContent = '';
       $('card').className = '';
@@ -316,6 +318,7 @@ function frame(ms) {
     camera,
     S.game.traj && S.game.phase === 'rally' && S.game.now - S.game.traj.pts[0].t < 0.35 ? S.game.last?.kmh : 0,
   );
+  juice.update(real, dt, ms);
   dust.update(dt);
   hall.update(ms / 1000, real);
   const me = S.game.players[0],

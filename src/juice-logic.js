@@ -1,0 +1,32 @@
+// The sums behind the effects and sound, kept apart from the page and the graphics so that they can be tested.
+export const EFFECTS = ['Off', 'Low', 'Full'];
+export const amount = level => ({ Off: 0, Low: 0.5, Full: 1 })[level] ?? 1;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// Volume is set in steps from 0 to 4. Loudness is heard roughly as a square.
+export const STEPS = 4;
+export const volumeGain = step => clamp01(step / STEPS) ** 2;
+export const nextStreak = (streak, perfect) => (perfect ? streak + 1 : 0);
+// The ping climbs a major pentatonic scale, two octaves at most.
+export const pingPitch = streak => {
+  const k = Math.max(0, Math.min(10, streak - 1));
+  return 880 * 2 ** ((Math.floor(k / 5) * 12 + [0, 2, 4, 7, 9][k % 5]) / 12);
+};
+export const smashPower = kmh => clamp01((kmh - 180) / 150);
+export const crowdLevel = shots => clamp01((shots - 2) / 22);
+// Who is one point from the match: 0, 1 or -1 for nobody.
+export function matchPoint(score, games, target) {
+  const cap = target === 21 ? 30 : 15;
+  return [0, 1].findIndex(i => {
+    const next = score[i] + 1;
+    return games[i] === 1 && ((next >= target && next - score[1 - i] >= 2) || next >= cap);
+  });
+}
+// One of n versions of a sound, never the same one twice running.
+export const pickVariant = (n, last, r = Math.random()) => {
+  if (!(last >= 0)) return Math.floor(r * n);
+  return (last + 1 + Math.floor(r * (n - 1))) % n;
+};
+// The drawn players hang back for a moment after a big hit, then catch up a little faster than life. Seconds behind, t seconds after.
+export const HOLD_FOR = 0.045,
+  CATCH_UP = 0.7;
+export const holdLag = t => (t < 0 ? 0 : t < HOLD_FOR ? t : Math.max(0, HOLD_FOR - (t - HOLD_FOR) * CATCH_UP));
