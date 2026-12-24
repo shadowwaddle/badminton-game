@@ -176,9 +176,10 @@ export const sfx = {
       jitter = rnd(0.95, 1.06);
     if (/smash|kill/.test(n)) {
       // crack of the strings, the ring of the frame, the weight behind it, the hall answering: all of it grows with the speed
+      const big = Math.max(0, Math.min(1, (kmh - 180) / 150));
+      vol = 2.3 - big; // the layers pile up: keep the hardest smash just under what a speaker can play cleanly
       const s = version('smash', SMASH),
         to = spot(x, far, 0.75),
-        big = Math.max(0, Math.min(1, (kmh - 180) / 150)),
         v = 0.5 + p * 0.45 + big * 0.3;
       noise(to, { dur: 0.014, f: s.snap, q: 0.5, gain: 1.5 * v, type: 'highpass' });
       noise(to, { dur: 0.05 + big * 0.03, f: s.crack * jitter, f1: 900, q: 0.9, gain: 1.7 * v });
@@ -295,7 +296,7 @@ export const sfx = {
   }),
   click: on(1, () => {
     const to = spot(0, false, 0);
-    tone(to, { f: 900, f1: 600, dur: 0.035, gain: 0.16, type: 'square' });
+    tone(to, { f: 900, f1: 600, dur: 0.035, gain: 0.8, type: 'square' });
   }),
   beat: on(1, () => {
     const to = spot(0, false, 0.1, 'crowd');
