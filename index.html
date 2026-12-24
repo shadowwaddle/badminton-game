@@ -1,60 +1,116 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Feather"><meta name="theme-color" content="#0d1024">
-<title>Feather</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2h10l-3 8H6z' fill='%23fff8e8'/><circle cx='8' cy='12' r='3' fill='%23e8604c'/></svg>">
-<link rel="stylesheet" href="/src/style.css">
-</head>
-<body>
-<canvas id="view"></canvas>
-<div id="ring"><i></i></div>
-<div id="burst"></div>
-<div id="hud" hidden>
-  <div id="pads"></div>
-  <button id="pause" aria-label="Pause">II</button>
-  <div id="choices" hidden><button id="again">Carry on</button><button id="quit">Menu</button></div>
-  <div id="score"><div class="row"><b id="serve0"></b><span id="name0">You</span><em id="g0"></em><strong id="s0">0</strong></div><div class="row"><b id="serve1"></b><span id="name1"></span><em id="g1"></em><strong id="s1">0</strong></div><div id="foeStamina"><i></i></div></div>
-  <div id="legs"><span>Stamina</span><div id="stamina"><i></i></div></div>
-  <div id="rally"></div>
-  <div id="card"><div id="shot"></div><div id="meter"><i id="needle"></i></div><div id="timing"></div></div>
-  <div id="call"></div>
-  <div id="help"><kbd>WASD</kbd> step <kbd>Double-tap</kbd> explode <kbd>Space</kbd> jump <kbd>→</kbd> smash / push <kbd>↑</kbd> clear / lift <kbd>↓</kbd> drop / net <kbd>←</kbd> drive <kbd>P</kbd> pause</div>
-</div>
-<div id="menu">
-  <h1>FEATHER</h1>
-  <p class="sub">Badminton. One hall, one rival.</p>
-  <div class="opts" id="level" role="group" aria-label="Opponent"></div>
-  <div class="opts" id="points" role="group" aria-label="Game length"><button data-v="11">To 11</button><button data-v="21">To 21</button></div>
-  <div class="opts" id="assist" role="group" aria-label="Swing timing"><button data-v="0">Manual timing</button><button data-v="1">Assisted timing</button></div>
-  <button id="play">Play</button>
-  <ul class="fingers">
-    <li><b>Left stick</b> moves. Let go and you drift back to the middle after your shot.</li>
-    <li><b>Your thumb is your feet.</b> Drag lightly for soft steps. When your rival hits, drag out past the ring for a big push. No need to let go: the split step happens as you move (green pulse).</li>
-    <li><b>Swipe again</b> once you are on your way to jump out at a high shuttle, for a smash or punch clear. Quickly repeat a swipe at a low one to dive.</li>
-    <li><b>Your feet set themselves.</b> After a clear or lift you stand square, quick to the sides. After anything else your racket foot is forward, quick to the net and back.</li>
-    <li><b>Clears follow your timing.</b> Early goes high and buys time, late goes flat and fast.</li>
-    <li><b>Between points</b> you can walk about. Your player picks up the shuttle; tap the right side to send it over.</li>
-    <li><b>Play a shot</b> at a low shuttle nearby and you lunge for it.</li>
-    <li><b>Tap</b> to jump on the spot.</li>
-    <li><b>Right thumb</b> hits. Hold to wind up, let go when the ring turns green. Off the green, shots fall short, sit up and drift off line.</li>
-    <li><b>Short</b> drag: soft net shot or drop. <b>Up</b>: clear or lift. <b>Sideways</b>: drive.</li>
-    <li><b>Down</b>: smash. Quick is a steep stick smash, held is full power. <b>Too low to smash?</b> The same drag is a push, flat and deep behind them.</li>
-    <li>Lean the drag left or right to aim.</li>
-    <li><b>Hold for deception.</b> Get there early with your shot ready and wait past green: the ring turns violet, your rival has to guess, and you can still change your mind. The shuttle keeps dropping, so don't wait too long.</li>
-    <li>Shots played at full stretch or in a dive go astray more.</li>
-  </ul>
-  <ul class="keys">
-    <li><b>Left hand, WASD.</b> Tap to step, hold to keep stepping. The last step to a low or wide shuttle becomes a lunge.</li>
-    <li><b>Double-tap</b> a direction to explode: a jump out, a big lunge or a dive. <b>Space</b> jumps on the spot.</li>
-    <li><b>Right hand, arrows</b> (or IJKL). Hold a shot as the shuttle comes, let go when the ring turns green. Hold longer to hit harder.</li>
-    <li>While holding a shot, WASD <b>aims</b> it and your feet finish the move.</li>
-    <li>Tired legs are slower and hit softer. Stand still to recover.</li>
-    <li><b>Hold for deception.</b> Set early, wait past green, and your rival has to guess.</li>
-  </ul>
-</div>
-<div id="turn">Turn your phone sideways to play</div>
-<script type="module" src="/src/main.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Feather" />
+    <meta name="theme-color" content="#0d1024" />
+    <title>Feather</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2h10l-3 8H6z' fill='%23fff8e8'/><circle cx='8' cy='12' r='3' fill='%23e8604c'/></svg>"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="ring"><i></i></div>
+    <div id="burst"></div>
+    <div id="hud" hidden>
+      <div id="pads"></div>
+      <button id="pause" aria-label="Pause">II</button>
+      <div id="choices" hidden><button id="again">Carry on</button><button id="quit">Menu</button></div>
+      <div id="score">
+        <div class="row"><b id="serve0"></b><span id="name0">You</span><em id="g0"></em><strong id="s0">0</strong></div>
+        <div class="row"><b id="serve1"></b><span id="name1"></span><em id="g1"></em><strong id="s1">0</strong></div>
+        <div id="foeStamina"><i></i></div>
+      </div>
+      <div id="legs">
+        <span>Stamina</span>
+        <div id="stamina"><i></i></div>
+      </div>
+      <div id="rally"></div>
+      <div id="card">
+        <div id="shot"></div>
+        <div id="meter"><i id="needle"></i></div>
+        <div id="timing"></div>
+      </div>
+      <div id="call"></div>
+      <div id="help">
+        <kbd>WASD</kbd> step <kbd>Double-tap</kbd> explode <kbd>Space</kbd> jump <kbd>→</kbd> smash / push
+        <kbd>↑</kbd> clear / lift <kbd>↓</kbd> drop / net <kbd>←</kbd> drive <kbd>P</kbd> pause
+      </div>
+    </div>
+    <div id="menu">
+      <h1>FEATHER</h1>
+      <p class="sub">Badminton. One hall, one rival.</p>
+      <div class="opts" id="level" role="group" aria-label="Opponent"></div>
+      <div class="opts" id="points" role="group" aria-label="Game length">
+        <button data-v="11">To 11</button><button data-v="21">To 21</button>
+      </div>
+      <div class="opts" id="assist" role="group" aria-label="Swing timing">
+        <button data-v="0">Manual timing</button><button data-v="1">Assisted timing</button>
+      </div>
+      <button id="play">Play</button>
+      <ul class="fingers">
+        <li><b>Left stick</b> moves. Let go and you drift back to the middle after your shot.</li>
+        <li>
+          <b>Your thumb is your feet.</b> Drag lightly for soft steps. When your rival hits, drag out past the ring for
+          a big push. No need to let go: the split step happens as you move (green pulse).
+        </li>
+        <li>
+          <b>Swipe again</b> once you are on your way to jump out at a high shuttle, for a smash or punch clear. Quickly
+          repeat a swipe at a low one to dive.
+        </li>
+        <li>
+          <b>Your feet set themselves.</b> After a clear or lift you stand square, quick to the sides. After anything
+          else your racket foot is forward, quick to the net and back.
+        </li>
+        <li><b>Clears follow your timing.</b> Early goes high and buys time, late goes flat and fast.</li>
+        <li>
+          <b>Between points</b> you can walk about. Your player picks up the shuttle; tap the right side to send it
+          over.
+        </li>
+        <li><b>Play a shot</b> at a low shuttle nearby and you lunge for it.</li>
+        <li><b>Tap</b> to jump on the spot.</li>
+        <li>
+          <b>Right thumb</b> hits. Hold to wind up, let go when the ring turns green. Off the green, shots fall short,
+          sit up and drift off line.
+        </li>
+        <li><b>Short</b> drag: soft net shot or drop. <b>Up</b>: clear or lift. <b>Sideways</b>: drive.</li>
+        <li>
+          <b>Down</b>: smash. Quick is a steep stick smash, held is full power. <b>Too low to smash?</b> The same drag
+          is a push, flat and deep behind them.
+        </li>
+        <li>Lean the drag left or right to aim.</li>
+        <li>
+          <b>Hold for deception.</b> Get there early with your shot ready and wait past green: the ring turns violet,
+          your rival has to guess, and you can still change your mind. The shuttle keeps dropping, so don't wait too
+          long.
+        </li>
+        <li>Shots played at full stretch or in a dive go astray more.</li>
+      </ul>
+      <ul class="keys">
+        <li>
+          <b>Left hand, WASD.</b> Tap to step, hold to keep stepping. The last step to a low or wide shuttle becomes a
+          lunge.
+        </li>
+        <li>
+          <b>Double-tap</b> a direction to explode: a jump out, a big lunge or a dive. <b>Space</b> jumps on the spot.
+        </li>
+        <li>
+          <b>Right hand, arrows</b> (or IJKL). Hold a shot as the shuttle comes, let go when the ring turns green. Hold
+          longer to hit harder.
+        </li>
+        <li>While holding a shot, WASD <b>aims</b> it and your feet finish the move.</li>
+        <li>Tired legs are slower and hit softer. Stand still to recover.</li>
+        <li><b>Hold for deception.</b> Set early, wait past green, and your rival has to guess.</li>
+      </ul>
+    </div>
+    <div id="turn">Turn your phone sideways to play</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
