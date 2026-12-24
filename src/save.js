@@ -3,7 +3,17 @@ const KEY = 'feather-save';
 export const VERSION = 1;
 const fresh = () => ({
   version: VERSION,
-  settings: { level: 'Club', points: '11', assist: '0' },
+  settings: {
+    level: 'Club',
+    points: '11',
+    assist: '0',
+    // effects and sound; volumes go from 0 to 4
+    effects: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'Low' : 'Full',
+    effectsVol: 4,
+    crowdVol: 3,
+    musicVol: 2,
+    vibrate: true,
+  },
   quality: null,
   career: null,
 });

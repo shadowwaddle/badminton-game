@@ -1,8 +1,9 @@
 // What the player sees, hears and feels when something happens in the match. The rules only announce events; everything here is for show.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
-import { S, $, touchy } from './state.js';
+import { S, $, save, touchy } from './state.js';
 import { camera, hall, dust, pulse } from './stage.js';
+import { react } from './juice.js';
 
 function say(big, small, secs) {
   const c = $('call');
@@ -17,6 +18,7 @@ export function handle(e, { rival, demo }) {
     who = S.game.players[e.player],
     x = who?.x ?? 0,
     far = e.player === 1;
+  if (loud) react(e);
   if (e.type === 'landed') dust.puff(x, who.z, 5);
   else if (e.type === 'slide') dust.puff(x, who.z, 9, (who.lungeDir?.x ?? 0) * 0.8, (who.lungeDir?.z ?? 0) * 0.8);
   else if (e.type === 'plant' && e.hard) dust.puff(x, who.z, 3);
@@ -26,12 +28,8 @@ export function handle(e, { rival, demo }) {
     card(e.name, e.kmh, e.player === 0);
     $('rally').textContent = `Shot ${S.game.shots}`;
     if (e.player === 0) meter(e.err, e.held);
-    // Impact: a kick of the camera and a buzz. Never a freeze, which reads as a stutter.
-    const heavy = /mash|kill/.test(e.name) ? Math.min(1, e.kmh / 320) : 0,
-      clean = e.player === 0 && Math.abs(e.err) <= who.perfect && !e.held;
-    if (e.player === 0) navigator.vibrate?.(heavy ? 25 : 10);
-    S.shake = Math.max(S.shake, heavy * (e.player === 0 ? 1 : 0.5));
-    if (clean) {
+    const clean = e.player === 0 && Math.abs(e.err) <= who.perfect && !e.held;
+    if (clean && save.settings.effects !== 'Off') {
       const b = $('burst'),
         v = new THREE.Vector3(e.pt.x, e.pt.y, e.pt.z).project(camera);
       b.style.left = `${(v.x + 1) * 50}%`;

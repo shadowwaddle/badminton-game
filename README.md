@@ -56,11 +56,11 @@ Same gameplay, much more reward. The game already announces every hit, jump, das
 | Long rally | Rally counter grows, crowd stands up | Crowd noise builds with every shot | |
 | Match point | Lights dim round the court | Hush, heartbeat | |
 
-- [ ] Effects system with one strength setting, and a "reduced motion" option
-- [ ] Effects for each row above
-- [ ] New sound set: several versions of each hit so none repeats, shoes, crowd, umpire calls, menu sounds, music
-- [ ] Separate volume for effects, crowd and music
-- [ ] Point-won and match-won celebrations
+- [x] Effects system with one strength setting, and a "reduced motion" option
+- [x] Effects for each row above (except slow motion on a dive save and a camera lift on jumps)
+- [x] New sound set: several versions of each hit so none repeats, shoes, crowd, umpire calls, menu sounds, music
+- [x] Separate volume for effects, crowd and music
+- [x] Point-won and match-won celebrations
 
 The freeze must be visual only or very short, and must not eat the player's input. Online matches cannot stop the clock.
 
@@ -173,7 +173,8 @@ Still open:
 | `surface.js`, `picture.js` | Materials, reflections, glow, automatic quality |
 | `touch.js` | Thumb controls |
 | `audio.js` | Sound, all generated in code |
-| `effects.js` | What you see, hear and feel when something happens. Juice goes here |
+| `effects.js`, `juice.js` | What you see, hear and feel when something happens, and its settings. Juice goes here |
+| `juice-logic.js` | The sums behind the effects (streaks, volume, match point), tested without graphics |
 | `camera.js`, `stage.js` | Camera; renderer, hall and picture quality |
 | `save.js`, `state.js` | Saved progress; what the current match is doing |
 | `main.js` | Ties it together: match loop, menu, keyboard |

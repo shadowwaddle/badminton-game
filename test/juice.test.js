@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as J from '../src/juice-logic.js';
+import { load } from '../src/save.js';
+
+test('the perfect streak counts up, resets on a miss, and its ping only rises', () => {
+  let s = 0;
+  for (const hit of [true, true, true]) s = J.nextStreak(s, hit);
+  assert.equal(s, 3);
+  assert.equal(J.nextStreak(s, false), 0);
+  for (let n = 2; n <= 11; n++) assert.ok(J.pingPitch(n) > J.pingPitch(n - 1), `${n}`);
+  assert.equal(J.pingPitch(40), J.pingPitch(11));
+});
+
+test('volume steps map from silent to full', () => {
+  assert.equal(J.volumeGain(0), 0);
+  assert.equal(J.volumeGain(J.STEPS), 1);
+  assert.equal(J.volumeGain(2), 0.25);
+  assert.equal(J.volumeGain(9), 1);
+  assert.equal(J.volumeGain(-1), 0);
+});
+
+test('effect and sound settings have defaults, and old saves gain them', () => {
+  const s = load({ getItem: k => (k === 'feather-save' ? '{"version":1,"settings":{"level":"Elite"}}' : null) });
+  const { level, effects, effectsVol, crowdVol, musicVol, vibrate } = s.settings;
+  assert.deepEqual([level, effects, effectsVol, crowdVol, musicVol, vibrate], ['Elite', 'Full', 4, 3, 2, true]);
+});
+
+test('reduced motion starts the effects on Low', () => {
+  globalThis.matchMedia = () => ({ matches: true });
+  assert.equal(load({ getItem: () => null }).settings.effects, 'Low');
+  delete globalThis.matchMedia;
+});
+
+test('match point needs a game in hand and one point to win it', () => {
+  assert.equal(J.matchPoint([10, 4], [1, 0], 11), 0);
+  assert.equal(J.matchPoint([10, 4], [0, 1], 11), -1);
+  assert.equal(J.matchPoint([4, 10], [0, 1], 11), 1);
+  assert.equal(J.matchPoint([10, 10], [1, 1], 11), -1);
+  assert.equal(J.matchPoint([14, 14], [1, 0], 11), 0);
+  assert.equal(J.matchPoint([20, 18], [1, 0], 21), 0);
+});
+
+test('a sound version never comes twice running', () => {
+  for (let last = 0; last < 3; last++)
+    for (const r of [0, 0.49, 0.5, 0.999]) {
+      const v = J.pickVariant(3, last, r);
+      assert.ok(v !== last && v >= 0 && v < 3);
+    }
+});
+
+test('the held picture is never more than 60 ms behind and soon catches up', () => {
+  for (let t = 0; t < 0.3; t += 0.004) assert.ok(J.holdLag(t) <= 0.06 && J.holdLag(t) <= t + 1e-9);
+  assert.equal(J.holdLag(0.2), 0);
+});
