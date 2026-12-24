@@ -12,15 +12,16 @@ export function seeded(a) {
   };
 }
 
-export function simulate(name, seeds) {
-  const out = { name, rallies: [], why: {}, shots: {}, top: 0, finished: 0, games: [], bad: 0 };
+export function simulate(name, seeds, stats, target) {
+  const out = { name, rallies: [], why: {}, shots: {}, top: 0, finished: 0, games: [], points: [0, 0], bad: 0 };
   for (const seed of seeds) {
-    const g = new Game({ level: LEVELS[name], cpu: [true, true], rng: seeded(seed) });
+    const g = new Game({ level: LEVELS[name], cpu: [true, true], rng: seeded(seed), stats, target });
     for (let i = 0; i < 120 * 60 * 60 && g.phase !== 'over'; i++) {
       g.step(1 / 120);
       for (const e of g.events.splice(0)) {
         if (e.type === 'point') {
           out.rallies.push(e.shots);
+          out.points[e.winner]++;
           const k = e.clean ? 'winner' : e.why;
           out.why[k] = (out.why[k] || 0) + 1;
         }

@@ -1,6 +1,7 @@
 // The match itself: movement, swings, rules and scoring. No rendering in here.
 import { COURT, clamp, lerp, gauss, solveShot, velocity, trajectory, sample } from './physics.js';
 import { think } from './ai.js';
+import { abilities } from './stats.js';
 import { startRest, restShuttle, tidy, carry } from './between.js';
 
 export const PACE = 1; // speed of play, the same at every level
@@ -55,11 +56,14 @@ const other = p => 1 - p;
 const height = (elev, err) => elev + (err < 0 ? 0.2 * clamp(-err / 0.11, 0, 1) : -0.42 * clamp(err / 0.12, 0, 1));
 
 class Player {
-  constructor(index, name, speed) {
+  constructor(index, name, speed, stats) {
     this.index = index;
     this.side = index === 0 ? 1 : -1; // side of the net, sign of z
     this.name = name;
-    this.speed = speed;
+    this.can = abilities(stats); // see stats.js
+    this.speed = speed * this.can.speed;
+    this.perfect = PERFECT * this.can.ease;
+    this.window = WINDOW * this.can.ease;
     this.stamina = 1;
     this.reset(0, this.side * 3.6);
   }
@@ -75,7 +79,7 @@ class Player {
     this.moved = null;
     this.stance = 'long';
     this.started = null;
-    this.backpedal = BACKPEDAL;
+    this.backpedal = BACKPEDAL * this.can.retreat;
     this.push = null;
     this.lastTap = null;
     this.splitAt = -9;
@@ -113,9 +117,10 @@ export class Game {
     names = ['You', 'Computer'],
     cpu = [false, true],
     rng = Math.random,
+    stats = [],
   }) {
     Object.assign(this, { level, target, assist, cpu, rng });
-    this.players = names.map((n, i) => new Player(i, n, cpu[i] ? level.speed : 3.7));
+    this.players = names.map((n, i) => new Player(i, n, cpu[i] ? level.speed : 3.7, stats[i]));
     this.now = 0;
     this.score = [0, 0];
     this.games = [0, 0];
@@ -229,7 +234,7 @@ export class Game {
     let best = null,
       bestCost = Infinity;
     const pts = this.traj.pts,
-      first = Math.max(0, Math.floor((this.now - WINDOW - pts[0].t) * 120));
+      first = Math.max(0, Math.floor((this.now - p.window - pts[0].t) * 120));
     for (let i = first; i < pts.length; i++) {
       const q = pts[i];
       if (q.t > this.now + 1) break; // nobody commits to a swing further ahead than this
@@ -348,7 +353,7 @@ export class Game {
     let c = this.contact(p);
     if (!c && this.reachFor(p, true) === 'lunge') c = this.contact(p);
     const err = c ? this.now - c.t : 0;
-    if (!c || err < -WINDOW * 1.4) {
+    if (!c || err < -p.window * 1.4) {
       // nothing there to hit
       p.swing = { from: p.keyAt, at: this.now + 0.05, pt: null };
       p.busyUntil = this.now + 0.4;
@@ -365,7 +370,7 @@ export class Game {
     const w = p.sweet;
     if (!p.key || !w || w.traj !== this.traj || !w.set) return 0;
     const t = this.now - w.t;
-    return t > PERFECT + 0.015 ? t : 0;
+    return t > p.perfect + 0.015 ? t : 0;
   }
   watchSweet(p) {
     if (!p.key || this.phase !== 'rally' || this.hitter === p.index || p.sweet?.traj === this.traj) return;
@@ -481,9 +486,9 @@ export class Game {
       dx = i ? i.x - p.x : 0,
       dz = i ? i.z - p.z : 0,
       d = Math.hypot(dx, dz);
-    p.vy = 3.75;
+    p.vy = 3.75 * p.can.spring;
     p.y = 0.001;
-    p.stamina -= 0.07;
+    p.stamina -= 0.07 * p.can.tire;
     p.want = null;
     p.step = {
       kind: 'jump',
@@ -529,7 +534,7 @@ export class Game {
     };
     p.want = null;
     if (p.push) p.push.used = true;
-    p.stamina = Math.max(0, p.stamina - 0.02);
+    p.stamina = Math.max(0, p.stamina - 0.02 * p.can.tire);
     this.emit('step', { player: p.index, burst: true });
     return true;
   }
@@ -537,11 +542,11 @@ export class Game {
     if (!this.grounded(p) || p.stamina < TIRED) return false;
     const l = Math.hypot(dx, dz) || 1,
       g = this.aimed(p, dx / l, dz / l);
-    p.vy = 3.55;
+    p.vy = 3.55 * p.can.spring;
     p.y = 0.001;
-    p.stamina -= JUMP_COST;
+    p.stamina -= JUMP_COST * p.can.tire;
     p.want = null;
-    p.step = { kind: 'jump', x: g.x, z: g.z, len: Math.min(JUMP, g.d), t0: this.now, T: 0.55, k: 0.9 };
+    p.step = { kind: 'jump', x: g.x, z: g.z, len: Math.min(JUMP * p.can.leap, g.d), t0: this.now, T: 0.55, k: 0.9 };
     this.emit('jump', { player: p.index });
     return true;
   }
@@ -569,7 +574,7 @@ export class Game {
         ix: g.x,
         iz: g.z,
       };
-      p.stamina -= 0.03;
+      p.stamina -= 0.03 * p.can.tire;
       p.want = null;
       this.emit('step', { player: p.index });
       return true;
@@ -596,7 +601,7 @@ export class Game {
           iz: g.z,
           dash: true,
         };
-        p.stamina -= 0.04;
+        p.stamina -= 0.04 * p.can.tire;
         this.emit('dash', { player: p.index });
       }
       return true;
@@ -630,7 +635,7 @@ export class Game {
     p.diving = dive;
     p.lungeDir = { x: g.x, z: g.z };
     p.lungeUntil = this.now + T + (dive ? 0.3 : 0.16);
-    p.stamina = Math.max(0, p.stamina - cost);
+    p.stamina = Math.max(0, p.stamina - cost * p.can.tire);
     this.emit(dive ? 'dive' : 'lunge', { player: p.index });
     return true;
   }
@@ -639,7 +644,7 @@ export class Game {
     const w = p.went;
     if (w && this.now - w.at < 0.45 && w.x * cmd.x + w.z * cmd.z < -0.25) {
       p.went = null;
-      p.freeAt = this.now + TURN;
+      p.freeAt = this.now + TURN * p.can.turn;
       this.emit('plant', { player: p.index, hard: true });
       return;
     }
@@ -657,7 +662,7 @@ export class Game {
       p.speed *
       tired *
       (cmd.pace ?? 1) *
-      (burst ? (this.now - struck < SNAP ? BURST : 1.08) : RUN) *
+      (burst ? (this.now - struck < SNAP ? BURST : 1.08) * p.can.start : RUN) *
       kick *
       (this.now < p.busyUntil ? 0.75 : 1) *
       (this.cpu[p.index] && g.d > 1.8 && -g.z * p.side > 0.7 ? 1.15 : 1) *
@@ -685,7 +690,7 @@ export class Game {
         iz: cmd.z,
         burst,
       };
-      p.stamina = Math.max(0, p.stamina - 0.019 * len);
+      p.stamina = Math.max(0, p.stamina - 0.019 * len * p.can.tire);
       this.emit('step', { player: p.index, burst });
     }
     p.want = null;
@@ -723,7 +728,7 @@ export class Game {
       this.emit('whiff', { player: p.index });
       return;
     }
-    const timing = clamp(1 - Math.max(0, Math.abs(err) - PERFECT) / (WINDOW - PERFECT), 0.1, 1);
+    const timing = clamp(1 - Math.max(0, Math.abs(err) - p.perfect) / (p.window - p.perfect), 0.1, 1);
     const stretch = clamp((d - 0.8) / 0.85, 0, 1),
       behind = clamp((pt.z - p.z) * p.side - 0.2, 0, 1);
     const stroke = p.swing?.stroke ?? this.stroke(p, pt),
@@ -745,7 +750,7 @@ export class Game {
       STROKES[stroke].control *
       (1 - 0.28 * run) *
       (0.75 + 0.25 * p.stamina);
-    if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge);
+    if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire);
     const depth = Math.abs(pt.z),
       high = pt.y > 1.9;
     let name, z, style, margin;
@@ -757,6 +762,7 @@ export class Game {
         deepest: depth >= 2 && charge < 0.5 ? 4.6 : 6.1,
         speed:
           (depth < 2 ? 42 : lerp(60, 100, charge) * STROKES[stroke].power) *
+          p.can.power *
           (1 - 0.2 * back) *
           lerp(0.55, 1, q) *
           (0.8 + 0.2 * p.stamina),
@@ -804,7 +810,7 @@ export class Game {
     const label = STROKES[stroke].label;
     if (label && name !== 'Net kill') name = `${label} ${name.toLowerCase()}`;
     // Off balance the shuttle goes roughly, not exactly, where it was meant to.
-    const wild = p.diving && this.now < p.lungeUntil ? 0.8 : stretch * 0.6;
+    const wild = (p.diving && this.now < p.lungeUntil ? 0.8 : stretch * 0.6) * p.can.loose;
     const to = {
       x: x + pulled + gauss(this.rng) * wild * 0.75,
       z: -p.side * Math.max(0.5, z + gauss(this.rng) * wild * 0.7),
@@ -816,11 +822,12 @@ export class Game {
 
   launch(p, from, target, style, q, name, margin, err, held = 0) {
     const s = solveShot(from, target, style, margin),
-      e = 1 - q,
+      e = (1 - q) * p.can.loose,
+      steady = 0.012 * p.can.loose,
       r = () => gauss(this.rng);
-    const speed = s.speed * (1 + r() * (0.012 + 0.075 * e)),
+    const speed = s.speed * (1 + r() * (steady + 0.075 * e)),
       elev = s.elev + r() * (0.006 + 0.05 * e);
-    const v = velocity(from, target, speed, elev, r() * (0.012 + 0.07 * e));
+    const v = velocity(from, target, speed, elev, r() * (steady + 0.07 * e));
     this.traj = trajectory({ x: from.x, y: from.y, z: from.z }, v, this.now);
     this.hitter = p.index;
     this.shots++;
@@ -908,7 +915,7 @@ export class Game {
   // of a second. Dragging out past SOFT, or swinging the stick somewhere new, is a push with a burst in it; straight off the split step it is a big one.
   // Never lets go of control except for the lunge at the end. Left alone, the player drifts back to base after a shot.
   drive(p, st, i) {
-    p.backpedal = 0.88;
+    p.backpedal = 0.88 * p.can.retreat;
     const now = this.now,
       mine = this.hitter === p.index,
       sx = st.x * p.side,
@@ -965,7 +972,7 @@ export class Game {
       const quick = !mine && now - struck < LOADED,
         kick = this.pushOff(p, sx, sz);
       p.boost = { at: now, amp: quick ? 0.55 : 0.15, kick };
-      p.stamina = Math.max(0, p.stamina - 0.012);
+      p.stamina = Math.max(0, p.stamina - 0.012 * p.can.tire);
       if (quick && kick >= 0.92) this.emit('quick', { player: p.index });
       this.emit('step', { player: p.index, burst: true });
       p.paced = 0;
@@ -976,11 +983,14 @@ export class Game {
       far = i && c > 0.6 ? l > 0.9 : Math.abs(p.z) > 2.7;
     p.gallop += ((out && f > 0.7 && far ? 1 : 0) - p.gallop) * 0.06;
     v *= 1 + GALLOP * p.gallop;
-    v *= lerp(1, 0.93, clamp(-f, 0, 1)) * (now < p.busyUntil ? 0.85 : 1) * (now - p.splitAt < HOP ? 0.8 : 1);
+    v *=
+      lerp(1, 0.93 * p.can.retreat, clamp(-f, 0, 1)) *
+      (now < p.busyUntil ? 0.85 : 1) *
+      (now - p.splitAt < HOP ? 0.8 : 1);
     const b = p.boost,
       since = b ? now - b.at : 9;
     if (since < 0.45) {
-      v *= (1 + b.amp * clamp((0.45 - since) / 0.3, 0, 1)) * lerp(1, b.kick, 0.6);
+      v *= (1 + b.amp * p.can.start ** 3 * clamp((0.45 - since) / 0.3, 0, 1)) * lerp(1, b.kick, 0.6);
     }
     if ((i && c > 0.7) || l < 0.35) {
       // roughly towards the shuttle: bend the line a little and do not run past it
@@ -1055,7 +1065,7 @@ export class Game {
     const v = Math.hypot(p.vx, p.vz);
     if (p.drv && v > 0.6) {
       // running costs breath, and every stride lands
-      p.stamina = Math.max(0, p.stamina - (v > 2.2 ? 0.019 : 0.004) * v * dt);
+      p.stamina = Math.max(0, p.stamina - (v > 2.2 ? 0.019 : 0.004) * v * dt * p.can.tire);
       p.paced += v * dt;
       if (p.paced > (v > 2.2 ? 1.15 : 0.62)) {
         p.paced = 0;

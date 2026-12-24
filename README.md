@@ -34,11 +34,11 @@ Do the phases in order unless noted. Tick things off here. A phase is finished w
 Small, but everything after it is easier and can then be built side by side.
 
 - [ ] Play the current version on a real iPhone and a real Android phone for ten minutes each. Note frame rate and heat
-- [ ] Format the code. Many lines are hundreds of characters long, so two people (or agents) editing one file will collide
-- [ ] Give each player their own **stats** object. Today the human's speed (3.7) and the reach, burst, dash, power and timing numbers are fixed constants in `game.js`
-- [ ] Split `main.js` into match, menus, camera and settings
-- [ ] One **save file** with a version number, so later updates never wipe someone's progress
-- [ ] Run the tests automatically on every push
+- [x] Format the code. Many lines are hundreds of characters long, so two people (or agents) editing one file will collide
+- [x] Give each player their own **stats** (`stats.js`), from 1 to 10, where 6 plays exactly like the game did before
+- [x] Split `main.js` into match, menus, camera and settings
+- [x] One **save file** with a version number, so later updates never wipe someone's progress
+- [ ] Run the tests automatically on every push (written, on the local branch `ci-tests`; GitHub needs permission first)
 
 **Done when:** with standard stats the game plays exactly as it does now, and the tests prove it.
 
@@ -82,7 +82,7 @@ Start weak, win, get paid, improve, meet better players. Works with no connectio
 | Timing | Size of the "perfect" window |
 | Stamina | How long all of it lasts |
 
-- [ ] Stats from 1 to 10. New players start low; today's feel sits around 6 or 7
+- [ ] Stats from 1 to 10. New players start low; 6 is today's feel
 - [ ] Coins for winning, plus bonuses for long rallies, perfect timing and beating stronger players. Losing still pays a little
 - [ ] Rising prices, so specialising and being an all-rounder are both real choices
 - [ ] Ladder: school hall → club → county → national → world tour, with a new venue at each step
@@ -90,6 +90,8 @@ Start weak, win, get paid, improve, meet better players. Works with no connectio
 - [ ] Training drills that pay coins: smash targets, footwork, timing
 - [ ] Rackets, shoes and kit: mostly looks, with small trade-offs
 - [ ] Daily challenge
+
+Known from the first simulations (best against worst in one stat, share of points won): speed 65%, control 65%, footwork 61%, stamina 57%, timing 54%, but **smash 51% and jump 46%**. Those two have to become worth buying.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
@@ -164,18 +166,22 @@ Still open:
 | Files in `src/` | Job |
 | --- | --- |
 | `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics |
+| `stats.js` | What each stat from 1 to 10 does to a player |
 | `ai.js` | Computer opponents |
 | `character.js`, `body.js`, `shapes.js` | Player poses and bodies |
 | `scene.js`, `room.js` | Court, hall, crowd |
 | `surface.js`, `picture.js` | Materials, reflections, glow, automatic quality |
 | `touch.js` | Thumb controls |
 | `audio.js` | Sound, all generated in code |
-| `main.js` | Ties it together: camera, menus, effects |
+| `effects.js` | What you see, hear and feel when something happens. Juice goes here |
+| `camera.js`, `stage.js` | Camera; renderer, hall and picture quality |
+| `save.js`, `state.js` | Saved progress; what the current match is doing |
+| `main.js` | Ties it together: match loop, menu, keyboard |
 
 Rules stay separate from graphics. That is what lets the tests, the simulations and online play work, so please keep it that way.
 
 ## Finishing a change
 
-1. `npm test` passes, with a new test if the rules changed
+1. `npm test` passes, with a new test if the rules changed. `npm run format` tidies the code
 2. Still 60 frames a second, and tried on a phone if it touches graphics or controls
 3. Tick the box above

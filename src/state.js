@@ -1,0 +1,18 @@
+// What the match on screen is doing, shared by the match loop, the camera and the effects. And the player's save.
+import { load, write } from './save.js';
+
+export const $ = id => document.getElementById(id);
+export const S = {
+  game: null,
+  mode: 'menu', // 'menu' or 'play'
+  paused: false,
+  replay: null,
+  replayDue: 0,
+  callUntil: 0, // when the big message goes away
+  meterUntil: 0, // when the shot card goes away
+  shake: 0,
+  quickAt: -9,
+};
+export const save = load(localStorage);
+export const keep = () => write(localStorage, save);
+export const touchy = matchMedia('(pointer: coarse)').matches;
