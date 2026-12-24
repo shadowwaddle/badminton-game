@@ -3,13 +3,15 @@
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { merge, tint, turned, ball, place, box } from './shapes.js';
+import { detail, FX } from './surface.js';
+import { MIRRORED } from './picture.js';
 
 export const ROOM = { x: 18, back: -14.5, front: 17, top: 13.4 }, SIDE = 10.2; // SIDE: middle of the courts next door
 let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const between = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0];
-export function paint(w, h, draw, { repeat = true, soft = false } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (!soft) t.magFilter = THREE.NearestFilter; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+export function paint(w, h, draw, { repeat = true, soft = false, hd = 1 } = {}) { // hd: how many real pixels to each unit of the drawing
+  const c = document.createElement('canvas'); c.width = w * hd; c.height = h * hd; const g = c.getContext('2d'); g.scale(hd, hd); g.wide = w; draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; if (!soft) t.magFilter = THREE.NearestFilter; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 const hsl = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
 
@@ -35,15 +37,15 @@ function slab(w, h, d, x, y, z, tile = 2, tone, cut = 0.9, along) {
 }
 
 const TEX = {
-  wall: () => paint(128, 128, (g, w, h) => { g.fillStyle = hsl(178, 22, 27); g.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const x = c * 32 + (r % 2) * 16, l = between(29, 32); g.fillStyle = hsl(178, 22, l); g.fillRect(x, r * 16, 31, 15); g.fillStyle = hsl(178, 20, l + 4); g.fillRect(x, r * 16, 31, 1); for (let k = 0; k < 7; k++) { g.fillStyle = hsl(178, 22, l + between(-1.8, 1.8)); g.fillRect(x + 1 + (rnd() * 27 | 0), r * 16 + 2 + (rnd() * 11 | 0), between(1, 4) | 0, 1); } } }), // painted blockwork
-  clad: () => paint(64, 64, (g, w, h) => { for (let x = 0; x < w; x += 8) { g.fillStyle = '#b9c2c4'; g.fillRect(x, 0, 8, h); g.fillStyle = '#d3dadb'; g.fillRect(x + 1, 0, 3, h); g.fillStyle = '#93a0a5'; g.fillRect(x + 6, 0, 2, h); } }), // ribbed metal
-  pad: () => paint(64, 64, (g, w, h) => { g.fillStyle = '#2f649c'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f77b0'; g.fillRect(1, 1, w - 3, 2); g.fillStyle = '#1f456e'; g.fillRect(w - 2, 0, 2, h); for (let k = 0; k < 160; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.05)'; g.fillRect(rnd() * w | 0, rnd() * h | 0, 2, 1); } }),
+  wall: () => paint(256, 256, (g, w, h) => { g.fillStyle = hsl(178, 20, 27); g.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const x = c * 64 + (r % 2) * 32, y = r * 32, l = between(36, 41); g.fillStyle = hsl(178, 22, l); g.fillRect(x + 1, y + 1, 61.5, 29.5); g.fillStyle = hsl(178, 20, l + 5); g.fillRect(x + 1, y + 1, 61.5, 0.5); g.fillStyle = hsl(178, 24, l - 6); g.fillRect(x + 1, y + 30, 61.5, 0.5); for (let k = 0; k < 130; k++) { g.fillStyle = hsl(178, 21, l + between(-3.4, 3)); g.fillRect(x + 2 + (rnd() * 118 | 0) / 2, y + 2 + (rnd() * 54 | 0) / 2, between(1, 5) / 2, 0.5); } for (let k = 0; k < 5; k++) { g.fillStyle = hsl(178, 24, l - 9); g.fillRect(x + 3 + (rnd() * 110 | 0) / 2, y + 3 + (rnd() * 48 | 0) / 2, 1, 1); } } }, { hd: 2 }), // painted blockwork, pitted
+  clad: () => paint(128, 128, (g, w, h) => { for (let x = 0; x < w; x += 16) { const q = ['#8b989d', '#a5b0b4', '#c3cccd', '#d8dfe0', '#dfe5e5', '#d3dadb', '#c6cfd1', '#bcc6c8', '#b9c3c6', '#b5bfc2', '#adb8bb', '#9ca8ad', '#8a979c', '#7f8d93', '#78868c', '#7d8a90']; q.forEach((c, i) => { g.fillStyle = c; g.fillRect(x + i, 0, 1, h); }); g.fillStyle = '#6d7a80'; g.fillRect(x + 8, 20, 1.5, 1.5); g.fillRect(x + 8, 84, 1.5, 1.5); g.fillStyle = '#e9eeee'; g.fillRect(x + 8, 19.5, 1, 0.5); g.fillRect(x + 8, 83.5, 1, 0.5); } for (let k = 0; k < 260; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.1)' : 'rgba(30,50,60,.08)'; g.fillRect(rnd() * w | 0, rnd() * h | 0, 0.5, between(4, 30)); } }, { hd: 2 }), // ribbed metal with its screws
+  pad: () => paint(128, 128, (g, w, h) => { g.fillStyle = '#2f649c'; g.fillRect(0, 0, w, h); for (let k = 0; k < 5000; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,10,40,.08)'; g.fillRect((rnd() * w * 2 | 0) / 2, (rnd() * h * 2 | 0) / 2, 0.5, 0.5); } g.fillStyle = '#4a83bd'; g.fillRect(2, 1, w - 6, 1.5); g.fillStyle = '#1b3e64'; g.fillRect(w - 3, 0, 3, h); g.fillStyle = '#26578a'; g.fillRect(0, 0, 1, h); g.fillStyle = '#7da7d0'; for (let y = 3; y < h; y += 4) { g.fillRect(4, y, 0.5, 2); g.fillRect(w - 7, y, 0.5, 2); } }, { hd: 2 }), // stitched vinyl
 };
 
 function sprite(w, h, x, y, z, ry, draw, res = 48, lit = 1) { // something painted or printed, fixed to a wall
-  const t = paint(w * res | 0, h * res | 0, draw, { repeat: false }), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, color: new THREE.Color(lit, lit, lit) })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.redraw = () => { const c = t.image.getContext('2d'); c.clearRect(0, 0, t.image.width, t.image.height); draw(c, t.image.width, t.image.height); t.needsUpdate = true; }; return m;
+  const t = paint(w * res | 0, h * res | 0, draw, { repeat: false, hd: 3 }), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, color: new THREE.Color(lit, lit, lit) })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.redraw = () => { const c = t.image.getContext('2d'); c.clearRect(0, 0, w * res | 0, h * res | 0); draw(c, w * res | 0, h * res | 0); t.needsUpdate = true; }; return m;
 }
-const letters = (g, s, x, y, size, color, align = 'center') => { g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, g.canvas.width - 18); };
+const letters = (g, s, x, y, size, color, align = 'center') => { g.font = `${size}px "Jersey 10", monospace`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, g.wide - 18); };
 function bake(g, w, h, x0, x1, z0, z1, gain) { // lay the light over a floor picture, blended smoothly
   const lw = 72, lh = 96, c = document.createElement('canvas'); c.width = lw; c.height = lh; const q = c.getContext('2d'), im = q.createImageData(lw, lh), o = [0, 0, 0], enc = v => 255 * Math.pow(Math.min(1, v), 1 / 2.2);
   for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { light(x0 + i / (lw - 1) * (x1 - x0), 0, z0 + j / (lh - 1) * (z1 - z0), 0, 1, 0, o); const k = (j * lw + i) * 4; for (let e = 0; e < 3; e++) im.data[k + e] = enc(o[e] * gain); im.data[k + 3] = 255; }
@@ -53,17 +55,17 @@ const marks = (g, X, Z, S, x0, c) => { g.fillStyle = c; const v = (x, a, b) => g
 export function floorTexture() { // pale sprung maple, with the mats of the courts next door
   const S = 34, w = ROOM.x * 2 * S | 0, h = (ROOM.front - ROOM.back) * S | 0, X = x => (x + ROOM.x) * S, Z = z => (z - ROOM.back) * S;
   return paint(w, h, g => { const PW = 4;
-    for (let x = 0; x < w; x += PW) for (let y = -between(0, 90); y < h;) { const len = between(40, 110), l = between(66, 73), hue = between(32, 37); g.fillStyle = hsl(hue, 40, l); g.fillRect(x, y, PW, len); g.fillStyle = hsl(hue, 38, l - 4); g.fillRect(x + (rnd() * PW | 0), y + rnd() * len, 1, between(8, 30)); g.fillStyle = 'rgba(96,58,24,.2)'; g.fillRect(x, y, 1, len); g.fillStyle = 'rgba(96,58,24,.4)'; g.fillRect(x, y, PW, 1); y += len; }
+    for (let x = 0; x < w; x += PW) for (let y = -between(0, 90); y < h;) { const len = between(40, 110), l = between(66, 73), hue = between(32, 37); g.fillStyle = hsl(hue, 40, l); g.fillRect(x, y, PW, len); for (let k = 0; k < 5; k++) { g.fillStyle = hsl(hue, 38, l + between(-6, 2)); g.fillRect(x + (rnd() * PW * 2 | 0) / 2, y + rnd() * len * 0.8, 0.5, between(6, 30)); } g.fillStyle = 'rgba(80,44,16,.4)'; g.fillRect(x, y, 0.5, len); g.fillStyle = 'rgba(80,44,16,.5)'; g.fillRect(x, y, PW, 0.5); y += len; }
     for (const s of [-1, 1]) { g.fillStyle = '#34756a'; g.fillRect(X(s * SIDE - 3.9), Z(-7.7), 7.8 * S, 15.4 * S); marks(g, X, Z, S, s * SIDE, '#dfe9e2'); }
-    bake(g, w, h, -ROOM.x, ROOM.x, ROOM.back, ROOM.front, 0.92); }, { repeat: false });
+    bake(g, w, h, -ROOM.x, ROOM.x, ROOM.back, ROOM.front, 0.92); }, { repeat: false, hd: 2 });
 }
 export const MAT = [8, 16];
 export function matTexture() { // the show court: a green competition mat with a fine grain, roll seams, and scuffs where people lunge
   const S = 64, [mw, ml] = MAT, w = mw * S, h = ml * S, X = x => (x + mw / 2) * S, Z = z => (z + ml / 2) * S;
-  const t = paint(w, h, () => {}, { repeat: false }), g = t.image.getContext('2d'), keep = seed;
+  const t = paint(w, h, () => {}, { repeat: false, hd: 3 }), g = t.image.getContext('2d'), keep = seed;
   const draw = () => { seed = keep; g.fillStyle = '#2f7462'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b8d74'; g.fillRect(X(-3.05), Z(-6.7), 6.1 * S, 13.4 * S);
-    for (let k = 0; k < 26000; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.04)' : 'rgba(0,30,20,.07)'; g.fillRect(rnd() * w | 0, rnd() * h | 0, 1, 1); } g.fillStyle = 'rgba(0,30,24,.2)'; for (const x of [-2, 0, 2]) g.fillRect(X(x) + 7, 0, 1, h);
-    for (let k = 0; k < 300; k++) { const s = rnd() < 0.5 ? -1 : 1, hot = pick([[0, 4.2, 1.4, 1.1], [0, 2.4, 2.2, 0.5], [0, 6, 2.2, 0.5], [2, 3.5, 0.7, 2]]); let x = X(hot[0] * (rnd() < 0.5 ? -1 : 1) + between(-1, 1) * hot[2]), y = Z(s * (hot[1] + between(-1, 1) * hot[3])), a = between(-0.8, 0.8) + (rnd() < 0.35 ? 1.57 : 0); const n = between(5, 20), bend = between(-0.06, 0.06); g.fillStyle = rnd() < 0.6 ? `rgba(10,40,34,${between(0.08, 0.22)})` : `rgba(220,245,230,${between(0.05, 0.13)})`; for (let i = 0; i < n; i++) { g.fillRect(x | 0, y | 0, 2, 1); x += Math.cos(a) * 1.5; y += Math.sin(a) * 1.5; a += bend; } }
+     g.fillStyle = 'rgba(0,30,24,.2)'; for (const x of [-2, 0, 2]) g.fillRect(X(x) + 7, 0, 1, h);
+    for (let k = 0; k < 620; k++) { const s = rnd() < 0.5 ? -1 : 1, hot = pick([[0, 4.2, 1.4, 1.1], [0, 2.4, 2.2, 0.5], [0, 6, 2.2, 0.5], [2, 3.5, 0.7, 2]]); let x = X(hot[0] * (rnd() < 0.5 ? -1 : 1) + between(-1, 1) * hot[2]), y = Z(s * (hot[1] + between(-1, 1) * hot[3])), a = between(-0.8, 0.8) + (rnd() < 0.35 ? 1.57 : 0); const n = between(5, 20), bend = between(-0.06, 0.06); g.fillStyle = rnd() < 0.6 ? `rgba(10,40,34,${between(0.08, 0.22)})` : `rgba(220,245,230,${between(0.05, 0.13)})`; for (let i = 0; i < n; i++) { g.fillRect((x * 3 | 0) / 3, (y * 3 | 0) / 3, rnd() < 0.7 ? 0.67 : 1.33, 0.34); x += Math.cos(a) * 1.1; y += Math.sin(a) * 1.1; a += bend; } }
     g.globalAlpha = 0.85; letters(g, 'FEATHER OPEN', w / 2, Z(-7.36), 44, '#d9efe2'); letters(g, 'FEATHER OPEN', w / 2, Z(7.36), 44, '#d9efe2'); g.globalAlpha = 1; bake(g, w, h, -mw / 2, mw / 2, -ml / 2, ml / 2, 1.02); t.needsUpdate = true; };
   draw(); document.fonts?.load('44px "Jersey 10"').then(draw); return t;
 }
@@ -99,12 +101,21 @@ export function buildRoom(scene) {
   const chair = (x, z, ry, c = 0x2b63a0) => { const g = merge([box(0.46, 0.05, 0.44, c, 0, 0.45, 0), box(0.46, 0.42, 0.05, c, 0, 0.72, -0.21), ...[-0.2, 0.2].flatMap(a => [-0.19, 0.19].map(b => box(0.035, 0.45, 0.035, 0xb9c2c4, a, 0.22, b)))]); shape(g.rotateY(ry).translate(x, 0, z)); };
   CHAIRS.forEach(([x, z, ry]) => chair(x, z, ry)); for (const z of [1.7, 2.35, -1.7, -2.35]) chair(5.35, z, -Math.PI / 2, 0xd8433f);
   const bag = (x, y, z, c, t, a) => shape(merge([carve6(c), box(0.05, 0.03, 0.34, t, 0, 0.17, 0), box(0.29, 0.02, 0.74, t, 0, -0.05, 0)]).rotateY(a).translate(x, y, z)); const carve6 = c => { const g = turned([[0.02, -0.42, c], [0.13, -0.39], [0.16, -0.2], [0.16, 0.2], [0.13, 0.39], [0.02, 0.42]], 14); return g.rotateX(Math.PI / 2).scale(1, 1, 1); };
-  bag(5.35, 0.17, 3.1, 0x2a4a88, 0xf1efe6, 0.1); bag(5.35, 0.17, -3.2, 0xb5383a, 0xf1efe6, -0.15); solid(0.36, 0.05, 0.42, 5.33, 0.5, 2.35, 0xf4f1e6); solid(0.05, 0.3, 0.4, 5.56, 0.76, 1.7, 0xf4f1e6);
+  bag(5.35, 0.17, 3.1, 0x2a4a88, 0xf1efe6, 0.1); bag(5.35, 0.17, -3.2, 0xb5383a, 0xf1efe6, -0.15); solid(0.36, 0.05, 0.42, 5.33, 0.5, 2.35, 0xf4f1e6); solid(0.085, 0.32, 0.36, 5.56, 0.79, 1.7, 0xf4f1e6);
   for (const [z, c] of [[2.02, 0x4fa3d8], [2.1, 0xf0f3f2], [-2.02, 0xd8743c]]) shape(turned([[0.034, 0, c], [0.036, 0.15], [0.02, 0.18], [0.018, 0.21, 0x22303a], [0.018, 0.235]], 12).translate(5.0, 0, z)); for (const z of [0.55, 0.68, 0.81]) shape(turned([[0.036, 0, 0xf2f2ea], [0.036, 0.1, 0x2f8a6d], [0.036, 0.28, 0xf2f2ea], [0.036, 0.4]], 14).translate(5.1, 0, z)); // tubes of shuttles
-  for (const [k, list] of Object.entries(B)) { const m = new THREE.Mesh(merge(list.map(g => { if (k === 'plain' && g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })), new THREE.MeshBasicMaterial({ vertexColors: true, map: TEX[k]?.() ?? null, side: k === 'plain' ? THREE.DoubleSide : THREE.FrontSide })); m.matrixAutoUpdate = false; scene.add(m); }
-  scene.add(new THREE.Mesh(merge(tubes), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.2, 2.2, 2.1) }))); for (const s of signs) scene.add(s);
+  for (const [k, list] of Object.entries(B)) { const m = new THREE.Mesh(merge(list.map(g => { if (k === 'plain' && g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })), detail(new THREE.MeshBasicMaterial({ vertexColors: true, map: TEX[k]?.() ?? null, side: k === 'plain' ? THREE.DoubleSide : THREE.FrontSide }), { wall: { bump: 2.6, grain: 0.26, size: 110 }, clad: { bump: 0.7, grain: 0.1, size: 80, gloss: 0.05 }, pad: { bump: 1.6, grain: 0.16, size: 150, gloss: 0.12 }, plain: { grain: 0.13, size: 140 } }[k])); if (k !== 'plain') m.layers.enable(MIRRORED); m.matrixAutoUpdate = false; scene.add(m); }
+  { const m = new THREE.Mesh(merge(tubes), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(5.2, 5.4, 5.4) })); m.layers.enable(MIRRORED); scene.add(m); } shafts(scene); for (const s of signs) scene.add(s);
   const cord = paint(32, 32, (g, w) => { g.fillStyle = '#1a262ca0'; for (let k = 0; k < w; k += 8) { g.fillRect(k, 0, 2, w); g.fillRect(0, k, w, 2); } }, { soft: true }); cord.repeat.set(14, 2); for (const s of [-1, 1]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 0.72), new THREE.MeshBasicMaterial({ map: cord, transparent: true, depthWrite: false, side: THREE.DoubleSide })); n.position.set(s * SIDE, 1.12, 0); scene.add(n); }
   document.fonts?.load('26px "Jersey 10"').then(() => signs.forEach(s => s.userData.redraw()));
+}
+// Dusty air: light hangs just under the lamps and slants in from the high windows. Kept away from the court, so play stays crystal clear.
+function shafts(scene) {
+  const parts = []; for (const x of STRIPS) { const g = new THREE.PlaneGeometry(1, 1, 1, 1); const p = g.attributes.position; [[-0.3, 10.6], [0.3, 10.6], [-1.7, 6.4], [1.7, 6.4]].forEach(([dx, y], i) => p.setXYZ(i, x + dx, y, 0)); for (let z = -12; z < 6; z += 3) parts.push(g.clone().translate(0, 0, z)); }
+  for (let i = -3; i <= 3; i++) for (const e of [-1, 0, 1]) { const g = new THREE.PlaneGeometry(1, 1, 1, 1), p = g.attributes.position, x = i * 4.6 + e * 1.1; [[x - 0.8, 10.7, -14.3], [x + 0.8, 10.7, -14.3], [x - 2.9, 3.6, -9.6], [x + 0.4, 3.6, -9.6]].forEach((q, k) => p.setXYZ(k, ...q)); parts.push(g); }
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: FX.time }, vertexShader: 'varying vec2 vUv; varying vec3 vP; void main() { vUv = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform float t; float h(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.7))) * 43758.5); } float n(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+      void main() { float side = smoothstep(0., .45, vUv.x) * smoothstep(1., .55, vUv.x), k = side * vUv.y * vUv.y * (.55 + .75 * n(vP * .9 + vec3(t * .12, -t * .07, 0.))); gl_FragColor = vec4(vec3(.8, .92, 1.) * k * .04, 1.); }` });
+  const mesh = new THREE.Mesh(merge(parts.map(g => g.toNonIndexed())), m); mesh.renderOrder = 6; scene.add(mesh);
 }
 // Line judges sit at the corners, the service judge opposite the umpire: [x, z, facing]
 const CHAIRS = [[-5.3, -6.6, Math.PI / 2], [5.3, -6.6, -Math.PI / 2], [-3.05, -8.7, 0], [3.05, -8.7, 0], [5.3, 0, -Math.PI / 2]];
@@ -119,6 +130,7 @@ export function buildCrowd(scene) {
   mat.onBeforeCompile = s => { s.uniforms.uT = time; s.uniforms.uJoy = joy; s.vertexShader = `uniform float uT, uJoy;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
     float ph = instanceMatrix[3].x * 3.7 + instanceMatrix[3].z * 5.3 + instanceMatrix[3].y;
     transformed.y += max(0., sin(uT * 9. + ph)) * .16 * uJoy; transformed.x += sin(uT * .8 + ph * 2.) * .016 * position.y; transformed.z += sin(uT * .6 + ph) * .012 * position.y;`); };
+  detail(mat, { grain: 0.3, size: 75 });
   const soft = raw => { const g = toCreasedNormals(raw, 1.2); const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const k = 0.62 + 0.3 * n.getY(i) + 0.22 * n.getZ(i) + 0.08 * n.getX(i); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } return g; };
   const limb = (r0, r1, a, b) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), l = D.length(); return turned([[r0, 0, white], [r1, l], [r1 * 0.3, l + 0.03]], 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())).translate(...a); };
   const parts = up => { const h = up ? 0.92 : 0.5, chest = turned([[0.12, 0, white], [0.15, 0.05], [0.155, 0.28], [0.18, 0.42], [0.13, 0.53], [0.055, 0.58]], 9).scale(1.08, 1, 0.72).translate(0, h, 0), arms = [-1, 1].flatMap(s => [limb(0.052, 0.045, [s * 0.19, h + 0.46, 0], [s * 0.24, h + 0.2, 0.04]), limb(0.045, 0.034, [s * 0.24, h + 0.2, 0.04], [s * 0.1, h + (up ? 0.12 : 0.06), 0.27])]);

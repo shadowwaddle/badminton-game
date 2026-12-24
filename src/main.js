@@ -7,15 +7,21 @@ import { Character, makePose } from './character.js';
 import { nudge } from './between.js';
 import { sfx, unlock } from './audio.js';
 import { Touch } from './touch.js';
+import { Picture } from './picture.js';
+import { FX } from './surface.js';
 
 const $ = id => document.getElementById(id);
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
-renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; renderer.info.autoReset = true;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+{ // what glossy things reflect: a dim hall with bright strips overhead
+  const env = new THREE.Scene(), put = (w, h, d, x, y, z, c, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); env.add(m); }; put(30, 12, 30, 0, 5, 0, 0x5d7476, 0.6); put(30, 0.1, 30, 0, -0.9, 0, 0x6f8a82, 0.6); for (const x of [-5, 5]) put(0.7, 0.1, 24, x, 9, 0, 0xffffff, 14); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.02).texture; scene.environmentIntensity = 0.55; pm.dispose();
+}
+const picture = new Picture(renderer, scene);
 const hall = buildHall(scene), shuttle = new ShuttleView(scene), dust = new Dust(scene), under = [new Contact(scene), new Contact(scene)];
 const looks = [
   { skin: 0xd6956a, shirt: 0x35609c, panel: 0xf3e6c8, shorts: 0xf1e7d2, sock: 0xf6eedd, stripe: 0x2f5fa8, shoe: 0xe9e2d2, sole: 0xc7553a, hair: 0x2b1a14, trim: 0xf3e6c8, dark: 0x1c3560, ink: '#f7edd6', name: 'FEATHER', number: '8' },
-  { skin: 0xeab98f, shirt: 0xc24a44, panel: 0xf5e6c6, shorts: 0x2a2f49, skirt: 0x2f3654, sock: 0xf5eee0, shoe: 0xf2c14d, sole: 0xf5eee0, hair: 0x3f2117, trim: 0xf5e6c6, dark: 0x7a2024, ink: '#f9ecd0', name: 'RIVAL', number: '21', long: true, slim: true },
+  { skin: 0xdda277, shirt: 0xc24a44, panel: 0xf5e6c6, shorts: 0x2a2f49, skirt: 0x2f3654, sock: 0xf5eee0, shoe: 0xf2c14d, sole: 0xf5eee0, hair: 0x3f2117, trim: 0xf5e6c6, dark: 0x7a2024, ink: '#f9ecd0', name: 'RIVAL', number: '21', long: true, slim: true },
 ];
 const chars = looks.map(l => new Character(scene, l));
 const spot = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.33, 24), new THREE.MeshBasicMaterial({ color: 0xcdf5ff, transparent: true, opacity: 0.85 }));
@@ -24,18 +30,24 @@ const pulse = new THREE.Mesh(spot.geometry, new THREE.MeshBasicMaterial({ color:
 
 // Which way the feet are set, drawn on the floor under the player while waiting.
 const feet = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 1.5), new THREE.MeshBasicMaterial({ color: 0x6ff0bd, transparent: true, opacity: 0 })); feet.rotation.order = 'YXZ'; feet.rotation.x = -Math.PI / 2; scene.add(feet);
-let baseFov = 40, crisp = 1;
+let baseFov = 46, crisp = 1;
 // Measured from the page itself: right after a phone is turned, the window can still report its old size.
 let W = 1, H = 1;
-function resize() { const v = $('view'); W = v.clientWidth || innerWidth; H = v.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.3, 800 / H)) * crisp); renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = baseFov = W / H < 1.3 ? 56 : 40; camera.updateProjectionMatrix(); }
+function resize() { const v = $('view'); W = v.clientWidth || innerWidth; H = v.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.5, 1080 / H)) * crisp); renderer.setSize(W, H, false); picture.resize(); camera.aspect = W / H; camera.fov = baseFov = W / H < 1.3 ? 58 : 46; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe($('view')); addEventListener('orientationchange', () => setTimeout(resize, 350)); resize();
-// If a device cannot keep up, draw a little softer; if that does not help, the drawing was not the problem, so put it back.
-const pace = { n: 0, sum: 0, before: 0, done: false };
+// If a device cannot keep up, give things up one at a time: the floor's mirror, the glow, then some sharpness. If that does not help (a phone saving
+// its battery runs at half rate whatever we do), the drawing was not the problem, so put it all back. What worked is remembered for next time.
+const STEPS = [[0, 0.68], [1, 0.84], [2, 1], [3, 1]], pace = { n: 0, sum: 0, start: 0, tries: 0, next: null, done: false }, DAY = 864e5; let step = 3;
+function quality(n) { step = n; [picture.level, crisp] = STEPS[n]; resize(); }
+const keep = () => localStorage.setItem('feather-quality', JSON.stringify([step, Date.now()]));
+try { const [n, when] = JSON.parse(localStorage.getItem('feather-quality')); if (STEPS[n] && Date.now() - when < DAY) quality(n); } catch { /* nothing kept yet */ } // after a day, start from the best again
 function watchPace(dt) {
-  if (pace.done || dt > 0.045) return; pace.sum += dt; if (++pace.n < 150) return;
-  const avg = pace.sum / pace.n; pace.n = pace.sum = 0;
-  if (pace.before && avg > pace.before * 0.9) { crisp = Math.min(1, crisp / 0.8); pace.done = true; resize(); }
-  else if (avg > 0.0195 && crisp > 0.6) { pace.before = avg; crisp *= 0.8; resize(); } else pace.before = 0;
+  if (pace.next !== null) { if (game.phase === 'rally') return; quality(pace.next); pace.next = null; pace.n = pace.sum = 0; return; } // never change anything in the middle of a rally
+  if (pace.done || dt > 0.06) return; if (++pace.n <= 20) return; pace.sum += dt; if (pace.n < 110) return; // the first moments after a change do not count
+  const avg = pace.sum / (pace.n - 20); pace.n = pace.sum = 0;
+  if (avg < 0.0192) { if (pace.tries) { keep(); pace.tries = 0; } return; } // fine now, but keep watching: phones slow down as they warm up
+  if (!pace.tries) pace.start = avg; if (step > 0) { pace.tries++; pace.next = step - 1; return; }
+  pace.done = true; if (avg > pace.start * 0.88) pace.next = Math.min(3, step + pace.tries); else keep();
 }
 
 const opts = { level: 'Club', points: '11', assist: '0', ...JSON.parse(localStorage.getItem('feather') || '{}') };
@@ -143,16 +155,17 @@ const camAt = new THREE.Vector3(0, 5, 13), camTo = new THREE.Vector3(0, 1, 0), t
 let lift = 0;
 function moveCamera(sh, dt, cut) {
   if (replay) { camera.fov = baseFov; camera.updateProjectionMatrix(); const s = replay.side; camera.position.set(s * 5.6, 1.5, replay.z); camera.lookAt(sh.x * 0.5, 1 + sh.y * 0.25, sh.z * 0.55); return; }
-  const me = game.players[0];
-  if (mode === 'menu') tmp.set(-6.4, 4.4, 9.6); else { // just above the tape and nearly level, so a shuttle's height against the net is plain to see
-    const foe = game.players[1], z = 12.7 + Math.max(0, me.z - 4.5) * 0.35, r = (z - me.z) / (z - foe.z), x = me.x * 0.45, off = x + (foe.x - x) * r - me.x;
-    if (peek * off < -0.6) peek = -peek; tmp.set(x + peek * Math.min(1.7, Math.max(0, 0.8 - peek * off) / (1 - r)), 3.05, z); // lean out a little when the player would hide the rival
-  };
-  const ease = 1 - Math.exp(-dt * 7); camGo.lerp(tmp, cut ? 1 : ease); camAt.lerp(camGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.position.copy(camAt); // eased twice, so it never starts or stops sharply
-  tmp.set(mode === 'menu' ? -2.6 : me.x * 0.2 + sh.x * 0.12, mode === 'menu' ? 0.9 : 0.86, mode === 'menu' ? 0 : 0); lookGo.lerp(tmp, cut ? 1 : ease); camTo.lerp(lookGo, cut ? 1 : 1 - Math.exp(-dt * 5)); camera.lookAt(camTo);
-  // For a high shuttle the picture grows upwards only. Its bottom edge never moves, so the whole court stays in view.
-  const half = baseFov / 2 * Math.PI / 180, rise = Math.atan2(sh.y - camera.position.y, camera.position.z - sh.z) - camera.rotation.x;
-  const over = mode === 'play' ? Math.min(0.62, Math.max(0, rise - half * 0.84)) : 0, fast = cut ? 1 : 1 - Math.exp(-dt * (over > lift ? 14 : 4));
+  const me = game.players[0], play = mode !== 'menu';
+  if (!play) tmp.set(-6.4, 4.4, 9.6); else { // over the player's shoulder, close enough to feel the footwork
+    const foe = game.players[1], go = game.phase === 'rally' && game.hitter === 1 && game.traj?.net !== 'net' ? game.intercept(me) : null, need = go ? Math.max(me.z, me.z + (go.z - me.z) * 0.9) : me.z; // drop back early when the shuttle is going over the player's head
+    const z = need + 4.8 + lift * 1.1, r = (z - me.z) / (z - foe.z), x = me.x * 0.84 + (go ? (go.x - me.x) * 0.3 : 0), off = x + (foe.x - x) * r - me.x;
+    if (peek * off < -0.45) peek = -peek; tmp.set(x + peek * Math.min(1.1, Math.max(0, 0.55 - peek * off) / (1 - r)), 2.6 + lift * 0.5, z); // lean out a little when the player would hide the rival
+  }
+  const ease = 1 - Math.exp(-dt * (play ? 9 : 7)), ease2 = 1 - Math.exp(-dt * (play ? 9 : 5)); camGo.lerp(tmp, cut ? 1 : ease); camAt.lerp(camGo, cut ? 1 : ease2); camera.position.copy(camAt); // eased twice, so it never starts or stops sharply
+  if (play) tmp.set(camGo.x * 0.62 + sh.x * 0.2 + me.x * 0.12, 0.98, camGo.z - 10); else tmp.set(-2.6, 0.9, 0); lookGo.lerp(tmp, cut ? 1 : ease); camTo.lerp(lookGo, cut ? 1 : ease2); camera.lookAt(camTo); // the eyes follow the shuttle from side to side
+  // For a high shuttle the picture grows upwards only: its bottom edge stays put, so the player's feet never leave it.
+  const half = baseFov / 2 * Math.PI / 180, flatD = Math.max(0.6, Math.hypot(sh.x - camera.position.x, camera.position.z - sh.z)), rise = Math.atan2(sh.y - camera.position.y, camera.position.z - sh.z > 0 ? flatD : 0.6) - camera.rotation.x;
+  const over = play ? Math.min(0.6, Math.max(0, rise - half * 0.82)) : 0, fast = cut ? 1 : 1 - Math.exp(-dt * (over > lift ? 11 : 3.5));
   lift += (over - lift) * fast; camera.rotateX(lift / 2); camera.fov = baseFov + lift * 180 / Math.PI; camera.updateProjectionMatrix();
 }
 function ring(sh) {
@@ -214,7 +227,7 @@ function frame(ms) {
     else if (!callUntil && !paused && game.phase === 'serve' && game.server === 0 && !me.key) $('call').innerHTML = touchy ? '<small>Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>' : '<small>Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>'; else if (!callUntil && !paused) $('call').textContent = '';
     if (ms > meterUntil) $('card').className = '';
   }
-  renderer.render(scene, camera);
+  FX.time.value = ms / 1000 % 3600; camera.updateMatrixWorld(); FX.key.value.set(4, 13, 5.5).normalize().transformDirection(camera.matrixWorldInverse); picture.render(camera);
 }
 requestAnimationFrame(frame);
-if (import.meta.env.DEV) window.feather = { chars, renderer, scene, THREE, get game() { return game; }, screen: () => { const q = game.shuttle(); return new THREE.Vector3(q.x, q.y, q.z).project(camera); } };
+if (import.meta.env.DEV) window.feather = { chars, picture, camera, pace, quality, renderer, scene, THREE, get game() { return game; }, screen: () => { const q = game.shuttle(); return new THREE.Vector3(q.x, q.y, q.z).project(camera); } };

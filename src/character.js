@@ -203,9 +203,10 @@ export function makePose(p, game, m, dt) {
 let strings;
 const Y = V(0, 1, 0), basis = new THREE.Matrix4();
 function aim(o, upv, f) { const y = upv.clone().normalize(), x = y.clone().cross(f).normalize(); o.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, x.clone().cross(y))); }
+import { MIRRORED } from './picture.js';
 export class Character {
   constructor(scene, k) {
-    this.group = new THREE.Group(); scene.add(this.group); this.k = k; const solid = cloth(null, { side: THREE.DoubleSide });
+    this.group = new THREE.Group(); scene.add(this.group); this.k = k; const solid = cloth(null, { side: THREE.DoubleSide, kind: 'hard' });
     const add = o => { this.group.add(o.mesh ?? o); return o; }, two = f => [add(f(0)), add(f(1))], still = g => { const o = new THREE.Mesh(g, solid); o.castShadow = true; return add(o); };
     this.legs = two(() => leg(k)); this.arms = two(i => arm(k, i === 1)); this.sleeves = two(() => sleeve(k)); this.shirt = add(shirt(k)); this.hands = hands(k).map(add); this.headM = add(head(k)); if (k.long) { this.tail = add(ponytail(k)); this.swing = V(0, -1, 0); }
     this.neck = still(turned([[0.056, -0.5, k.skin], [0.047, -0.1], [0.046, 0.2], [0.05, 0.5]], 20)); this.refs = [V(0, 0, 1), V(0, 0, 1)];
@@ -224,6 +225,7 @@ export class Character {
     this.racket = still(merge([turned([[0.013, -0.085, dark], [0.0195, -0.08, k.shirt], [0.0185, -0.072], ...wrap, [0.012, 0.13, k.shirt], [0.0052, 0.17, frame], [0.0045, 0.38], [0.0085, 0.405, k.trim], [0.0085, 0.43]], 18), place(hoop, 0, HEAD, 0, 0.84, 1.07, 1)]));
     if (!strings) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ffffff16'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffffffc8'; for (let i = 3; i < 128; i += 7) { g.fillRect(i, 0, 1, 128); g.fillRect(0, i, 128, 1); } strings = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, side: THREE.DoubleSide, depthWrite: false }); }
     this.racket.add(new THREE.Mesh(new THREE.CircleGeometry(0.115, 40).scale(0.84, 1.07, 1).translate(0, HEAD, 0), strings));
+    this.group.traverse(o => { o.layers.enable(MIRRORED); if (o.isMesh && o.material.isMeshStandardMaterial) o.receiveShadow = true; });
   }
   update(q) {
     const right = Y.clone().cross(q.fwd).negate().normalize(), hipRight = Y.clone().cross(q.hipFwd).negate().normalize(), spine = q.chest.clone().sub(q.hip), back = spine.length() || 1, su = spine.clone().divideScalar(back);

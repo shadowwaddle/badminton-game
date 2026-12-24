@@ -3,34 +3,28 @@ import * as THREE from 'three';
 import { COURT } from './physics.js';
 import { tint, merge, box, turned } from './shapes.js';
 import { ROOM, MAT, paint, floorTexture, matTexture, buildRoom, buildCrowd } from './room.js';
+import { floorSurface, cloth } from './surface.js';
+import { MIRRORED } from './picture.js';
 
 export function buildHall(scene) {
   scene.background = new THREE.Color(0x4a565c);
-  scene.add(new THREE.HemisphereLight(0xf6faff, 0x6f9a86, 1.95)); // the mat throws a little green back up
-  const key = new THREE.DirectionalLight(0xfffaf0, 2.0); key.position.set(4, 13, 5.5); key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -5.5, right: 5.5, top: 9, bottom: -9, near: 2, far: 26 }); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0012; key.shadow.normalBias = 0.012; key.shadow.radius = 3; scene.add(key);
+  const sky = new THREE.HemisphereLight(0xf6faff, 0x84908c, 1.3); sky.layers.enable(MIRRORED); scene.add(sky); // the mat throws a little green back up
+  const key = new THREE.DirectionalLight(0xfff4e4, 2.3); key.layers.enable(MIRRORED); key.position.set(4, 13, 5.5); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -5.5, right: 5.5, top: 9, bottom: -9, near: 2, far: 26 }); key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0012; key.shadow.normalBias = 0.012; key.shadow.radius = 4.5; scene.add(key);
   buildRoom(scene); const crowd = buildCrowd(scene);
   const lay = (geo, mat, y, z = 0) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); scene.add(m); return m; };
-  lay(new THREE.PlaneGeometry(ROOM.x * 2, ROOM.front - ROOM.back), new THREE.MeshBasicMaterial({ map: floorTexture() }), 0, (ROOM.front + ROOM.back) / 2); lay(new THREE.PlaneGeometry(...MAT), new THREE.MeshBasicMaterial({ map: matTexture() }), 0.004);
-  // The strip lights shine back faintly off the mat and more off the varnished wood, and slide with the eye like real reflections.
-  const sheen = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); sheen.onBeforeCompile = q => {
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <opaque_fragment>', `vec3 e = normalize(vW - cameraPosition); vec3 r = vec3(e.x, -e.y, e.z); vec2 h = vW.xz + r.xz * (10.6 / max(r.y, .02));
-      float a = abs(h.x) - 5.1, b = abs(h.x) - 14.9; float s = (exp(-a * a * .55) + exp(-b * b * .55)) * smoothstep(-17., -11., h.y); float wood = max(step(4., abs(vW.x)), step(8., abs(vW.z)));
-      outgoingLight = vec3(.9, .97, 1.) * s * mix(.045, .16, wood) * (.35 + pow(1. - r.y, 3.)); diffuseColor.a = 1.;
-      #include <opaque_fragment>`); };
-  lay(new THREE.PlaneGeometry(26, ROOM.front - ROOM.back), sheen, 0.008, (ROOM.front + ROOM.back) / 2).renderOrder = 1;
+  lay(new THREE.PlaneGeometry(ROOM.x * 2, ROOM.front - ROOM.back), floorSurface(floorTexture(), true), 0, (ROOM.front + ROOM.back) / 2); lay(new THREE.PlaneGeometry(...MAT), floorSurface(matTexture(), false), 0.004);
   const shade = lay(new THREE.PlaneGeometry(12, 17), new THREE.ShadowMaterial({ color: 0x04201c, opacity: 0.4 }), 0.012); shade.receiveShadow = true; shade.renderOrder = 3;
   const lines = [], rule = (w, d, x, z) => lines.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0.01, z));
   for (const x of [-1, 1]) { rule(0.045, 13.4, x * 3.03, 0); rule(0.045, 13.4, x * 2.57, 0); rule(6.1, 0.045, 0, x * 6.68); rule(6.1, 0.045, 0, x * 5.92); rule(6.1, 0.045, 0, x * 2); rule(0.045, 4.7, 0, x * 4.34); }
   const chalk = new THREE.Mesh(merge(lines), new THREE.MeshBasicMaterial({ color: 0xf4f8f2, transparent: true, opacity: 0.92, depthWrite: false })); chalk.renderOrder = 2; scene.add(chalk);
 
   // Net and posts
-  const cord = paint(64, 64, (g, w) => { g.fillStyle = '#14202630'; g.fillRect(0, 0, w, w); g.fillStyle = '#1c262ce0'; for (let k = 0; k < w; k += 16) { g.fillRect(k, 0, 3, w); g.fillRect(0, k, w, 3); } }, { soft: true }); cord.repeat.set(24, 3);
+  const cord = paint(64, 64, (g, w) => { g.fillStyle = '#14202630'; g.fillRect(0, 0, w, w); g.fillStyle = '#1c262ce0'; for (let k = 0; k < w; k += 16) { g.fillRect(k, 0, 2, w); g.fillRect(0, k, w, 2); g.fillRect(k - 0.5, k - 0.5, 3, 3); } for (let a = 0; a < w; a += 16) for (let b = 0; b < w; b += 16) g.fillRect(a - 0.5, b - 0.5, 3, 3); }, { soft: true, hd: 2 }); cord.repeat.set(24, 3);
   const net = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 0.74), new THREE.MeshBasicMaterial({ map: cord, transparent: true, side: THREE.DoubleSide, depthWrite: false })); net.position.y = COURT.netH - 0.39; net.renderOrder = 4; scene.add(net);
-  const solid = new THREE.MeshLambertMaterial({ vertexColors: true }), posts = [box(6.12, 0.075, 0.025, 0xffffff, 0, COURT.netH - 0.035, 0)];
+  const solid = cloth(null, { kind: 'hard' }), posts = [box(6.12, 0.075, 0.025, 0xffffff, 0, COURT.netH - 0.035, 0)];
   for (const s of [-1, 1]) posts.push(turned([[0.04, 0, 0xf2f5f3], [0.034, 0.1], [0.032, 1.46], [0.037, 1.47, 0xd8433f], [0.037, 1.53], [0.012, 1.55]], 20).translate(s * 3.09, 0, 0), turned([[0.25, 0, 0x26383f], [0.25, 0.05], [0.21, 0.1], [0.06, 0.13], [0.045, 0.22, 0xd8433f], [0.04, 0.24]], 28).translate(s * 3.16, 0, 0));
-  const frame = new THREE.Mesh(merge(posts), solid); frame.castShadow = true; scene.add(frame);
+  const frame = new THREE.Mesh(merge(posts), solid); frame.castShadow = true; frame.layers.enable(MIRRORED); net.layers.enable(MIRRORED); scene.add(frame);
   let cheer = 0; return { cheer(v) { cheer = Math.max(cheer, v); }, update(t, dt) { cheer = Math.max(0, cheer - dt * 0.5); crowd.time.value = t % 1000; crowd.joy.value = Math.min(1, cheer); } };
 }
 
@@ -43,18 +37,19 @@ export class Contact {
 
 // Little puffs of chalk where someone lands, plants or dives.
 export class Dust {
-  constructor(scene) { this.n = 18; this.list = []; this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xdcefe4, transparent: true, opacity: 0.32, depthWrite: false }), this.n); this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh); this.m = new THREE.Matrix4(); }
+  constructor(scene) { this.n = 18; this.list = []; this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.036, 1), new THREE.MeshBasicMaterial({ color: 0xdcefe4, transparent: true, opacity: 0.2, depthWrite: false }), this.n); this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh); this.m = new THREE.Matrix4(); }
   puff(x, z, k, dx = 0, dz = 0) { for (let i = 0; i < k; i++) { const a = Math.random() * 6.28, v = 0.4 + Math.random() * 0.7; this.list.push({ x: x + Math.cos(a) * 0.12, z: z + Math.sin(a) * 0.12, vx: Math.cos(a) * v + dx, vz: Math.sin(a) * v + dz, t: 0, s: 0.7 + Math.random() }); } while (this.list.length > this.n) this.list.shift(); }
   update(dt) { this.list = this.list.filter(d => (d.t += dt) < 0.45); this.list.forEach((d, i) => { d.x += d.vx * dt; d.z += d.vz * dt; const u = d.t / 0.45, s = d.s * (0.4 + u) * (1 - u) * 1.7; this.mesh.setMatrixAt(i, this.m.makeScale(s, s * 0.7, s).setPosition(d.x, 0.04 + u * 0.12, d.z)); }); this.mesh.count = this.list.length; this.mesh.instanceMatrix.needsUpdate = true; }
 }
 
 export class ShuttleView {
   constructor(scene) {
-    const petals = []; // sixteen feathers would vanish at this size; eight with gaps read as a shuttle
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, w = 0.3, P = (r, y, b) => [Math.cos(b) * r, Math.sin(b) * r, y], tri = [...P(0.022, -0.015, a - w), ...P(0.022, -0.015, a + w), ...P(0.066, -0.125, a + w), ...P(0.022, -0.015, a - w), ...P(0.066, -0.125, a + w), ...P(0.066, -0.125, a - w), ...P(0.066, -0.125, a - w), ...P(0.066, -0.125, a + w), ...P(0.07, -0.15, a)];
-      const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); f.computeVertexNormals(); petals.push(tint(f, i % 2 ? 0xffffff : 0xf0ead9)); }
+    const petals = []; // sixteen feathers with gaps between them, held by two rings of thread
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, w = 0.155, P = (r, y, b) => [Math.cos(b) * r, Math.sin(b) * r, y], tri = [...P(0.022, -0.015, a - w), ...P(0.022, -0.015, a + w), ...P(0.066, -0.125, a + w), ...P(0.022, -0.015, a - w), ...P(0.066, -0.125, a + w), ...P(0.066, -0.125, a - w), ...P(0.066, -0.125, a - w), ...P(0.066, -0.125, a + w), ...P(0.07, -0.15, a)];
+      const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); f.computeVertexNormals(); petals.push(tint(f, i % 2 ? 0xffffff : 0xdfe3e6)); }
+    for (const [r, y] of [[0.036, -0.05], [0.047, -0.077]]) petals.push(tint(new THREE.TorusGeometry(r, 0.0016, 5, 24), 0xc9d2d6).translate(0, 0, y));
     const cork = turned([[0.0, -0.036, 0xfff0d0], [0.022, -0.03], [0.031, -0.008], [0.032, 0.012, 0xff6b57], [0.029, 0.02], [0.02, 0.03, 0xfff0d0]], 10).rotateX(-Math.PI / 2);
-    this.g = new THREE.Mesh(merge([...petals, cork]), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.g.scale.setScalar(1.95); scene.add(this.g); // a touch bigger than life so it can be followed
+    this.g = new THREE.Mesh(merge([...petals, cork]), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.g.scale.setScalar(1.8); this.g.layers.enable(MIRRORED); scene.add(this.g); // a touch bigger than life so it can be followed
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), new THREE.MeshBasicMaterial({ color: 0x04201c, transparent: true, opacity: 0.55 })); this.shadow.rotation.x = -Math.PI / 2; scene.add(this.shadow);
     this.n = 16; this.geo = new THREE.BufferGeometry(); this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.n * 6), 3));
     const idx = []; for (let i = 0; i < this.n - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); this.geo.setIndex(idx);
