@@ -1,0 +1,181 @@
+# Feather
+
+A pixel-art badminton game for phones. Left thumb runs, right thumb plays the shot.
+
+**Play it:** https://shadowwaddle.github.io/badminton-game/ (hold the phone sideways)
+
+```sh
+npm install
+npm run dev      # play on this computer
+npm run phone    # play on a phone on the same Wi-Fi
+npm test         # all the tests
+npm run build    # the version that gets published
+```
+
+## Rules we do not break
+
+These came out of playtesting. Every new feature has to respect them.
+
+1. **Smooth comes first.** 60 frames a second on a phone. An effect that costs frames gets cut.
+2. **The stick is always obeyed at once.** A weak player is slower, never laggier.
+3. **The game runs at one speed.** Harder opponents are better players, not a faster game.
+4. **Movement is real badminton.** Split step, lunge, recover. Dashes are a choice, not the way to get around.
+5. **It looks like a real sports hall**, with fine, crisp pixel art and no haze.
+6. **Everything is original** or licensed for a commercial app.
+7. **The game is free.** Nothing is sold; coins are only earned by playing.
+8. **Career is fully offline.** Online 1v1 is an exhibition and never touches career progress.
+
+## Roadmap
+
+Do the phases in order unless noted. Tick things off here. A phase is finished when its "Done when" line is true.
+
+### 0. Groundwork
+
+Small, but everything after it is easier and can then be built side by side.
+
+- [ ] Play the current version on a real iPhone and a real Android phone for ten minutes each. Note frame rate and heat
+- [ ] Format the code. Many lines are hundreds of characters long, so two people (or agents) editing one file will collide
+- [ ] Give each player their own **stats** object. Today the human's speed (3.7) and the reach, burst, dash, power and timing numbers are fixed constants in `game.js`
+- [ ] Split `main.js` into match, menus, camera and settings
+- [ ] One **save file** with a version number, so later updates never wipe someone's progress
+- [ ] Run the tests automatically on every push
+
+**Done when:** with standard stats the game plays exactly as it does now, and the tests prove it.
+
+### 1. Juice
+
+Same gameplay, much more reward. The game already announces every hit, jump, dash, dive, landing and point, so effects can hang off those without touching the rules.
+
+| Moment | See | Hear | Feel |
+| --- | --- | --- | --- |
+| Hard smash | A few frames of freeze, camera kick, shuttle streak, speed pop-up | Layered crack that grows with speed | Strong buzz |
+| Perfect timing | Flash on the strings, bright trail | Clean ping that rises with a streak | Short tick |
+| Jump | Dust ring, slight camera lift | Shoe squeak, breath, landing thump | Tick on landing |
+| Dash or lunge | Dust kick, a faint after-image | Push-off scuff | Light tick |
+| Dive save | Slide marks, slow moment if it comes off | Slide, crowd gasp | Long buzz |
+| Long rally | Rally counter grows, crowd stands up | Crowd noise builds with every shot | |
+| Match point | Lights dim round the court | Hush, heartbeat | |
+
+- [ ] Effects system with one strength setting, and a "reduced motion" option
+- [ ] Effects for each row above
+- [ ] New sound set: several versions of each hit so none repeats, shoes, crowd, umpire calls, menu sounds, music
+- [ ] Separate volume for effects, crowd and music
+- [ ] Point-won and match-won celebrations
+
+The freeze must be visual only or very short, and must not eat the player's input. Online matches cannot stop the clock.
+
+**Done when:** someone watching with no explanation can tell a great smash from an ordinary one, and the frame rate has not dropped.
+
+### 2. Career
+
+Start weak, win, get paid, improve, meet better players. Works with no connection at all.
+
+**The loop:** play a match → earn coins → buy stat points → beat the next rival → reach a bigger tournament.
+
+| Stat | What it changes |
+| --- | --- |
+| Speed | Running speed |
+| Footwork | First step, recovery, running backwards |
+| Jump | Height, and how often |
+| Smash | Shot power |
+| Control | How close to the aim shots land |
+| Timing | Size of the "perfect" window |
+| Stamina | How long all of it lasts |
+
+- [ ] Stats from 1 to 10. New players start low; today's feel sits around 6 or 7
+- [ ] Coins for winning, plus bonuses for long rallies, perfect timing and beating stronger players. Losing still pays a little
+- [ ] Rising prices, so specialising and being an all-rounder are both real choices
+- [ ] Ladder: school hall → club → county → national → world tour, with a new venue at each step
+- [ ] Named rivals with a style (the smasher, the wall, the trickster), not just higher numbers
+- [ ] Training drills that pay coins: smash targets, footwork, timing
+- [ ] Rackets, shoes and kit: mostly looks, with small trade-offs
+- [ ] Daily challenge
+
+Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
+
+**Watch out:** a weak starting player must still feel good to control. Lower the top speed and power, never the response.
+
+**Done when:** a new player wants "one more match" for an hour, and the simulations show no broken build.
+
+### 3. Abilities (experiment first)
+
+Undecided. The suggestion is **signature skills** that are real badminton, pushed a little past real life:
+
+- **Jump smash:** a full-power smash from the very back
+- **Tumbling net shot:** the shuttle wobbles and has to be taken late
+- **Double action:** a longer hold that sends the opponent the wrong way
+- **Second wind:** once a game, recover stamina
+- **Chinese split:** one impossible save
+
+Equip two. Charge them with perfect timing and long rallies, so they reward good play.
+
+- [ ] Prototype two skills behind a switch
+- [ ] Play ten matches with and ten without, then **keep or bin the idea**
+
+**Done when:** that decision is made.
+
+### 4. Online 1v1
+
+The prototype can start any time after phase 0. It is the riskiest part, so find the problems early.
+
+**Suggested approach:** each phone runs its own player, so movement never feels delayed. When someone hits, the phone sends the whole flight of the shuttle. The flight takes long enough to hide most of the network delay. The two phones share a clock and connect directly where they can, through a relay where they cannot.
+
+- [ ] Let the view and controls work from either side of the net (player 0 is assumed to be the human today)
+- [ ] Two players in two browser windows, with fake delay and dropped messages
+- [ ] Play a friend with a link or room code
+- [ ] Disconnects, rejoining, app sent to the background
+- [ ] Rematch and quick emotes (no open chat, which would need moderation)
+- [ ] Quick match with strangers, if friends-only turns out not to be enough
+
+It is an **exhibition**: both players pick any character and any stats before the match. No ranks, no rewards, nothing carried to or from career.
+
+- [ ] Character and stat picker, with ready-made characters (the smasher, the wall, the trickster) and an "even match" button
+
+**Done when:** two people on different mobile networks can finish a match that feels fair to both.
+
+### 5. iPhone and Android apps
+
+**Suggested approach:** wrap this same game with [Capacitor](https://capacitorjs.com), so there is one codebase and no rewrite.
+
+- [ ] First build running on a real iPhone and Android phone (try this right after phase 0: it shows speed problems early)
+- [ ] Real vibration. iPhones do not offer it to web pages, so it needs the app
+- [ ] Save in the phone's own storage, then cloud save
+- [ ] Notch, rotation lock, phone calls, sound on silent, low battery
+- [ ] First-time tutorial
+- [ ] Icon, launch screen, screenshots, privacy policy, age rating
+- [ ] Check that the name "Feather" is free in both stores
+- [ ] TestFlight and Google Play test groups, then release
+
+Needs a paid Apple developer account and a Google Play account. Check both stores' current fees, review rules and testing requirements before setting a date: Google can require a long test with real testers for new personal accounts.
+
+**Done when:** it is in both stores.
+
+## Decisions
+
+Made: free for now; career offline only; 1v1 is an exhibition with free choice of character and stats.
+
+Still open:
+
+- Do abilities stay? Decide after the phase 3 test
+- Should this code stay public? Decide before release. Free hosting on GitHub Pages depends on it
+
+## How the code is laid out
+
+| Files in `src/` | Job |
+| --- | --- |
+| `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics |
+| `ai.js` | Computer opponents |
+| `character.js`, `body.js`, `shapes.js` | Player poses and bodies |
+| `scene.js`, `room.js` | Court, hall, crowd |
+| `surface.js`, `picture.js` | Materials, reflections, glow, automatic quality |
+| `touch.js` | Thumb controls |
+| `audio.js` | Sound, all generated in code |
+| `main.js` | Ties it together: camera, menus, effects |
+
+Rules stay separate from graphics. That is what lets the tests, the simulations and online play work, so please keep it that way.
+
+## Finishing a change
+
+1. `npm test` passes, with a new test if the rules changed
+2. Still 60 frames a second, and tried on a phone if it touches graphics or controls
+3. Tick the box above
