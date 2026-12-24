@@ -38,7 +38,7 @@ Small, but everything after it is easier and can then be built side by side.
 - [x] Give each player their own **stats** (`stats.js`), from 1 to 10, where 6 plays exactly like the game did before
 - [x] Split `main.js` into match, menus, camera and settings
 - [x] One **save file** with a version number, so later updates never wipe someone's progress
-- [ ] Run the tests automatically on every push (written, on the local branch `ci-tests`; GitHub needs permission first)
+- [x] Run the tests automatically on every push
 
 **Done when:** with standard stats the game plays exactly as it does now, and the tests prove it.
 
