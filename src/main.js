@@ -325,6 +325,7 @@ function frame(ms) {
     const inp = S.mode === 'play' ? input() : {};
     while (acc >= 1 / 120) {
       acc -= 1 / 120;
+      S.game.players.forEach((p, i) => (p.hand = chars[i].k.hand === 'left' ? -1 : 1)); // whoever is on screen
       S.game.step(1 / 120, inp);
       for (const e of S.game.events.splice(0)) {
         handle(e, { rival: foe, demo });
@@ -368,8 +369,13 @@ function frame(ms) {
       q.x = p.x + p.vx * acc;
       q.z = p.z + p.vz * acc;
       if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc);
+      q.hand = chars[i].k.hand === 'left' ? -1 : 1;
       q.play = chars[i].k.play; // the way they move, from the stroke bank
-      return makePose(q, now, memo[i], dt);
+      const m = memo[i],
+        was = m.pivotAt,
+        pose = makePose(q, now, m, dt);
+      if (m.pivotAt !== was && m.pivotBig === 1) handle({ type: 'pivot', player: i }, {}); // the turning hop belongs to the picture, not the rules
+      return pose;
     });
     if (!S.paused) {
       frames.push({ t: S.game.now, poses, sh: { x: sh.x, y: sh.y, z: sh.z } });

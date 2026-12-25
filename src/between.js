@@ -25,9 +25,9 @@ export function carry(p) {
     s = p.side,
     f = { x: -s * n, z: -s * c },
     r = { x: s * c, z: -s * n };
-  return { x: p.x + f.x * 0.27 - r.x * 0.2, y: 1 + p.y, z: p.z + f.z * 0.27 - r.z * 0.2 };
+  return { x: p.x + f.x * 0.27 - r.x * 0.2 * p.hand, y: 1 + p.y, z: p.z + f.z * 0.27 - r.z * 0.2 * p.hand };
 }
-const feedPoint = p => ({ x: p.x + p.side * 0.32, y: 0.95, z: p.z - p.side * 0.5 });
+const feedPoint = p => ({ x: p.x + p.side * p.hand * 0.32, y: 0.95, z: p.z - p.side * 0.5 });
 export function restShuttle(g) {
   const r = g.rest,
     p = g.players[r.owner],

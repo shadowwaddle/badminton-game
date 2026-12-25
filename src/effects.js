@@ -18,7 +18,12 @@ export function handle(e, { rival, demo }) {
     who = S.game.players[e.player],
     x = who?.x ?? 0,
     far = e.player === 1;
-  if (loud) react(e);
+  if (loud && e.type !== 'pivot') react(e);
+  if (e.type === 'pivot') {
+    dust.puff(x, who.z, 5);
+    if (loud) sfx.push(x, far);
+    return;
+  }
   if (e.type === 'landed') dust.puff(x, who.z, 5);
   else if (e.type === 'slide') dust.puff(x, who.z, 9, (who.lungeDir?.x ?? 0) * 0.8, (who.lungeDir?.z ?? 0) * 0.8);
   else if (e.type === 'plant' && e.hard) dust.puff(x, who.z, 3);

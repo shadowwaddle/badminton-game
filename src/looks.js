@@ -15,6 +15,7 @@ export const CLOTH = [
 export const bright = n => ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
 // parts that are picked by name, with the words shown for them
 export const PARTS = {
+  hand: { label: 'Plays', of: { right: 'Right-handed', left: 'Left-handed' } },
   build: { label: 'Build', of: { slim: 'Slim', athletic: 'Athletic', strong: 'Strong' } },
   jaw: { label: 'Jaw', of: { square: 'Square', sharp: 'Sharp', round: 'Round', long: 'Long' } },
   gaze: {
@@ -178,6 +179,7 @@ export const PALETTES = {
 };
 export const PLAIN = {
   woman: false,
+  hand: 'right',
   build: 'athletic',
   jaw: 'sharp',
   gaze: 'fierce',
@@ -320,6 +322,7 @@ export function randomLook(rng = Math.random) {
   if (raw.woman || rng() < 0.45) raw.beard = 'none';
   for (const k of ['mark', 'headwear', 'eyewear', 'dyed']) if (rng() < 0.6) raw[k] = 'none';
   if (rng() < 0.6) raw.beard = 'none';
+  raw.hand = rng() < 0.12 ? 'left' : 'right'; // about as many as there are
   // clothes that match, with a small change now and then
   Object.assign(raw, pick(Object.values(OUTFITS)).wear);
   if (rng() < 0.3) raw.pattern = pick(Object.keys(PARTS.pattern.of));

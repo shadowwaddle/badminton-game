@@ -3,6 +3,7 @@ import { Game } from '../src/game.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveShot, fly, COURT, trajectory, velocity } from '../src/physics.js';
+import { seeded } from '../tools/simulate.js';
 
 test('shuttle slows sharply', () => {
   const tr = trajectory({ x: 0, y: 2.6, z: 5 }, { x: 0, y: -8, z: -69 }, 0);
@@ -62,4 +63,35 @@ test('between points nobody teleports, a shuttle hit miles wide is still fetched
 
 test('the game runs at the same speed at every level; only the opponent changes', () => {
   for (const l of Object.values(LEVELS)) assert.ok(!('pace' in l));
+});
+
+test('a left-hander plays by the same rules in a mirror', () => {
+  const at = (x, z) => ({ x, z, y: 0 });
+  for (let n = 0; n < 40; n++) {
+    const rng = seeded(n + 1),
+      right = new Game({ level: LEVELS.Club, rng }),
+      left = new Game({ level: LEVELS.Club, rng }),
+      from = { x: rng() * 4 - 2, y: 1 + rng(), z: -1 - rng() * 5 },
+      v = { x: rng() * 4 - 2, y: 2 + rng() * 6, z: 6 + rng() * 8 },
+      x = rng() * 3 - 1.5,
+      z = 1.5 + rng() * 4;
+    left.players[0].hand = -1;
+    for (const [g, k] of [
+      [right, 1],
+      [left, -1],
+    ]) {
+      g.phase = 'rally';
+      g.hitter = 1;
+      g.traj = trajectory({ ...from, x: from.x * k }, { ...v, x: v.x * k }, g.now);
+      Object.assign(g.players[0], { x: x * k, z });
+    }
+    for (const what of ['contact', 'intercept']) {
+      const a = right[what](right.players[0]),
+        b = left[what](left.players[0]);
+      assert.equal(!a, !b, what);
+      if (!a) continue;
+      assert.ok(Math.abs(a.pt.x + b.pt.x) < 1e-9 && Math.abs(a.t - b.t) < 1e-9, what);
+      assert.equal(right.stroke(right.players[0], a.pt, at(x, z)), left.stroke(left.players[0], b.pt, at(-x, z)));
+    }
+  }
 });

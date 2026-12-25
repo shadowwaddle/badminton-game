@@ -11,6 +11,7 @@ const ease = t => {
   return t * t * (3 - 2 * t);
 };
 const HEAD = 0.55, // hand to middle of the strings
+  HOP = 0.3, // the turning hop, from the front of the court to the back
   LEG = 0.5; // thigh and shin: long, as anime draws them
 
 function bend(a, b, l1, l2, pole) {
@@ -29,11 +30,16 @@ const flat = v => V(v.x, 0, v.z);
 
 // Feet stay planted on the floor and take turns reaching out ahead of the body. The faster it goes the longer the reach, so the leg behind ends up
 // stretched out and pushing. Moving off, the leading foot goes at once and the other one drives.
-function placeFeet(m, dt, homes, vel, moving, run = 0) {
+// back: going backwards, where the racket foot leads, the other one closes up to it, and they never pass each other.
+function placeFeet(m, dt, homes, vel, moving, run = 0, back = false) {
   m.feet ??= homes.map(h => ({ pos: h.clone(), from: h.clone(), to: h.clone(), t: 1, dur: 0.15, lift: 0.06 }));
   const speed = vel.length(),
     dir = moving ? vel.clone().divideScalar(speed) : null,
-    reach = moving ? Math.min(0.4 + run * 0.18, 0.1 + speed * (0.08 + run * 0.02)) : 0;
+    reach = !moving
+      ? 0
+      : back
+        ? Math.min(0.3, 0.06 + speed * 0.07)
+        : Math.min(0.4 + run * 0.18, 0.1 + speed * (0.08 + run * 0.02));
   const off = m.feet.map((f, i) => {
     const d = homes[i].clone().sub(f.pos);
     return moving
@@ -43,7 +49,7 @@ function placeFeet(m, dt, homes, vel, moving, run = 0) {
   let next = off[0] > off[1] ? 0 : 1,
     go = off[next] > 1;
   if (moving && !m.going) {
-    next = homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1;
+    next = !back && homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1;
     go = true;
   }
   const f = m.feet[next],
@@ -65,12 +71,54 @@ function placeFeet(m, dt, homes, vel, moving, run = 0) {
     q.t = Math.min(1, q.t + dt / q.dur);
     q.to.copy(homes[i]).addScaledVector(vel, q.dur * (1 - q.t));
     if (dir) q.to.addScaledVector(dir, reach);
+    if (dir && back && !i) q.to.addScaledVector(dir, Math.min(0, m.feet[1].pos.clone().sub(q.to).dot(dir) - 0.13));
     q.pos.lerpVectors(q.from, q.to, ease(q.t));
   });
   return m.feet.map(q => q.pos.clone().setY(0.07 + Math.sin(Math.pow(q.t, 0.8) * Math.PI) * q.lift));
 }
 
+// A left-hander is a right-hander in a mirror: the match is turned round, posed, and turned back.
+const flip = v => v && { ...v, x: -v.x };
+const flipped = (p, game) => {
+  const q = Object.create(p, {
+      hand: { value: 1 },
+      x: { value: -p.x },
+      vx: { value: -p.vx },
+      face: { value: -(p.face ?? 0) },
+      lungeDir: { value: flip(p.lungeDir) },
+      swing: { value: p.swing && { ...p.swing, pt: flip(p.swing.pt) } },
+    }),
+    foe = game.players[1 - p.index],
+    g = Object.create(game, {
+      players: { value: game.players.map(o => (o.index === p.index ? q : { x: -foe.x, z: foe.z })) },
+      shuttle: { value: () => flip(game.shuttle()) },
+      serveHold: { value: () => flip(game.serveHold()) },
+      holding: { value: () => game.holding(p) },
+      intercept: { value: () => flip(game.intercept(p)) },
+      ahead: { value: (_, dt) => flip(game.ahead(p, dt)) },
+      stroke: { value: (_, pt, at) => game.stroke(p, flip(pt), flip(at)) },
+      contact: {
+        value() {
+          const c = game.contact(p);
+          return c && { ...c, pt: flip(c.pt) };
+        },
+      },
+    });
+  return [q, g];
+};
 export function makePose(p, game, m, dt) {
+  if (m.hand !== p.hand) for (const k of Object.keys(m)) delete m[k];
+  m.hand = p.hand;
+  if (p.hand !== -1) return pose(p, game, m, dt);
+  const out = pose(...flipped(p, game), m, dt),
+    back = v => V(-v.x, v.y, v.z);
+  for (const [k, v] of Object.entries(out))
+    if (k === 'pitch') out[k] = [...v].reverse();
+    else out[k] = Array.isArray(v) ? v.map(back).reverse() : back(v); // what was the right side is the left one
+  return { ...out, lefty: true };
+}
+
+function pose(p, game, m, dt) {
   dt = Math.max(0, dt); // never backwards: one bad frame would stay in the pose for good
   const now = game.now,
     s = p.side,
@@ -134,6 +182,30 @@ export function makePose(p, game, m, dt) {
     retreat = p.vz * s > 0.8,
     dash = !!p.step?.dash;
 
+  // Going back: side-on, with the racket foot behind and leading all the way.
+  const hitting = sw && t > -0.02 && t < 0.3,
+    backs =
+      live && !air && !lunging && !hitting && p.vz * s > (m.backs ? 0.25 : 0.45) && p.vz * s > Math.abs(p.vx) * 0.5;
+  // From the front to the back it starts with a hop: both feet leave the floor and the hips swing round, from racket foot in front to racket foot
+  // behind. A big one for a shot over their head, a small one on the way home from the net.
+  if (backs && now - (p.splitAt ?? -9) > 0.1) {
+    const goal = game.hitter !== p.index ? game.intercept(p) : null,
+      deep = goal && rally ? (goal.z - p.z) * s : 0,
+      fresh = deep > 1 && m.hopFor !== game.traj && p.z * s < 4.9;
+    if ((fresh || !m.backs) && !(Math.abs(now - (m.pivotAt ?? -9)) < 0.45) && m.feet) {
+      const ahead = flat(m.feet[1].pos).sub(flat(m.feet[0].pos)).dot(fwd0);
+      if (fresh || ahead > -0.1) {
+        m.pivotAt = now;
+        m.pivotBig = fresh ? 1 : 0.5;
+        m.pivotFrom = m.feet.map(f => flat(f.pos).sub(V(p.x, 0, p.z)));
+      }
+      if (fresh) m.hopFor = game.traj;
+    }
+  }
+  m.backs = backs;
+  const spin = backs && now >= m.pivotAt && now < m.pivotAt + HOP ? (now - m.pivotAt) / HOP : 1, // how far through the hop
+    hop = spin < 1 ? Math.sin(spin * Math.PI) * m.pivotBig : 0,
+    going = ease0('going_', backs ? 1 : 0, spin < 1 ? 20 : 13);
   const run = ease0('run', live && !air && !lunging && -p.vz * s > 2.7 && -p.vz * s > Math.abs(p.vx) * 1.2 ? 1 : 0, 9),
     hopT = now - p.splitAt,
     hopping = live && !air && hopT >= 0 && hopT < 0.17; // a proper run to the net; a split step, moving or not
@@ -147,6 +219,7 @@ export function makePose(p, game, m, dt) {
   else if (wind >= 0) turn = lerp(0.42, wind < DROP ? -0.95 : lerp(-0.95, -0.05, ease((wind - DROP) / 0.22)), fore);
   else if (serving) turn = -0.25 + p.face;
   if ((setting || (retreat && game.hitter !== p.index)) && rally) turn = act.coil * (p.key || left < 0.3 ? 1 : 0.8);
+  if (backs && !p.key && (turn > -0.5 || game.hitter === p.index) && left > 0.32) turn = -0.6; // looking over the front shoulder until the shot is clear
   // The shoulders go first: they are already coming round while the arm still lags.
   if (p.key && left < 0.1 && rally) turn = lerp(act.coil, act.through, 0.35);
   if (sw && t > -0.1) turn = act.through;
@@ -159,8 +232,10 @@ export function makePose(p, game, m, dt) {
   const c = Math.cos(face),
     n = Math.sin(face),
     open = ease0('open', (retreat && Math.abs(turn) > 0.6) || (waiting && !moving) || relaxed ? 0.95 : 0.65, 12),
-    hc = Math.cos(m.turn * open - twist * 0.5),
-    hn = Math.sin(m.turn * open - twist * 0.5); // going back, the hips turn right round with the shoulders
+    hips0 = m.turn * open - twist * 0.5,
+    hipTurn = lerp(hips0, Math.max(Math.min(hips0, -1.2), m.turn - 1.15), going),
+    hc = Math.cos(hipTurn),
+    hn = Math.sin(hipTurn); // going back, the hips turn right round with the shoulders
   const fwd = fwd0.clone().multiplyScalar(c).addScaledVector(right0, -n),
     right = right0.clone().multiplyScalar(c).addScaledVector(fwd0, n);
   const hipFwd = fwd0.clone().multiplyScalar(hc).addScaledVector(right0, -hn),
@@ -217,6 +292,7 @@ export function makePose(p, game, m, dt) {
           low +
           p.y +
           split * 0.19 +
+          hop * 0.17 +
           idle +
           (m.bounce ?? 0) +
           ease1('weight', moving && !air ? 1 : 0, 14) * ((m.rise ?? 0) - Math.min(0.07, m.push.length() * 0.0035)),
@@ -310,6 +386,20 @@ export function makePose(p, game, m, dt) {
       .addScaledVector(lerp3(hipRight, right0, still), k * wide)
       .addScaledVector(front, k * ahead),
   );
+  if (going > 0.01) {
+    const dir = fwd0.clone().multiplyScalar(-0.7);
+    if (speed > 0.3) dir.addScaledVector(vel, 0.6 / speed);
+    dir.normalize();
+    homes.forEach((h, i) =>
+      h.lerp(
+        root
+          .clone()
+          .addScaledVector(dir, i ? 0.32 : -0.24)
+          .addScaledVector(right0, i ? 0.07 : -0.07),
+        going,
+      ),
+    );
+  }
   // Low shots away from the body: the racket foot steps out to them, even without a lunge.
   m.step = ease0('step', !high && !lunging && !serving && !served && (setting || (sw && t < 0.3)) ? 1 : 0, 12);
   if (m.step > 0.02) {
@@ -362,6 +452,19 @@ export function makePose(p, game, m, dt) {
       const pull = flat(L.pos).sub(root);
       if (pull.length() > 0.7) L.pos.copy(root).addScaledVector(pull.normalize(), 0.7);
       feet = [L.pos.clone().setY(0.07), R.pos.clone().setY(0.07 + Math.sin(u * Math.PI) * 0.1)];
+    } else if (spin < 1 && m.feet) {
+      // the feet swing round each other in the air, the racket foot high and wide
+      const e = ease(spin * 1.1),
+        rise = Math.sin(spin * Math.PI) * m.pivotBig;
+      feet = m.feet.map((f, i) => {
+        f.pos
+          .copy(root)
+          .add(mix(m.pivotFrom[i], flat(homes[i]).sub(flat(root)), e))
+          .addScaledVector(right0, (i ? 0.2 : -0.07) * Math.sin(e * Math.PI));
+        f.t = 1;
+        return f.pos.clone().setY(0.07 + rise * (i ? 0.27 : 0.15));
+      });
+      m.hopped = true;
     } else if (split > 0 && m.feet) {
       // both feet off the floor at once, spreading to land
       m.feet.forEach((f, i) => {
@@ -375,7 +478,7 @@ export function makePose(p, game, m, dt) {
         m.hopped = false;
         m.bounceV = -1.5;
       }
-      feet = placeFeet(m, dt, homes, vel, moving, run);
+      feet = placeFeet(m, dt, homes, vel, moving, run, backs);
     }
   }
   if (m.bounceV || m.bounce) {
@@ -401,13 +504,17 @@ export function makePose(p, game, m, dt) {
   const toes =
     dive > 0.3
       ? [dirD, dirD]
-      : [hipFwd, lunging && !diving ? dirD : waiting && !moving ? lerp3(hipFwd, fwd0, long) : hipFwd];
+      : [
+          going > 0.02 ? lerp3(hipFwd, fwd0, going * 0.4) : hipFwd,
+          lunging && !diving ? dirD : waiting && !moving ? lerp3(hipFwd, fwd0, long) : hipFwd,
+        ];
   // Heels come up as a foot trails behind the hips, toes come up as it reaches out to land, and both point down in the air.
   const pitch = feet.map((f, i) => {
     const q = m.feet?.[i],
       trail = root.clone().sub(flat(f)).dot(toes[i]);
     let a = Math.max(0, Math.min(1.05, (trail - 0.12) * 2.6));
     if (air) a = 0.85;
+    else if (spin < 1) a = 0.7 * hop;
     else if (split > 0) a = 0.45 * split;
     else if (q && q.t < 1)
       a =
@@ -615,7 +722,7 @@ export function makePose(p, game, m, dt) {
                     .addScaledVector(up, 0.12)
                 : diving
                   ? dirD.clone().multiplyScalar(0.2).addScaledVector(up, -0.3).addScaledVector(right, -0.25)
-                  : air
+                  : air || hop > 0.2
                     ? at(-0.42, 0.1, 0.1)
                     : relaxed
                       ? at(-0.16, -0.52, 0.04 + (m.gait ?? 0) * 0.45)

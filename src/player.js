@@ -559,7 +559,7 @@ export class Character {
         bx = fore.clone().multiplyScalar(s),
         wrist = h.clone().addScaledVector(fore, -0.055);
       this.put(S + 'ForeArm', E, bx, V().crossVectors(fr, bx), fr, Math.max(0.1, fl - 0.055) / 0.28, arm, arm);
-      if (i) {
+      if (i === (q.lefty ? 0 : 1)) {
         // the fist closes round the handle
         const y = q.racket.clone().normalize(),
           x = bx.clone().addScaledVector(y, -bx.dot(y)),
@@ -569,11 +569,11 @@ export class Character {
         if (this.grip.lengthSq() < 0.01) this.grip.copy(right).negate().addScaledVector(y, right.dot(y));
         this.grip.normalize();
         const z = V().crossVectors(this.grip, y);
-        this.put('RightHand', h.clone().addScaledVector(this.grip, 0.055), this.grip, y, z);
+        this.put(S + 'Hand', h.clone().addScaledVector(this.grip, -0.055 * s), this.grip, y, z);
         this.racket.position.copy(h);
         square(y, q.fwd.clone().cross(y).lengthSq() > 0.02 ? V().crossVectors(q.fwd, y).negate() : right);
         this.racket.quaternion.setFromRotationMatrix(BACK.makeBasis(X, Y, Z));
-      } else this.put('LeftHand', wrist, bx, V().crossVectors(fr, bx), fr);
+      } else this.put(S + 'Hand', wrist, bx, V().crossVectors(fr, bx), fr);
     }
   }
 }

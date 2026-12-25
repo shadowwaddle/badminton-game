@@ -8,7 +8,7 @@ import { portrait } from './portrait.js';
 import './maker.css';
 
 const TABS = {
-    Face: ['skin', 'gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'mark', 'beard', 'build'],
+    Face: ['hand', 'skin', 'gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'mark', 'beard', 'build'],
     Hair: ['hairStyle', 'fringe', 'hair', 'dyed', 'dye', 'headwear', 'band', 'ears', 'eyewear'],
     Outfit: ['outfit', 'top', 'shirt', 'second', 'pattern', 'number'],
     Legs: ['bottom', 'shorts', 'socks', 'sock', 'shoe', 'wrist', 'cuff'],

@@ -59,6 +59,7 @@ class Player {
   constructor(index, name, speed, stats, traits) {
     this.index = index;
     this.side = index === 0 ? 1 : -1; // side of the net, sign of z
+    this.hand = 1; // the racket hand: 1 right, -1 left. Everything about it is a mirror image
     this.name = name;
     this.can = abilities(stats, traits); // see stats.js
     this.speed = speed * this.can.speed;
@@ -183,7 +184,7 @@ export class Game {
     const x = lerp(0.1, to.x, w),
       y = lerp(1.12, to.y, w),
       z = lerp(0.44, to.z, w);
-    return { x: lerp(c.x, p.x + s * x, k), y: lerp(c.y, y, k), z: lerp(c.z, p.z - s * z, k) };
+    return { x: lerp(c.x, p.x + s * p.hand * x, k), y: lerp(c.y, y, k), z: lerp(c.z, p.z - s * z, k) };
   }
   serveHand() {
     const p = this.players[this.server],
@@ -224,9 +225,9 @@ export class Game {
     return this.now < p.lungeUntil ? (p.diving ? DIVE_REACH : LUNGE_REACH) : p.y > 0 ? REACH * p.can.span : REACH;
   }
 
-  // Which stroke a contact point calls for. Everyone is right-handed. at: where the player will be.
+  // Which stroke a contact point calls for. `right` is the racket side. at: where the player will be.
   stroke(p, pt, at = p) {
-    const right = (pt.x - at.x) * p.side,
+    const right = (pt.x - at.x) * p.side * p.hand,
       behind = (pt.z - at.z) * p.side,
       air = at.y > 0.05;
     if (pt.y < 1.75) return right < -0.05 ? 'backhand' : 'forehand';
@@ -252,7 +253,7 @@ export class Game {
         pz = f.z;
       const d = Math.hypot(q.x - px, q.z - pz);
       if (d > reach) continue;
-      const lat = (q.x - px) * p.side,
+      const lat = (q.x - px) * p.side * p.hand,
         off = q.y > 1.75 ? lat - 0.1 : Math.abs(lat) - 0.45; // overhead in line, low shots out to either side
       const cost = Math.hypot(off, q.z - pz + p.side * 0.45) + Math.abs(q.y - 2.5 - f.y) * 0.55;
       if (cost < bestCost) {
@@ -302,14 +303,15 @@ export class Game {
   // On foot by default, which is slow going backwards; dash: what an explosive move could reach.
   intercept(p, dash = false) {
     if (!this.traj || this.hitter === p.index) return null;
+    const arm = p.side * p.hand;
     let best = null,
       bestScore = -Infinity;
     const first = Math.max(0, Math.floor((this.now - this.traj.pts[0].t) * 120));
     for (let i = first; i < this.traj.pts.length; i += 3) {
       const q = this.traj.pts[i];
       if (q.t < this.now || q.z * p.side < 0.05 || q.y > 2.5 || q.y < 0.25) continue;
-      const left = (q.x - p.x) * p.side < -0.3; // go round the head or take a backhand on that side rather than run past it
-      const x = q.x + p.side * (q.y > 1.75 ? (left ? 0.22 : -0.2) : left ? 0.5 : -0.4),
+      const left = (q.x - p.x) * arm < -0.3; // go round the head or take a backhand on that side rather than run past it
+      const x = q.x + arm * (q.y > 1.75 ? (left ? 0.22 : -0.2) : left ? 0.5 : -0.4),
         z = p.side * clamp(q.z * p.side + 0.45, 0.45, 7.4);
       const far = Math.hypot(x - p.x, z - p.z),
         back = far > 0.01 ? clamp(((z - p.z) * p.side) / far, 0, 1) : 0;
@@ -812,7 +814,7 @@ export class Game {
     const x = aim.x ? lerp(straight, Math.sign(aim.x) * 2.35, Math.min(1, Math.abs(aim.x))) : straight;
     // Mistimed: it falls short, sits up, and is pulled off line. Early drags it across the body, late leaks it out wide.
     const miss = 1 - timing,
-      pulled = Math.sign(err) * miss * (stroke.includes('backhand') ? -1 : 1) * p.side * 0.75;
+      pulled = Math.sign(err) * miss * (stroke.includes('backhand') ? -1 : 1) * p.side * p.hand * 0.75;
     if (style.kind === 'loft') z *= 1 - 0.38 * miss;
     else if (key !== 'drop') z *= 1 - 0.12 * miss;
     else z *= 1 + 0.8 * miss;

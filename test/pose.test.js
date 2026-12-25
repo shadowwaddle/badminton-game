@@ -23,11 +23,12 @@ test('a frame with a strange length never breaks a body', () => {
 });
 
 // Plays a stretch of a rally in one style and looks at every frame a screen would show.
-function watch(play, seed, seconds) {
+function watch(play, seed, seconds, hand = 1) {
   const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(seed), target: 21 }),
     memo = [{}, {}],
     was = [],
     out = { misses: [], jumps: 0, frames: 0, hits: 0 };
+  for (const p of g.players) p.hand = hand;
   for (let i = 0; i < 120 * seconds; i++) {
     g.step(1 / 120);
     g.events.length = 0;
@@ -36,26 +37,26 @@ function watch(play, seed, seconds) {
       const q = Object.create(p);
       q.play = play;
       const pose = makePose(q, g, memo[k], 1 / 60),
-        hand = pose.hands[1],
+        hold = pose.hands[pose.lefty ? 0 : 1],
         sw = p.swing,
         t = sw ? g.now - sw.at : 9;
       if (sw?.pt && !sw.serve && Math.abs(t - 0.015) < 0.009) {
-        const tip = hand.clone().addScaledVector(pose.racket, 0.55);
+        const tip = hold.clone().addScaledVector(pose.racket, 0.55);
         out.misses.push(tip.distanceTo(sw.pt));
       }
       if (was[k] && g.phase === 'rally' && Math.abs(t) > 0.12) {
         out.frames++;
-        if (was[k].hand.distanceTo(hand) > 0.24 || was[k].dir.angleTo(pose.racket) > 0.75) out.jumps++;
+        if (was[k].hold.distanceTo(hold) > 0.24 || was[k].dir.angleTo(pose.racket) > 0.75) out.jumps++;
       }
-      was[k] = { hand: hand.clone(), dir: pose.racket.clone() };
+      was[k] = { hold: hold.clone(), dir: pose.racket.clone() };
     });
   }
   return out;
 }
 
 test('in every style the strings meet the shuttle, and nothing jerks between shots', () => {
-  for (const play of PLAYS) {
-    const w = watch(play, 9, 150),
+  for (const [play, hand] of [...PLAYS.map(p => [p, 1]), [PLAYS[0], -1]]) {
+    const w = watch(play, 9, 150, hand),
       sorted = w.misses.sort((a, b) => a - b);
     assert.ok(sorted.length > 10, `${play}: ${sorted.length} hits`);
     assert.ok(
@@ -102,4 +103,43 @@ test('legs are long, and never pulled out of joint', () => {
   }
   const usual = waist.sort((a, b) => a - b)[waist.length >> 1];
   assert.ok(usual > 0.3 && usual < 0.46, `back ${usual}`);
+});
+
+test('going back, the racket foot is always the one behind, after a hop that turns the hips round', () => {
+  for (const hand of [1, -1]) {
+    const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(9), target: 21 }),
+      memo = [{}, {}],
+      since = [0, 0],
+      best = [0, 0];
+    let frames = 0,
+      hops = 0;
+    for (const p of g.players) p.hand = hand;
+    for (let i = 0; i < 120 * 90; i++) {
+      g.step(1 / 120);
+      g.events.length = 0;
+      if (i % 2) continue;
+      g.players.forEach((p, k) => {
+        const q = makePose(p, g, memo[k], 1 / 60),
+          racket = hand === 1 ? 1 : 0,
+          v = p.vz * p.side,
+          t = p.swing ? g.now - p.swing.at : 9,
+          back = g.phase === 'rally' && p.y <= 0 && g.now > p.lungeUntil + 0.06 && v > 0.6 && v > Math.abs(p.vx) * 0.6;
+        assert.equal(!!q.lefty, hand === -1);
+        since[k] = back && !(t > -0.02 && t < 0.32) ? since[k] + 1 : 0;
+        if (since[k] > 18) {
+          frames++;
+          assert.ok((q.feet[racket].z - q.feet[1 - racket].z) * p.side > 0, `the wrong foot leads back at ${g.now}`);
+        }
+        const up = g.now - memo[k].pivotAt;
+        if (memo[k].pivotBig === 1 && up < 0.3 && up >= 0)
+          best[k] = Math.max(best[k], Math.min(q.feet[0].y, q.feet[1].y));
+        else if (best[k]) {
+          if (best[k] > 0.15) hops++;
+          best[k] = 0;
+        }
+      });
+    }
+    assert.ok(frames > 300, `${frames} frames of going back`);
+    assert.ok(hops > 5, `${hops} clear hops`);
+  }
 });

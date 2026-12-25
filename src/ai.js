@@ -40,7 +40,7 @@ function plan(game, p, pt) {
       let worth = run / (shot.time + 0.4);
       if (key === 'smash') worth *= depth < 4.4 ? 1.5 : 1.15;
       if (key === 'clear' && rushed) worth *= 1.8; // buy time to get back
-      if (side === -foe.side) worth *= 1.08; // their backhand
+      if (side === -foe.side * foe.hand) worth *= 1.08; // their backhand
       worth *= 0.8 + rng() * 0.4; // never the same answer every time
       if (!best || worth > best.worth) best = { key, x, worth };
     }
