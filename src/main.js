@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Game, PACE, HOLD } from './game.js';
 import { LEVELS } from './ai.js';
 import { makePose } from './character.js';
+import { PLAYS } from './strokes.js';
 import { nudge } from './between.js';
 import { unlock } from './audio.js';
 import { Touch } from './touch.js';
@@ -29,7 +30,7 @@ import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { FX } from './surface.js';
-import { initCareer } from './careerUi.js';
+import { initCareer } from './career/ui/index.js';
 
 const opts = save.settings;
 if (!LEVELS[opts.level]) opts.level = 'Club';
@@ -68,6 +69,7 @@ function begin() {
     assist: opts.assist === '1',
     names: ['You', opts.level],
   });
+  chars[1].k = { ...chars[1].k, play: PLAYS[(Math.random() * PLAYS.length) | 0] }; // a different way of playing each time
   enter(game, 'You', opts.level);
 }
 // Put a match on screen.

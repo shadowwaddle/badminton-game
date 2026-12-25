@@ -136,7 +136,7 @@ export function skinSheet(k) {
           let size = 7.5;
           g.font = `${size}px "Jersey 10", monospace`;
           const wide = g.measureText(k.name).width;
-          if (wide > 20) size *= 20 / wide;
+          if (wide > 16.5) size *= 16.5 / wide;
           g.font = `${size}px "Jersey 10", monospace`;
           g.fillText(k.name, x, 11);
         }

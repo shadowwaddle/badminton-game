@@ -146,7 +146,7 @@ export function buildHead(k) {
     (u, v) => {
       const a = (u - 0.5) * Math.PI * 2,
         lo = hairline(a, k.woman);
-      return on(a, Math.PI / 2 + (lo - Math.PI / 2) * v, (buzz ? 0.955 : 0.995) - 0.035 * v ** 6);
+      return on(a, Math.PI / 2 + (lo - Math.PI / 2) * v, (buzz ? 0.985 : 0.995) - (buzz ? 0.02 : 0.035) * v ** 6);
     },
     (u, v) => [32.5 + ((u * 3) % 1) * 31, 41 + v * 21],
     'Head',
@@ -371,7 +371,7 @@ export function buildHead(k) {
       (u, v) => {
         const a = (u - 0.5) * Math.PI * 2,
           up = 0.4 - 0.17 * Math.cos(a) * -1 + (0.5 - v) * 0.17;
-        return on(a, up, 1.035 + 0.035 * Math.sin(v * Math.PI));
+        return on(a, up, (tied || buzz ? 1.035 : 1.1) + 0.035 * Math.sin(v * Math.PI));
       },
       (u, v) => [64.5 + ((u * 4) % 1) * 31, 96.3 + v * 7.4],
       'Head',

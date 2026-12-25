@@ -1,6 +1,8 @@
 // Everything the game remembers, in one place, with a version number so that an update can carry old saves forward and never wipes them.
+import { fromOld } from './career/legacy.js';
+
 const KEY = 'feather-save';
-export const VERSION = 1;
+export const VERSION = 2;
 const fresh = () => ({
   version: VERSION,
   settings: {
@@ -18,7 +20,10 @@ const fresh = () => ({
   career: null,
 });
 // UPGRADES[n] turns a version n save into version n + 1. Add one whenever the shape changes; never edit an old one.
-const UPGRADES = {};
+const UPGRADES = {
+  // the five-stage ladder became the story of a whole career
+  1: data => ({ ...data, career: fromOld(data.career) }),
+};
 
 export function load(store) {
   let data = null;
