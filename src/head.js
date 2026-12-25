@@ -1,6 +1,7 @@
 // Heads: a sculpted face for the painted one in skin.js to sit on, and hair built lock by lock in several styles.
 import * as THREE from 'three';
 import { FRINGE } from './hair.js';
+import { trinkets } from './wear.js';
 import { BARE } from './looks.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -149,7 +150,7 @@ export function buildHead(k) {
           0.0 + Math.sin(a) * 0.019 * r - (s * (0.128 - 0.02 * v ** 3) * s - 0.11) * 0.45,
         );
       },
-      (u, v) => [68 + u * 22, 43 + v * 9],
+      (u, v) => [100 + u * 22, 91 + v * 9],
       'Head',
       true,
     );
@@ -665,6 +666,7 @@ export function buildHead(k) {
       );
     }
   }
+  for (const [p, n, u, v] of trinkets(k, on, puff)) out.push([p, n, u, v, 'Head']);
   return out;
 }
 function rowOf(v) {

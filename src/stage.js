@@ -58,7 +58,7 @@ const looks = [
     { name: 'Rival', play: 'runner' },
   ),
 ];
-export const chars = looks.map(l => new Character(scene, l.woman ? { ...l, skirt: l.shorts } : l));
+export const chars = looks.map(l => new Character(scene, l));
 // Change what a player wears: the body is built in its colours, so it is built again. Nothing given: your own character, or the usual rival.
 const worn = ['', ''],
   mine = () => save.me && dressed(save.me.look, { name: save.me.name || 'You', play: save.me.play });
@@ -66,8 +66,7 @@ export function dress(i, kit = i ? null : mine()) {
   const key = kit ? JSON.stringify(kit) : '';
   if (worn[i] === key) return;
   worn[i] = key;
-  const look = { ...(kit ?? looks[i]) };
-  if (look.woman) look.skirt = look.shorts;
+  const look = kit ?? looks[i];
   chars[i].dispose();
   chars[i] = new Character(scene, look);
 }

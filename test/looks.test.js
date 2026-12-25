@@ -1,8 +1,10 @@
 // Every choice in the character maker has to give a whole, sensible head.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARTS, PLAIN, dressed, tidyLook } from '../src/looks.js';
+import { PARTS, PLAIN, OUTFITS, dressed, tidyLook, randomLook } from '../src/looks.js';
 import { buildHead } from '../src/head.js';
+import { skirt, collar, wrists } from '../src/wear.js';
+import { seeded } from '../tools/simulate.js';
 import { EXTRAS, extraLook, RIVALS, COACHES, FOLK } from '../src/career/data/people.js';
 
 const head = look => buildHead(dressed(tidyLook({ ...PLAIN, ...look })));
@@ -58,4 +60,45 @@ test('a look saved before some choices existed is still dressed whole', () => {
   for (const k of Object.keys(PLAIN)) assert.ok(l[k] !== undefined, k);
   assert.equal(l.number, String(PLAIN.number));
   assert.equal(l.hairStyle, 'mohawk');
+});
+
+test('every ready-made outfit is made only of real choices, and no two are alike', () => {
+  const seen = new Set();
+  for (const [name, { wear }] of Object.entries(OUTFITS)) {
+    const l = tidyLook({ ...PLAIN, ...wear });
+    for (const k of Object.keys(wear)) assert.equal(l[k], wear[k], `${name}: ${k}`);
+    seen.add(JSON.stringify(wear));
+  }
+  assert.equal(seen.size, Object.keys(OUTFITS).length);
+  const rng = seeded(3);
+  for (let i = 0; i < 60; i++) {
+    const l = randomLook(rng);
+    assert.ok(
+      Object.values(OUTFITS).some(o => ['top', 'bottom', 'shirt', 'shorts', 'shoe'].every(k => o.wear[k] === l[k])),
+      'strangers wear clothes that match',
+    );
+  }
+});
+
+test('clothes with a shape of their own are whole, and a skirt always hangs below the waist and above the knee', () => {
+  for (const top of Object.keys(PARTS.top.of))
+    for (const bottom of Object.keys(PARTS.bottom.of))
+      for (const wrist of Object.keys(PARTS.wrist.of)) {
+        const k = dressed({ top, bottom, wrist });
+        assert.equal(!!k.skirt, top === 'dress' || ['skirt', 'mini', 'tiered', 'layered'].includes(bottom));
+        const parts = [collar(k), ...wrists(k).map(w => w[1]), ...(k.skirt ? [skirt(k)] : [])];
+        for (const [p, n, u, v] of parts.flat())
+          assert.ok([p.x, p.y, p.z, n.x, n.y, n.z, u, v].every(Number.isFinite), `${top} ${bottom} ${wrist}`);
+        if (k.skirt) {
+          const y = skirt(k).map(([p]) => p.y);
+          assert.ok(Math.max(...y) < 1 && Math.min(...y) > 0.6 && Math.min(...y) < 0.78);
+        }
+      }
+});
+
+test('a woman saved before clothes could be chosen keeps her skirt, and anyone may wear anything', () => {
+  assert.equal(tidyLook({ woman: true }).bottom, 'skirt');
+  assert.equal(tidyLook({ woman: false }).bottom, 'shorts');
+  assert.equal(tidyLook({ woman: true, bottom: 'pants' }).bottom, 'pants');
+  assert.equal(tidyLook({ woman: false, bottom: 'skirt', headwear: 'bow' }).headwear, 'bow');
 });

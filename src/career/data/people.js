@@ -1,5 +1,5 @@
 // Who is in the story: looks, rivals, coaches, family. Plain data.
-import { SKINS, HAIRS, EYES, CLOTH, PARTS, dressed, tidyLook } from '../../looks.js';
+import { SKINS, HAIRS, EYES, CLOTH, PARTS, OUTFITS, dressed, tidyLook } from '../../looks.js';
 
 const [SKY, AQUA, GREEN, LIME, GOLD, ORANGE, RED, PINK, VIOLET, BLACK, GREY, CREAM] = CLOTH,
   [
@@ -84,6 +84,11 @@ export const RIVALS = {
       pattern: 'sash',
       number: 1,
       eyes: SUN,
+      top: 'polo',
+      bottom: 'shorts',
+      socks: 'crew',
+      wrist: 'both',
+      cuff: RED,
     }),
     lines: {
       cold: [
@@ -130,6 +135,12 @@ export const RIVALS = {
       pattern: 'bolt',
       number: 7,
       eyes: SUN,
+      top: 'sleeveless',
+      bottom: 'layered',
+      socks: 'ankle',
+      wrist: 'both',
+      cuff: GREEN,
+      ears: 'hoops',
     }),
     lines: {
       cold: ['I was going to be nice today and then I remembered.', 'Fine. No chat. Watch me not chat.'],
@@ -160,6 +171,11 @@ export const RIVALS = {
       pattern: 'split',
       number: 99,
       eyes: AZURE,
+      top: 'tee',
+      bottom: 'baggy',
+      socks: 'striped',
+      wrist: 'both',
+      cuff: BLACK,
     }),
     lines: {
       cold: ['I am going to hit you with the shuttle. Not on purpose. Partly.', 'Stand further back. For your sake.'],
@@ -192,6 +208,13 @@ export const RIVALS = {
       pattern: 'split',
       number: 3,
       eyes: JADE,
+      top: 'dress',
+      bottom: 'skirt',
+      socks: 'knee',
+      sock: BLACK,
+      wrist: 'bangles',
+      cuff: VIOLET,
+      ears: 'drops',
     }),
     lines: {
       cold: ['You flinch early. I will not tell you when.', 'Hm.'],
@@ -226,6 +249,11 @@ export const RIVALS = {
       pattern: 'stripes',
       number: 34,
       eyes: RUBY,
+      top: 'long',
+      bottom: 'shorts',
+      socks: 'knee',
+      sock: BLACK,
+      wrist: 'none',
     }),
     lines: {
       cold: ['Good luck. I mean that less than usual.', 'Shall we.'],
@@ -254,6 +282,15 @@ export const FOLK = {
       pattern: 'stripes',
       number: 0,
       eyes: BLOSSOM,
+      top: 'tee',
+      bottom: 'tiered',
+      shorts: PINK,
+      socks: 'striped',
+      wrist: 'bangles',
+      cuff: PINK,
+      ears: 'studs',
+      headwear: 'clips',
+      band: GOLD,
     }),
   },
   mum: {
@@ -268,6 +305,11 @@ export const FOLK = {
       shirt: GREEN,
       number: 1,
       eyes: COPPER,
+      top: 'polo',
+      bottom: 'leggings',
+      socks: 'ankle',
+      wrist: 'bangles',
+      ears: 'studs',
     }),
   },
   dad: {
@@ -284,6 +326,9 @@ export const FOLK = {
       shirt: GOLD,
       number: 1,
       eyes: HAZEL,
+      top: 'polo',
+      bottom: 'pants',
+      wrist: 'none',
     }),
   },
   marco: {
@@ -301,6 +346,9 @@ export const FOLK = {
       second: RED,
       number: 1,
       eyes: SUN,
+      top: 'jacket',
+      bottom: 'pants',
+      pattern: 'sides',
     }),
   },
   sam: {
@@ -318,6 +366,11 @@ export const FOLK = {
       pattern: 'stripes',
       number: 9,
       eyes: COPPER,
+      top: 'tee',
+      bottom: 'baggy',
+      socks: 'crew',
+      wrist: 'one',
+      cuff: GREEN,
     }),
   },
   press: {
@@ -333,6 +386,11 @@ export const FOLK = {
       shirt: GREY,
       number: 0,
       eyes: LEAF,
+      top: 'long',
+      bottom: 'skirt',
+      socks: 'ankle',
+      ears: 'drops',
+      pattern: 'pins',
     }),
   },
   official: {
@@ -348,6 +406,9 @@ export const FOLK = {
       shirt: GREY,
       number: 0,
       eyes: STEEL,
+      top: 'polo',
+      bottom: 'pants',
+      wrist: 'none',
     }),
   },
 };
@@ -376,6 +437,10 @@ export const COACHES = {
       second: GOLD,
       number: 0,
       eyes: SUN,
+      top: 'jacket',
+      bottom: 'pants',
+      pattern: 'block',
+      ears: 'hoops',
     }),
     hello: 'Laces. Do them again, properly, and then we can talk.',
     praise: 'There. You see? Nobody died.',
@@ -413,6 +478,11 @@ export const COACHES = {
       pattern: 'flame',
       number: 0,
       eyes: LEAF,
+      top: 'sleeveless',
+      bottom: 'shorts',
+      socks: 'ankle',
+      wrist: 'both',
+      cuff: BLACK,
     }),
     hello: "You hit like you're apologising. We'll fix that. Cash is fine.",
     praise: 'Ooh. Did you hear that? Customer in the shop heard that.',
@@ -448,6 +518,13 @@ export const COACHES = {
       pattern: 'sash',
       number: 0,
       eyes: AMETHYST,
+      top: 'polo',
+      bottom: 'skirt',
+      shorts: CREAM,
+      socks: 'knee',
+      wrist: 'one',
+      cuff: GREEN,
+      ears: 'studs',
     }),
     hello: 'Hit me one shuttle. Just one. ... I see. We have things to do.',
     praise: 'Yes. That one was not yours, it was the right one.',
@@ -482,6 +559,9 @@ export const COACHES = {
       second: RED,
       number: 0,
       eyes: AZURE,
+      top: 'jacket',
+      bottom: 'pants',
+      pattern: 'sides',
     }),
     hello: 'You are not fit. Nobody is. We begin with not being fit.',
     praise: 'Acceptable. Do not let it go to your head, there is no room.',
@@ -514,6 +594,10 @@ export const COACHES = {
       second: GOLD,
       number: 0,
       eyes: SUN,
+      top: 'jacket',
+      bottom: 'leggings',
+      pattern: 'block',
+      ears: 'drops',
     }),
     hello: 'I have a spreadsheet on you already. Row one is "lifts when nervous".',
     praise: 'Seventy-one percent. I am almost emotional.',
@@ -548,6 +632,8 @@ export const COACHES = {
       second: BLACK,
       number: 0,
       eyes: STEEL,
+      top: 'long',
+      bottom: 'pants',
     }),
     hello: 'You swept the corners. Most people do not sweep the corners. Sit.',
     praise: 'Mm. My broom could not have done better. It tried.',
@@ -601,7 +687,8 @@ export function extraLook(i) {
     turn = EXTRAS.slice(0, n).filter(e => e[1] === woman).length, // so that hairstyles take turns
     pick = (list, k) => list[(n * k + (n >> 2) + k) % list.length],
     part = (id, k) => pick(Object.keys(PARTS[id].of), k),
-    shirt = pick(CLOTH.slice(0, 11), 5);
+    fits = Object.values(OUTFITS).filter(o => woman || ['shorts', 'baggy', 'pants'].includes(o.wear.bottom)),
+    fit = fits[turn % fits.length].wear;
   const hair = [WINE, MIDNIGHT, BLOND, INKY, ROSE, TAN, BLUE, ASH, AMBER, BROWN, PURPLE, GINGER, MINT, SCARLET, ICE][
       (n * 4 + 2) % 15
     ],
@@ -636,13 +723,18 @@ export function extraLook(i) {
     mouth: part('mouth', 3),
     beard: woman || n % 5 ? 'none' : pick(['stubble', 'goatee'], 3),
     mark: n % 4 ? 'none' : pick(['freckles', 'plaster', 'mole', 'scar', 'blush'], 3),
-    headwear: n % 5 === 1 ? 'band' : n % 7 === 2 ? 'tied' : 'none',
-    band: pick(CLOTH, 7),
+    headwear: woman
+      ? pick(['none', 'bow', 'band', 'flower', 'clips', 'visor'], 5)
+      : n % 5 === 1
+        ? 'band'
+        : n % 7 === 2
+          ? 'tied'
+          : 'none',
+    ears: woman ? pick(['studs', 'none', 'hoops', 'drops'], 3) : 'none',
     eyewear: n % 7 === 3 ? 'glasses' : n % 11 === 5 ? 'shades' : 'none',
-    pattern: part('pattern', 5),
     eyes: EYES[(n * 5 + 1) % EYES.length],
-    shirt,
-    second: shirt === CREAM ? BLACK : pick([CREAM, BLACK, GOLD, CREAM], 3),
+    ...fit,
+    band: fit.second === CREAM ? fit.shirt : fit.second,
     number: 2 + ((n * 11) % 90),
   }));
 }

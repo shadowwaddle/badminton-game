@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { paint } from './room.js';
 import { drawFace, tones, mix } from './face.js';
+import { swatch } from './wear.js';
 
 const HD = 8,
   P = 1 / HD; // one real pixel
@@ -19,7 +20,11 @@ export function skinSheet(k) {
     light = k.trim ?? 0xf4f1ea,
     panel = k.panel ?? light,
     stripe = k.stripe ?? k.shirt,
-    sock = k.sock ?? 0xf4f1ea;
+    sock = k.sock ?? 0xf4f1ea,
+    shorts = k.shorts,
+    sleeved = k.top === 'long' || k.top === 'jacket',
+    legs = k.bottom === 'pants' || k.bottom === 'leggings' || k.bottom === 'layered',
+    dip = (hex, n = 0.8) => mix(hex, 0x1a0b3a, 1 - n); // the shaded side of a colour
   let g;
   const box = (x, y, w, h, c) => {
     g.fillStyle = c;
@@ -36,16 +41,17 @@ export function skinSheet(k) {
   // woven cloth: a tight check, a slower mottle, and long soft creases drawn as rows of pixels
   function fabric(x, y, w, h, hex, { knit = false } = {}) {
     box(x, y, w, h, css(hex));
-    for (let i = 0; i < w * h * 1.6; i++) {
+    for (let i = 0; i < w * h * 0.5; i++) {
       const u = x + rnd() * w,
         v = y + rnd() * h;
       box(u, v, 0.5 + rnd(), 0.25, rnd() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,25,.05)');
     }
     for (let v = 0; v < h * HD; v += 2)
       for (let u = v & 2 ? 1 : 0; u < w * HD; u += knit ? 2 : 4)
-        box(x + u * P, y + v * P, P * (knit ? 1 : 2), P, 'rgba(0,0,25,.13)');
+        box(x + u * P, y + v * P, P * (knit ? 1 : 2), P, knit ? 'rgba(0,0,25,.09)' : 'rgba(0,0,25,.045)');
   }
   function crease(x, y, len, lean, dark = 0.17, wide = 0.9) {
+    dark *= 0.6;
     for (let i = 0; i < len * HD; i++) {
       const t = i / (len * HD),
         a = Math.sin(Math.PI * t),
@@ -85,6 +91,12 @@ export function skinSheet(k) {
     g.fillRect(x, y, w, h);
   };
 
+  const poly2 = (pts, c) => {
+    g.fillStyle = c;
+    g.beginPath();
+    for (const p of pts) g.lineTo(...p);
+    g.fill();
+  };
   // chest in the middle (32), back at both ends
   function pattern() {
     const c = css(panel),
@@ -172,6 +184,85 @@ export function skinSheet(k) {
             colour,
           );
     }
+    if (k.pattern === 'sides')
+      for (const x of [11, 45]) {
+        box(x, 10, 8, 30, c);
+        for (const e of [x - 0.6, x + 8]) box(e, 10, 0.6, 30, d);
+      }
+    if (k.pattern === 'fade') {
+      const f = g.createLinearGradient(0, 9, 0, 37);
+      f.addColorStop(0, css(panel, 1, 0));
+      f.addColorStop(1, c);
+      g.fillStyle = f;
+      g.fillRect(0, 0, 64, 40);
+    }
+    if (k.pattern === 'block') {
+      box(0, 0, 64, 14, c);
+      box(0, 14, 64, 0.9, d);
+    }
+    if (k.pattern === 'pins') for (let x = 1; x < 64; x += 4) box(x, 0, 0.7, 40, css(panel, 1, 0.85));
+    if (k.pattern === 'argyle')
+      for (let y = 4; y < 44; y += 10)
+        for (let x = 0; x <= 64; x += 8) {
+          poly(
+            [
+              [x, y - 5],
+              [x + 4, y],
+              [x, y + 5],
+              [x - 4, y],
+            ],
+            css(panel, 1, 0.8),
+          );
+          g.strokeStyle = css(k.dark ?? k.shirt, 1, 0.45);
+          g.lineWidth = 0.35;
+          g.beginPath();
+          g.moveTo(x - 8, y - 5);
+          g.lineTo(x, y + 5);
+          g.lineTo(x + 8, y - 5);
+          g.stroke();
+        }
+    if (k.pattern === 'petals' || k.pattern === 'hearts')
+      for (const o of [0, 32])
+        for (const [x, y, r, turn] of [
+          [4, 8, 2.1, 0.3],
+          [12.5, 5, 1.5, -0.6],
+          [20, 11, 2.3, 0.9],
+          [28, 6, 1.6, -0.2],
+          [9, 17, 1.6, 1.4],
+          [25.5, 19, 1.9, 0.4],
+          [3, 27, 1.8, -0.9],
+          [15.5, 24, 2.1, 0.1],
+          [28, 30, 2.2, 1.1],
+          [9.5, 34, 2.2, -0.4],
+          [20, 35, 1.6, 0.6],
+        ]) {
+          g.save();
+          g.translate(x + o, y);
+          g.scale(r, r);
+          g.fillStyle = c;
+          if (k.pattern === 'hearts') {
+            g.rotate(turn * 0.35);
+            g.beginPath();
+            g.moveTo(0, 1);
+            g.bezierCurveTo(-1.7, -0.2, -0.9, -1.5, 0, -0.5);
+            g.bezierCurveTo(0.9, -1.5, 1.7, -0.2, 0, 1);
+            g.fill();
+          } else {
+            // a blossom of five petals
+            g.rotate(turn);
+            for (let i = 0; i < 5; i++) {
+              g.rotate((Math.PI * 2) / 5);
+              g.beginPath();
+              g.ellipse(0, -0.62, 0.42, 0.55, 0, 0, 7);
+              g.fill();
+            }
+            g.fillStyle = css(0xf5c542);
+            g.beginPath();
+            g.arc(0, 0, 0.24, 0, 7);
+            g.fill();
+          }
+          g.restore();
+        }
     // the kits of the career shop: all the way round, so they repeat every 32 units
     if (k.pattern === 'waves')
       for (let y = 8; y < 40; y += 6) {
@@ -253,34 +344,55 @@ export function skinSheet(k) {
     clip(0, 0, 64, 40, () => {
       fabric(0, 0, 64, 40, k.shirt);
       pattern();
-      for (const x of ['split', 'waves', 'tiger', 'checks', 'stars', 'feathers'].includes(k.pattern) ? [] : [12, 44]) {
-        fabric(x, 13, 9, 27, panel);
-        for (const e of [x - 0.5, x + 9]) box(e, 13, 0.5, 27, css(k.dark ?? k.shirt, 0.75));
-        stitch(x + 0.5, 13.5, 60, 0, 0.45);
-        stitch(x + 8.4, 13.5, 60, 0, 0.45);
-      }
       for (const [x, y, l, s] of [
-        [23, 27, 11, 2.5],
-        [40, 27, 11, -2.5],
-        [27, 31, 8, 1],
-        [36, 30, 9, -1],
-        [22, 8, 7, 3.5],
-        [41, 8, 7, -3.5],
+        [22, 27, 11, 2.5],
+        [41, 27, 11, -2.5],
         [55, 26, 13, -2],
         [9, 26, 13, 2],
-        [59, 31, 8, -0.6],
-        [4, 31, 8, 0.6],
         [16, 24, 14, 1],
         [48, 24, 14, -1],
       ])
         crease(x, y, l, s);
-      box(0, 0, 64, 3, css(light)); // collar
-      for (let x = 0; x < 64; x += 0.5) box(x, 0, 0.25, 2.6, 'rgba(0,0,30,.1)');
-      box(0, 2.75, 64, 0.35, 'rgba(0,0,30,.35)');
-      stitch(0, 3.5, 128, 0.5, 0);
-      box(0, 38, 64, 2, css(light));
-      box(0, 37.75, 64, 0.25, 'rgba(0,0,30,.35)');
-      stitch(0, 38.6, 128, 0.5, 0);
+      // neck, front and hem, by the kind of top
+      if (k.top === 'jacket') {
+        box(0, 35.6, 64, 4.4, css(light));
+        for (let x = 0; x < 64; x += 1) box(x, 35.6, 0.3, 4.4, 'rgba(0,0,30,.13)');
+        box(31.2, 0, 1.6, 36, css(light));
+        box(31.8, 0, 0.4, 36, css(k.dark ?? k.shirt));
+        box(31.4, 6, 1.2, 2, css(0xf5c542));
+      } else if (k.top === 'polo') {
+        box(0, 0, 64, 2, css(light));
+        box(30.4, 0, 3.2, 10, css(light));
+        box(33.3, 0, 0.4, 10, 'rgba(0,0,30,.28)');
+        for (const y of [3.6, 7]) box(31.6, y, 0.9, 0.9, css(k.dark ?? k.shirt));
+      } else if (k.top === 'dress') {
+        poly2(
+          [
+            [27, 0],
+            [37, 0],
+            [32, 7.5],
+          ],
+          css(k.skin),
+        );
+        for (const s of [-1, 1])
+          poly2(
+            [
+              [32 + s * 5, 0],
+              [32 + s * 6.6, 0],
+              [32, 9.4],
+              [32, 7.5],
+            ],
+            css(light),
+          );
+        box(0, 0, 25.4, 1.5, css(light));
+        box(38.6, 0, 25.4, 1.5, css(light));
+        box(0, 33, 64, 2.4, css(light));
+        box(0, 35.2, 64, 0.3, 'rgba(0,0,30,.25)');
+      } else {
+        box(0, 0, 64, k.top === 'sleeveless' ? 1.8 : 2.6, css(light));
+        box(0, k.top === 'sleeveless' ? 1.8 : 2.6, 64, 0.3, 'rgba(0,0,30,.3)');
+        box(0, 38.6, 64, 1.4, css(light));
+      }
       // badge: a shuttlecock on a shield
       box(37.5, 9.5, 4.5, 4.5, css(light));
       box(38, 14, 3.5, 0.5, css(light));
@@ -339,75 +451,127 @@ export function skinSheet(k) {
       shadeOver(0, 30, 64, 10, 0, 0.12);
     });
     // ---- sleeve
+    const arm = k.pattern === 'block' || k.pattern === 'split' ? panel : k.shirt;
     clip(96, 40, 32, 16, () => {
-      fabric(96, 40, 32, 16, k.shirt);
-      for (const x of [100, 106, 113, 119, 125]) crease(x, 41, 8, (rnd() - 0.5) * 3, 0.13);
-      box(96, 51, 32, 0.4, 'rgba(0,0,30,.35)');
-      box(96, 52.5, 32, 3.5, css(light));
-      stitch(96, 53, 64, 0.5, 0);
-      box(96, 54.4, 32, 0.5, css(stripe, 0.95));
-      box(96, 55.4, 32, 0.6, 'rgba(0,0,30,.25)');
+      fabric(96, 40, 32, 16, arm);
+      for (const x of [100, 113, 125]) crease(x, 41, 8, (rnd() - 0.5) * 3, 0.13);
+      if (!sleeved) {
+        box(96, 53, 32, 3, css(arm === panel ? k.shirt : light));
+        box(96, 52.7, 32, 0.3, 'rgba(0,0,30,.3)');
+      }
     });
     // ---- shorts, and the seat that joins them
     clip(0, 40, 32, 24, () => {
-      fabric(0, 40, 32, 24, k.shorts);
-      for (const x of [7, 23]) {
-        box(x, 40, 3, 24, css(stripe));
-        box(x - 0.25, 40, 0.25, 24, 'rgba(0,0,30,.3)');
-        box(x + 3, 40, 0.25, 24, 'rgba(0,0,30,.3)');
+      fabric(0, 40, 32, 24, shorts);
+      for (const x of [7.4, 23.4]) {
+        box(x, 40, 2.2, 24, css(stripe));
+        box(x - 0.3, 40, 0.3, 24, 'rgba(0,0,30,.22)');
       }
       for (const [x, l, s] of [
         [3, 14, 1.5],
-        [13, 16, -1.5],
         [18, 12, 1],
         [29, 14, -1],
       ])
         crease(x, 43, l, s, 0.2, 1.1);
-      box(0, 61, 32, 2.4, css(stripe));
-      box(0, 60.7, 32, 0.3, 'rgba(0,0,30,.3)');
-      stitch(0, 61.6, 64, 0.5, 0);
-      box(0, 63.4, 32, 0.6, 'rgba(0,0,30,.35)');
+      box(0, 61.6, 32, 2.4, css(stripe));
+      box(0, 61.3, 32, 0.3, 'rgba(0,0,30,.25)');
     });
-    // ---- thigh, waistband and seat
-    flesh(0, 64, 32, 16);
-    muscle(0, 64, 32, 16, 3);
-    shadeOver(0, 64, 32, 5, 0.22, 0);
-    fabric(0, 82, 32, 10, k.skirt ?? k.shorts);
-    box(0, 80, 32, 2, css(k.skirt ? light : stripe));
-    for (let x = 0; x < 32; x += 0.5) box(x, 80, 0.25, 2, 'rgba(0,0,30,.12)');
-    // ---- shin and sock
-    flesh(32, 64, 32, 12);
-    box(45, 64.5, 6, 3, 'rgba(255,205,175,.16)'); // kneecap
-    box(45, 68, 6, 0.4, 'rgba(90,20,10,.2)');
-    clip(32, 75, 32, 21, () => {
-      fabric(32, 75, 32, 21, sock, { knit: true });
-      for (let x = 32; x < 64; x += 0.75) box(x, 75, 0.25, 21, 'rgba(0,0,30,.1)'); // ribs
-      box(32, 75, 32, 0.5, 'rgba(0,0,30,.3)');
-      for (const y of [78, 82]) {
-        box(32, y, 32, 2, css(stripe));
-        for (let x = 32; x < 64; x += 0.75) box(x, y, 0.25, 2, 'rgba(0,0,30,.16)');
+    // ---- legs: skin, or the cloth of leggings and trousers, with close shorts under any skirt
+    const long = k.bottom === 'layered' ? 0x2a2638 : shorts;
+    if (legs) {
+      fabric(0, 64, 32, 16, long);
+      fabric(32, 64, 32, 32, long);
+      if (k.bottom === 'layered') {
+        flesh(32, 80, 32, 16);
+        box(32, 79, 32, 1, css(light));
+      } else
+        for (const [o, h] of [
+          [0, 16],
+          [32, 32],
+        ])
+          for (const x of [7, 23]) {
+            box(o + x, 64, k.bottom === 'pants' ? 2.6 : 1.4, h, css(stripe));
+            if (k.bottom === 'pants') box(o + x + 1.05, 64, 0.5, h, css(shorts));
+          }
+      if (k.bottom === 'pants') {
+        for (const x of [36, 45, 57]) crease(x, 80, 12, 1.5, 0.22, 1.1);
+        box(32, 91.6, 32, 4.4, css(dip(shorts, 0.86)));
+        for (let x = 32; x < 64; x += 1) box(x, 91.6, 0.3, 4.4, 'rgba(0,0,30,.15)');
       }
-      crease(40, 88, 6, 2, 0.15);
-      crease(54, 87, 6, -2, 0.15);
-    });
+    } else {
+      flesh(0, 64, 32, 16);
+      muscle(0, 64, 32, 16, 3);
+      flesh(32, 64, 32, 32);
+      box(45, 64.5, 6, 3, 'rgba(255,205,175,.16)'); // kneecap
+      if (k.skirt) {
+        fabric(0, 64, 32, 6.4, dip(k.skirt, 0.72));
+        box(0, 70.2, 32, 0.3, 'rgba(0,0,30,.3)');
+      } else shadeOver(0, 64, 32, 6, 0.2, 0);
+    }
+    fabric(0, 82, 32, 10, shorts);
+    box(0, 80, 32, 2, css(legs ? shorts : stripe));
+    // ---- socks: where they start, on a leg that runs from 64 at the knee to 96 at the ankle
+    const from = { none: 99, ankle: 90.4, crew: 81, striped: 79, knee: 66.4 }[k.socks] ?? 81;
+    if (k.bottom !== 'pants' && from < 96)
+      clip(32, from, 32, 96 - from, () => {
+        fabric(32, from, 32, 96 - from, sock, { knit: true });
+        for (let x = 32; x < 64; x += 1) box(x, from, 0.25, 96 - from, 'rgba(0,0,30,.06)');
+        box(32, from, 32, 1.5, css(k.socks === 'crew' || k.socks === 'knee' ? sock : sock, 0.93));
+        box(32, from + 1.5, 32, 0.3, 'rgba(0,0,30,.2)');
+        if (k.socks === 'striped') for (const y of [82, 85]) box(32, y, 32, 1.7, css(stripe));
+        if (k.socks === 'knee') for (const y of [68.8, 70.6]) box(32, y, 32, 0.9, css(stripe));
+      });
     // ---- arms and hands
     flesh(64, 40, 32, 16);
     flesh(64, 56, 32, 16);
-    if (!k.woman || k.build === 'strong') muscle(64, 40, 32, 16, 3);
-    muscle(64, 56, 32, 10, 3);
-    for (let i = 0; i < 90; i++) box(64 + rnd() * 32, 57 + rnd() * 9, P, 0.5, css(k.hair, 1, 0.13));
-    clip(64, 66, 32, 6, () => {
-      fabric(64, 67, 32, 3, light, { knit: true });
-      box(64, 68.2, 32, 0.6, css(stripe));
-      box(64, 66.6, 32, 0.4, 'rgba(70,20,10,.4)');
-      box(64, 70, 32, 0.4, 'rgba(70,20,10,.4)');
-    });
+    if (sleeved) {
+      fabric(64, 40, 32, 16, arm);
+      fabric(64, 56, 32, 15, arm);
+      for (const x of [68, 78, 89]) crease(x, 58, 8, 1.5, 0.18);
+      if (k.top === 'jacket')
+        for (const x of [71, 87])
+          for (const [y, h] of [
+            [40, 16],
+            [56, 12],
+          ])
+            box(x, y, 1.8, h, css(light));
+      box(64, 68, 32, 3, css(light));
+      box(64, 67.7, 32, 0.3, 'rgba(0,0,30,.3)');
+    } else {
+      if (!k.woman || k.build === 'strong') muscle(64, 40, 32, 16, 3);
+      muscle(64, 56, 32, 10, 3);
+      if (k.top === 'sleeveless') {
+        // the edge of the armhole
+        box(64, 40, 32, 1.7, css(arm));
+        box(64, 41.7, 32, 0.8, css(light));
+      }
+      if (k.wrist === 'sleeves') {
+        const c = k.cuff ?? light;
+        fabric(64, 51, 32, 5, c);
+        fabric(64, 56, 32, 14, c);
+        box(64, 51, 32, 0.8, css(c, 0.8));
+        box(64, 69.2, 32, 0.8, css(c, 0.8));
+      }
+    }
+    flesh(96, 88, 32, 18); // neck and ears
     flesh(96, 56, 32, 16);
     for (let x = 100; x < 128; x += 4) {
       box(x, 64.5, 0.4, 5, 'rgba(80,25,10,.5)');
-      box(x + 0.4, 64.5, 0.3, 5, 'rgba(255,220,190,.16)');
-      box(x + 1.6, 63.5, 1.4, 0.3, 'rgba(80,25,10,.25)'); // knuckles
       box(x + 1.7, 68.7, 1.2, 1, 'rgba(255,225,205,.4)'); // nails
+    }
+    // ---- one flat square of each colour, for collars, bands and trinkets
+    for (const [name, c] of Object.entries({
+      second: light,
+      cuff: k.cuff ?? light,
+      band: k.band ?? stripe,
+      gold: 0xf5c542,
+      white: 0xfbf8f2,
+      shirt: k.shirt,
+      shorts,
+      dark: 0x20242f,
+    })) {
+      const [x, y] = swatch(name);
+      box(x, y, 8, 8, css(c));
     }
     // ---- hair: locks of strands
     clip(32, 40, 32, 24, () => {
@@ -472,20 +636,33 @@ export function skinSheet(k) {
         box(64, 102.4, 32, 1.6, 'rgba(0,0,30,.22)');
       }
     });
-    // ---- skirt: pleats
-    clip(0, 96, 48, 24, () => {
-      const cloth = k.skirt ?? k.shorts;
-      fabric(0, 96, 48, 24, cloth);
-      for (let x = 0; x < 48; x += 4) {
-        box(x, 98, 1.6, 22, 'rgba(0,0,20,.34)');
-        box(x + 1.6, 98, 0.35, 22, 'rgba(0,0,20,.5)');
-        box(x + 2, 98, 0.4, 22, 'rgba(255,255,255,.17)');
+    // ---- skirt: a waistband, folds in two flat tones and a line or two of trim
+    if (k.skirt) {
+      fabric(0, 96, 48, 24, k.skirt);
+      const n = k.bottom === 'tiered' ? 14 : 24;
+      for (let i = 0; i < n; i++) {
+        const x = (i / n) * 47.6 + 0.2,
+          w = 47.6 / n;
+        poly2(
+          [
+            [x + w * 0.5, 99],
+            [x + w * 0.94, 120],
+            [x + w * 0.5, 120],
+          ],
+          css(dip(k.skirt, 0.8)),
+        );
+        box(x + w * 0.5, 99, 0.12, 21, css(dip(k.skirt, 0.55)));
       }
-      box(0, 96, 48, 2, css(light));
-      box(0, 116.2, 48, 0.6, css(stripe));
-      box(0, 117.3, 48, 2.7, css(light));
-      stitch(0, 117.8, 96, 0.5, 0);
-    });
+      const waist = k.top === 'dress' ? light : dip(k.skirt, 0.88);
+      box(0, 96, 48, 2.2, css(waist));
+      box(0, 98.2, 48, 0.3, 'rgba(0,0,30,.25)');
+      const trim = luma(k.skirt) > 0.8 && luma(light) > 0.8 ? k.shirt : light === k.skirt ? k.shirt : light;
+      if (k.bottom === 'tiered') box(0, 118.4, 48, 1.6, css(trim));
+      else {
+        box(0, 116, 48, 0.8, css(trim));
+        box(0, 118, 48, 2, css(trim));
+      }
+    }
     face();
   }
 
@@ -511,15 +688,20 @@ export function skinSheet(k) {
       m.fillStyle = '#000';
       m.fillRect(0, 0, 128, 128);
       m.fillStyle = '#f00';
-      for (const r of [
-        [64, 0, 64, 40],
-        [64, 40, 32, 27],
-        [64, 70, 32, 2],
-        [96, 56, 32, 16],
-        [0, 64, 32, 16],
-        [32, 64, 32, 11],
-      ])
-        m.fillRect(...r);
+      const socks = { none: 96, ankle: 90.4, crew: 81, striped: 79, knee: 66.4 }[k.socks] ?? 81,
+        bare = [
+          [64, 0, 64, 40],
+          [96, 56, 32, 16],
+          [96, 88, 32, 18],
+        ];
+      if (!sleeved)
+        bare.push(
+          [64, 40, 32, k.wrist === 'sleeves' ? 11 : 16],
+          k.wrist === 'sleeves' ? [64, 70, 32, 2] : [64, 56, 32, 16],
+        );
+      if (!legs) bare.push([0, k.skirt ? 70.5 : 64, 32, 16], [32, 64, 32, socks - 64]);
+      if (k.bottom === 'layered') bare.push([32, 80, 32, Math.max(0, socks - 80)]);
+      for (const r of bare) m.fillRect(...r);
       m.fillStyle = '#f0f';
       m.fillRect(64, 0, 64, 40);
       m.fillStyle = '#0f0';

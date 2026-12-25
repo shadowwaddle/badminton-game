@@ -87,17 +87,46 @@ function draw(g, k, mood) {
   fill(P(`M${S * 0.42} 40 L${S * 0.62} 60 H50 V40Z`), hex(0x1a0b3a, 0.22));
   g.restore();
   line(shirt, 0.9);
-  // a sports collar with a line of trim
   const two = k.trim ?? 0xf3eee0,
-    dark = mix(two, INK, 0.12);
-  for (const s of [-1, 1]) {
-    const c = P(
-      `M${s * (n + 0.4)} 39.6 L${s * (n + 6.4)} 44.4 L${s * (n + 1)} 51.6 Q${s * 3} 51.4 0 48.6 Q${s * (n - 1)} 45 ${s * (n + 0.4)} 39.6Z`,
-    );
-    fill(c, hex(s > 0 ? mix(dark, INK, 0.16) : dark));
-    line(c, 0.85);
-    line(P(`M${s * (n + 4.6)} 45 L${s * (n + 0.4)} 50 Q${s * 3.2} 49.6 ${s * 1.6} 48.4`), 0.6, hex(k.shirt));
+    dark = mix(two, INK, 0.1),
+    top = k.top ?? 'tee';
+  if (top === 'polo')
+    for (const s of [-1, 1]) {
+      const c = P(
+        `M${s * (n + 0.4)} 39.6 L${s * (n + 6.4)} 44.4 L${s * (n + 1)} 51.6 Q${s * 3} 51.4 0 48.6 Q${s * (n - 1)} 45 ${s * (n + 0.4)} 39.6Z`,
+      );
+      fill(c, hex(s > 0 ? dark : two));
+      line(c, 0.85);
+    }
+  else if (top === 'jacket') {
+    for (const s of [-1, 1]) {
+      const c = P(
+        `M${s * (n + 0.6)} 37 Q${s * (n + 3)} 41 ${s * (n + 2.4)} 45 Q${s * 5} 50 ${s * 1.2} 53 L${s * 0.4} 49 Q${s * (n - 1.4)} 45 ${s * (n + 0.6)} 37Z`,
+      );
+      fill(c, hex(s > 0 ? dark : two));
+      line(c, 0.85);
+    }
+    line(P('M0 49 V60'), 1.6);
+    line(P('M0 49 V60'), 0.7, hex(two));
+  } else {
+    // a round neck, a scooped one, or the V of a dress
+    const d =
+        top === 'dress'
+          ? `M${-n - 2} 42.5 L0 55 L${n + 2} 42.5`
+          : `M${-n - 2} 42.5 Q0 ${top === 'sleeveless' ? 58 : 54} ${n + 2} 42.5`,
+      inside = P(top === 'dress' ? `${d} Q0 49 ${-n - 2} 42.5Z` : `${d}Z`);
+    if (top !== 'tee') fill(inside, hex(k.skin));
+    line(P(d), 3.2);
+    line(P(d), 1.9, hex(two));
   }
+  if (top === 'sleeveless')
+    for (const s of [-1, 1]) {
+      const c = P(
+        `M${s * S * 0.72} 44 Q${s * (S + 2)} 45 ${s * (S + 5)} 60 H${s * S * 0.86} Q${s * S * 0.62} 52 ${s * S * 0.72} 44Z`,
+      );
+      fill(c, hex(s > 0 ? t.low : k.skin));
+      line(c, 0.8);
+    }
 
   leaning(() => {
     // ---- ears, then the head
@@ -133,7 +162,17 @@ function draw(g, k, mood) {
     g.restore();
     drawFace(g, k, mood, { brows: false });
     g.restore();
-    if (k.earring) line(P('M-16.6 28.6 v2'), 0.9, '#f5c542');
+    for (const s of k.ears && k.ears !== 'none' ? [-1, 1] : []) {
+      const c = P(
+        {
+          studs: `M${s * 17} 27.6 h.01`,
+          hoops: `M${s * 17} 27 a2.3 2.6 0 1 0 .01 0`,
+          drops: `M${s * 17} 27.2 v1.2 M${s * 17} 30.6 v1.4`,
+        }[k.ears],
+      );
+      line(c, k.ears === 'hoops' ? 1.7 : 2.9);
+      line(c, k.ears === 'hoops' ? 0.9 : 1.9, '#f5c542');
+    }
 
     band(g, k, false);
     H.front(hair.front);
@@ -142,6 +181,7 @@ function draw(g, k, mood) {
     g.globalAlpha = 1;
     band(g, k, true);
     glasses(g, k);
+    trinket(g, k);
   });
 }
 
@@ -221,12 +261,57 @@ const times = (n, r, g, b) =>
   (Math.round((n >> 16) * r) << 16) | (Math.round(((n >> 8) & 255) * g) << 8) | Math.round((n & 255) * b);
 const bright = n => ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
 
+// what is worn in the hair
+function trinket(g, k) {
+  const c = k.band ?? 0xd9548f,
+    ink = hex(INK),
+    shape = (d, colour, w = 0.8) => {
+      const p = new Path2D(d);
+      g.lineWidth = w * 2;
+      g.strokeStyle = ink;
+      g.stroke(p);
+      g.fillStyle = colour;
+      g.fill(p);
+    };
+  g.save();
+  if (k.headwear === 'bow') {
+    g.translate(-10.5, -5.6);
+    g.rotate(-0.36);
+    for (const s of [-1, 1]) {
+      shape(
+        `M0 1 Q${s * 3} 5 ${s * 4.4} 10.6 L${s * 7.4} 8.6 Q${s * 5} 3.6 ${s * 1.4} 0Z`,
+        hex(mix(c, 0x1a0b3a, 0.22)),
+        0.5,
+      );
+      shape(`M0 0 C${s * 3} -6.4 ${s * 10.6} -7 ${s * 10.4} -1 C${s * 10.8} 5.4 ${s * 3} 5 0 0Z`, hex(c), 0.5);
+      shape(`M${s * 1.6} 0 Q${s * 5} -1.8 ${s * 7} -0.8 Q${s * 5} 1 ${s * 1.6} 0Z`, hex(mix(c, 0x1a0b3a, 0.28)), 0);
+    }
+    shape('M-2 -2.2 Q0 -3 2 -2.2 Q2.8 0 2 2.2 Q0 3 -2 2.2 Q-2.8 0 -2 -2.2Z', hex(mix(c, 0xffffff, 0.16)), 0.45);
+  }
+  if (k.headwear === 'flower') {
+    g.translate(-13.6, 5);
+    for (let i = 0; i < 5; i++) {
+      g.rotate((Math.PI * 2) / 5);
+      shape('M0 0 C-3.8 -2.4 -2.8 -7 0 -6 C2.8 -7 3.8 -2.4 0 0Z', hex(i % 2 ? mix(c, 0xffffff, 0.1) : c), 0.42);
+    }
+    shape('M-1.6 0 A1.6 1.6 0 1 0 1.6 0 A1.6 1.6 0 1 0 -1.6 0Z', '#f5c542', 0.35);
+  }
+  if (k.headwear === 'clips') {
+    g.translate(-12.4, 7);
+    g.rotate(-0.42);
+    shape('M-4 -1 H4 Q5 0 4 1 H-4 Q-5 0 -4 -1Z', hex(c), 0.4);
+    shape('M-4 2.6 H4 Q5 3.6 4 4.6 H-4 Q-5 3.6 -4 2.6Z', '#fbf8f2', 0.4);
+  }
+  g.restore();
+}
+
 function band(g, k, over) {
   if (!k.headwear || k.headwear === 'none') return;
   const c = k.band ?? 0xd23b34;
   g.strokeStyle = hex(INK);
   g.lineWidth = 0.85;
   if (!over) return;
+  if (['bow', 'flower', 'clips'].includes(k.headwear)) return;
   if (k.headwear === 'tied')
     for (const d of [
       'M16 6 Q25 6 29 15 L25.5 17 Q22 10.4 16.4 9.6Z',
@@ -248,6 +333,12 @@ function band(g, k, over) {
   g.fill(new Path2D('M-12 -4 L-8.4 -5 L-10 8 L-13.4 9Z'));
   g.restore();
   g.stroke(p);
+  if (k.headwear === 'visor') {
+    const v = new Path2D('M-16.6 9.6 Q0 -0.4 16.6 9.6 Q19 14.6 14 15.6 Q0 8.6 -14 15.6 Q-19 14.6 -16.6 9.6Z');
+    g.fillStyle = hex(mix(c, 0x1a0b3a, 0.12));
+    g.fill(v);
+    g.stroke(v);
+  }
 }
 
 function glasses(g, k) {
@@ -275,7 +366,36 @@ function glasses(g, k) {
 function pattern(g, k, P) {
   g.fillStyle = hex(k.trim ?? 0xf3eee0);
   const f = d => g.fill(P(d));
-  if (k.pattern === 'split') f('M0 40 H50 V60 H0Z');
+  if (k.pattern === 'block') f('M-50 40 H50 V50.4 H-50Z');
+  else if (k.pattern === 'fade') {
+    const c = g.createLinearGradient(0, 43, 0, 60);
+    c.addColorStop(0, hex(k.trim, 0));
+    c.addColorStop(1, hex(k.trim));
+    g.fillStyle = c;
+    f('M-50 40 H50 V62 H-50Z');
+  } else if (k.pattern === 'pins') for (let x = -33; x < 36; x += 4) g.fillRect(x, 40, 0.7, 20);
+  else if (k.pattern === 'argyle')
+    for (let x = -32; x <= 32; x += 8) f(`M${x} 44 l4 5 l-4 5 l-4 -5Z M${x + 4} 54 l4 5 l-4 5 l-4 -5Z`);
+  else if (k.pattern === 'hearts' || k.pattern === 'petals')
+    for (const [x, y] of [
+      [-27, 53],
+      [-19, 48.6],
+      [-13, 56],
+      [14, 55],
+      [19, 48.6],
+      [27, 53],
+    ])
+      if (k.pattern === 'hearts')
+        f(
+          `M${x} ${y + 2} C${x - 3.6} ${y - 0.4} ${x - 1.9} ${y - 3} ${x} ${y - 1} C${x + 1.9} ${y - 3} ${x + 3.6} ${y - 0.4} ${x} ${y + 2}Z`,
+        );
+      else
+        for (let i = 0; i < 5; i++) {
+          g.beginPath();
+          g.ellipse(x + Math.sin(i * 1.2566) * 1.3, y - Math.cos(i * 1.2566) * 1.3, 0.9, 1.2, i * 1.2566, 0, 7);
+          g.fill();
+        }
+  else if (k.pattern === 'split') f('M0 40 H50 V60 H0Z');
   else if (k.pattern === 'stripes') f('M-50 49.4 H50 V51.6 H-50Z');
   else if (k.pattern === 'sash') f('M-22 40 H-13 L6 60 H-6Z');
   else if (k.pattern === 'bolt') f('M22 42 L13 49 H17 L10 60 L25 48.6 H20.5 L28 42Z');

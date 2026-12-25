@@ -77,7 +77,7 @@ export function relief(tex, strength = 1.4) {
 
 // Drawn, not lit: skin and hair take the hall's light in two flat steps with a clean edge between them, the face most of all.
 const TOON =
-  `float flat_ = kindOf.b * .82 + (kindOf.r - kindOf.b) * .5 + kindOf.g * .62, lit = dot(outgoingLight, vec3(1.)) / max(dot(diffuseColor.rgb, vec3(1.)), .03);
+  `float flat_ = kindOf.b * .82 + (kindOf.r - kindOf.b) * .5 + kindOf.g * .62 + (1. - kindOf.r - kindOf.g) * .42, lit = dot(outgoingLight, vec3(1.)) / max(dot(diffuseColor.rgb, vec3(1.)), .03);
       vec3 steps = mix(mix(vec3(.62, .42, .5), vec3(.5, .42, .6), kindOf.g), vec3(1.), smoothstep(.5, .62, lit)); outgoingLight = mix(outgoingLight, diffuseColor.rgb * steps * TOONLIGHT, flat_);`.replace(
     'TOONLIGHT',
     'mix(vec3(.86), vec3(.86, .735, .67), kindOf.r)',

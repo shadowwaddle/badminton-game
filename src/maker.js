@@ -3,21 +3,40 @@ import { S, $, save, keep } from './state.js';
 import { dress } from './stage.js';
 import { Game } from './game.js';
 import { LEVELS } from './ai.js';
-import { PARTS, PALETTES, PLAIN, BARE, tidyLook, randomLook, dressed } from './looks.js';
+import { PARTS, PALETTES, OUTFITS, PLAIN, BARE, tidyLook, randomLook, dressed } from './looks.js';
 import { portrait } from './portrait.js';
 import './maker.css';
 
 const TABS = {
-  Face: ['skin', 'gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'build'],
-  Hair: ['hairStyle', 'fringe', 'hair', 'dyed', 'dye'],
-  Extras: ['mark', 'eyewear', 'beard', 'headwear', 'band'],
-  Kit: ['pattern', 'shirt', 'second', 'shorts', 'shoe', 'number'],
-};
+    Face: ['skin', 'gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'mark', 'beard', 'build'],
+    Hair: ['hairStyle', 'fringe', 'hair', 'dyed', 'dye', 'headwear', 'band', 'ears', 'eyewear'],
+    Outfit: ['outfit', 'top', 'shirt', 'second', 'pattern', 'number'],
+    Legs: ['bottom', 'shorts', 'socks', 'sock', 'shoe', 'wrist', 'cuff'],
+  },
+  BODY = ['Outfit', 'Legs'],
+  // choices that would change nothing with the rest as it is
+  idle = {
+    dye: l => l.dyed === 'none',
+    fringe: l => [...BARE, 'curly'].includes(l.hairStyle),
+    band: l => ['none'].includes(l.headwear) && l.mark !== 'paint',
+    shorts: l => l.top === 'dress' && ['skirt', 'mini', 'tiered', 'layered'].includes(l.bottom),
+    sock: l => l.socks === 'none',
+    socks: l => l.bottom === 'pants',
+    cuff: l => l.wrist === 'none',
+    wrist: l => ['long', 'jacket'].includes(l.top),
+  };
 const hex = n => `#${n.toString(16).padStart(6, '0')}`,
   esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let el, look, tab, opts, before;
 
 function row(id) {
+  if (id === 'outfit')
+    return `<div class="mk-row"><span>Ready made</span><div>${Object.entries(OUTFITS)
+      .map(
+        ([v, { label, wear }]) =>
+          `<button class="mk-fit ${Object.keys(wear).every(k => wear[k] === look[k]) ? 'on' : ''}" data-fit="${v}"><i style="--a:${hex(wear.shirt)};--b:${hex(wear.second)};--c:${hex(wear.shorts)}"></i>${label}</button>`,
+      )
+      .join('')}</div></div>`;
   if (id === 'number')
     return `<div class="mk-row"><span>Number</span><div><button data-n="-10">-10</button><button data-n="-1">-1</button><b>${look.number}</b><button data-n="1">+1</button><button data-n="10">+10</button></div></div>`;
   if (PALETTES[id])
@@ -44,16 +63,13 @@ function draw() {
     <div class="mk-list">${tab === 'Face' ? `<div class="mk-row"><span>Body</span><div><button data-w="" class="${look.woman ? '' : 'on'}">A</button><button data-w="1" class="${look.woman ? 'on' : ''}">B</button></div></div>` : ''}${TABS[
       tab
     ]
-      .filter(
-        id =>
-          (id !== 'dye' || look.dyed !== 'none') && (id !== 'fringe' || ![...BARE, 'curly'].includes(look.hairStyle)),
-      )
+      .filter(id => !idle[id]?.(look))
       .map(row)
       .join(
         '',
-      )}</div></div><img class="mk-face" alt="" src="${portrait(dressed(look, { name: opts.name || 'You' }), tab === 'Kit' ? 'happy' : 'neutral')}">`;
+      )}</div></div>${BODY.includes(tab) ? '' : `<img class="mk-face" alt="" src="${portrait(dressed(look, { name: opts.name || 'You' }))}">`}`;
   el.querySelector('.mk-list').scrollTop = top;
-  S.focus = { body: tab === 'Kit' };
+  S.focus = { body: BODY.includes(tab) };
 }
 const show = () => dress(0, dressed(look, { name: opts.name || 'You', play: opts.play }));
 
@@ -98,14 +114,14 @@ function build() {
     if (d.do === 'cancel') return close(null);
     if (d.tab) return ((tab = d.tab), draw());
     if (d.do === 'random') look = randomLook();
+    else if (d.fit) look = tidyLook({ ...look, ...OUTFITS[d.fit].wear });
     else if (d.w !== undefined) {
-      look = tidyLook({ ...look, woman: !!d.w });
+      look = { ...look, woman: !!d.w };
       if (look.woman) look.beard = 'none';
     } else if (d.n) look = { ...look, number: (look.number + +d.n + 100) % 100 };
     else if (d.v) look = { ...look, [d.id]: d.v };
     else if (d.c) {
       look = { ...look, [d.id]: +d.c };
-      if (d.id === 'band' && look.headwear === 'none') look.headwear = 'band';
     }
     show();
     draw();

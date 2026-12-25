@@ -114,3 +114,16 @@
   background: var(--c);
   box-shadow: inset 0 0 0 1px #fff6;
 }
+
+/* a ready-made outfit: its colours, then its name */
+#maker .mk-fit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mk-fit i {
+  width: 20px;
+  height: 24px;
+  border-radius: 5px;
+  background: linear-gradient(var(--a) 0 48%, var(--b) 48% 60%, var(--c) 60%);
+}

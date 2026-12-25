@@ -6,6 +6,8 @@ import { tint, merge, turned, place } from './shapes.js';
 import { cloth, relief } from './surface.js';
 import { skinSheet } from './skin.js';
 import { buildHead } from './head.js';
+import { skirt, collar, wrists } from './wear.js';
+import { PARTS } from './looks.js';
 import { MIRRORED } from './picture.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -93,18 +95,19 @@ function weigh(part, x, y, z, u, v) {
   return w;
 }
 
-const shapes = {};
+const shapes = {},
+  PAINT = ['build', 'gaze', 'brows', 'beard', 'mark', 'eyewear', 'pattern', 'socks'],
+  SHORTS = { shorts: 0.78, short: 0.52, baggy: 1.04 };
 function shape(k) {
-  const id = [
+  // everything that changes the shape; the rest is paint
+  const id = JSON.stringify([
     !!k.skirt,
     !!k.woman,
-    k.hairStyle,
     k.headband !== null,
-    k.headwear,
-    k.jaw,
-    k.nose,
-    k.mouth === 'full',
-  ].join();
+    ...Object.keys(PARTS)
+      .filter(p => !PAINT.includes(p))
+      .map(p => k[p]),
+  ]);
   if (shapes[id]) return shapes[id];
   // trying on hairstyles must not fill the memory: forget the oldest that nobody is wearing
   for (const old of Object.keys(shapes))
@@ -129,6 +132,11 @@ function shape(k) {
       const name = bones[part[index[f]]];
       if (!keep(name)) continue;
       const c = [0, 1, 2].map(i => at(index[f + i]));
+      const mu = (c[0].u + c[1].u + c[2].u) / 3,
+        mv = (c[0].v + c[1].v + c[2].v) / 3;
+      if (mu < 48 && mv >= 96) continue; // skirts are made in wear.js
+      if (mu < 32 && mv > 40 && mv < 64 && !SHORTS[k.bottom]) continue; // no shorts over leggings or trousers
+      if (/Arm$/.test(name) && mu >= 96 && mv < 56 && k.top === 'sleeveless') continue;
       // Curved triangle (PN): the outline becomes round, the corners stay just crisp enough to look retro.
       const e = (i, j) =>
         c[i].p
@@ -183,11 +191,42 @@ function shape(k) {
           }
           if (/Arm$/.test(name) && q.u >= 96 && q.v < 56) {
             // sleeves that hang from the shoulder rather than puff up
-            const t = 1 - 0.17 * step(0.17, 0.27, Math.abs(q.p.x));
+            const long = k.top === 'long' || k.top === 'jacket',
+              t = 1 - (long ? 0.36 : 0.2) * step(0.17, long ? 0.34 : 0.27, Math.abs(q.p.x));
             q.p.y = 1.392 + (q.p.y - 1.392) * t;
             q.p.z *= t;
           }
-          if (/UpLeg/.test(name) && !k.skirt && q.v < 64) q.p.y = 0.94 - (0.94 - q.p.y) * 0.78; // shorts that end well above the knee
+          if (/ForeArm$/.test(name) && (k.top === 'long' || k.top === 'jacket')) {
+            const fat = k.top === 'jacket' ? 1.24 : 1.12;
+            q.p.y = 1.395 + (q.p.y - 1.395) * fat;
+            q.p.z *= fat;
+          }
+          if (/UpLeg/.test(name) && !k.skirt && q.v < 64) {
+            // shorts: how long, and how close
+            const cx = Math.sign(q.p.x || 1) * 0.095,
+              t = (k.bottom === 'short' ? 0.13 : k.bottom === 'baggy' ? -0.06 : 0.04) * step(0.86, 0.7, q.p.y);
+            q.p.x += (cx - q.p.x) * t;
+            q.p.z *= 1 - t;
+            q.p.y = 0.94 - (0.94 - q.p.y) * SHORTS[k.bottom];
+          }
+          if (k.bottom === 'pants' && /Leg$/.test(name) && q.u < 64 && q.v >= 64) {
+            // trousers: cloth stands off the leg, and gathers at the ankle
+            const cx = Math.sign(q.p.x || 1) * 0.095,
+              fat = 1.2 + 0.2 * step(0.44, 0.24, q.p.y) - 0.12 * step(0.13, 0.05, q.p.y);
+            q.p.x = cx + (q.p.x - cx) * fat;
+            q.p.z *= fat;
+          }
+          if (name === 'Neck') {
+            // skin of its own: the arm's may be under a sleeve
+            q.u += 32;
+            q.v += 48;
+          }
+          if (name === 'Hips' && !k.skirt) {
+            // tucked well inside the shirt
+            const t = 0.12 * step(0.88, 0.95, q.p.y);
+            q.p.x *= 1 - t;
+            q.p.z *= 1 - t;
+          }
           if (name === 'Spine') {
             // broad at the chest, in at the waist
             const t = step(0.94, 1.07, q.p.y) * step(1.32, 1.13, q.p.y) * (k.woman ? 0.2 : 0.12);
@@ -219,6 +258,24 @@ function shape(k) {
   };
   const top = b => b === 'Head' || b === 'Ponytail';
   add(k.skirt ? 'red' : 'blue', b => !top(b));
+  const put = (name, list) => {
+    for (const [p, n, u, v] of list) {
+      const w = Object.entries(weigh(name, p.x, p.y, p.z, u, v))
+        .filter(([, x]) => x > 0.004)
+        .sort((x, y) => y[1] - x[1])
+        .slice(0, 4);
+      pos.push(p.x, p.y, p.z);
+      nor.push(n.x, n.y, n.z);
+      uv.push(u / 128, v / 128);
+      for (let i = 0; i < 4; i++) {
+        si.push(w[i] ? B[w[i][0]] : 0);
+        sw.push(w[i]?.[1] ?? 0);
+      }
+    }
+  };
+  if (k.skirt) put('Hips', skirt(k));
+  put('Neck', collar(k));
+  for (const [name, list] of wrists(k)) put(name, list);
   for (const [p, n, u, v, bone] of buildHead(k)) {
     pos.push(p.x, p.y, p.z);
     nor.push(n.x, n.y, n.z);
