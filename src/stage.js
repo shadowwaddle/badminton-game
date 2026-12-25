@@ -91,13 +91,30 @@ feet.rotation.order = 'YXZ';
 feet.rotation.x = -Math.PI / 2;
 scene.add(feet);
 let crisp = 1;
+// How much work goes into the picture, chosen in Settings. px: the most pixels to draw. level: see Picture. mirror: the floor's mirror is drawn every so
+// many frames. fps: the most frames a second in a match (0: as many as the screen shows); screens that are only read need far fewer.
+export const MODES = {
+  Best: { px: Infinity, level: 3, mirror: 1, fps: 0, calm: 60 },
+  Balanced: { px: 1.6e6, level: 3, mirror: 2, fps: 60, calm: 30 },
+  Saver: { px: 1e6, level: 1, mirror: 1, fps: 60, calm: 20 },
+};
+const mode = () => MODES[save.settings.picture] ?? MODES.Balanced;
+let shown = 0; // when the last frame was drawn
+// Is it time for another frame? A paused match hardly changes, and a menu is only read.
+export function due(ms) {
+  const fps = S.mode !== 'play' ? mode().calm : S.paused ? 5 : mode().fps;
+  if (fps && ms - shown < 1000 / fps - 6 && ms >= shown) return false; // 6: screens are never quite even, and those of 90 a second keep them all
+  shown = ms;
+  return true;
+}
 // Measured from the page itself: right after a phone is turned, the window can still report its old size.
 export const view = { W: 1, H: 1, fov: 46 };
 function resize() {
   const v = $('view');
   const W = (view.W = v.clientWidth || innerWidth),
     H = (view.H = v.clientHeight || innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.5, 1080 / H)) * crisp);
+  shown = 0; // a canvas of a new size is empty until it is drawn
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.5, 1080 / H), Math.sqrt(mode().px / (W * H))) * crisp);
   renderer.setSize(W, H, false);
   picture.resize();
   camera.aspect = W / H;
@@ -120,10 +137,19 @@ export const pace = { n: 0, sum: 0, start: 0, tries: 0, next: null, done: false 
 let step = 3;
 export function quality(n) {
   step = n;
-  [picture.level, crisp] = STEPS[n];
+  const [level, sharp] = STEPS[n];
+  picture.level = Math.min(level, mode().level);
+  picture.every = mode().mirror;
+  crisp = sharp;
   OUTLINE.visible = n > 0; // the ink costs a second drawing of each player
   resize();
 }
+// Another choice in Settings: start from the best of it.
+export function repaint() {
+  Object.assign(pace, { n: 0, sum: 0, tries: 0, next: null, done: false });
+  quality(3);
+}
+quality(3);
 const remember = () => {
   save.quality = [step, Date.now()];
   keep();

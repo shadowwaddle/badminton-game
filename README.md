@@ -38,6 +38,7 @@ Small, but everything after it is easier and can then be built side by side.
 - [x] Give each player their own **stats** (`stats.js`), from 1 to 10, where 6 plays exactly like the game did before
 - [x] Split `main.js` into match, menus, camera and settings
 - [x] One **save file** with a version number, so later updates never wipe someone's progress
+- [x] **Cooler devices**: menus and paused matches draw far fewer frames, matches at most 60 a second, and Settings has a Picture choice (Best, Balanced, Battery saver)
 - [x] **Left-handed players**: rules, strokes and footwork are an exact mirror image
 - [x] A **backup code** for the whole save (Settings, Save), to bring it back on any phone or browser, and a **reset** to start from scratch, both with an undo
 - [x] Plays from the Home Screen like an app; phones are asked once, before a career starts

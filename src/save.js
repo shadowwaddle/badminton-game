@@ -13,6 +13,8 @@ const fresh = () => ({
     // effects and sound; volumes go from 0 to 4
     effects: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'Low' : 'Full',
     effectsVol: 4,
+    // how much work goes into the picture: phones and tablets get warm
+    picture: globalThis.matchMedia?.('(pointer: coarse)').matches ? 'Balanced' : 'Best',
     crowdVol: 3,
     musicVol: 2,
     vibrate: true,
@@ -66,7 +68,16 @@ export function swap(store, now, data) {
   const old = JSON.stringify(now);
   try {
     if (now.me || now.career) store.setItem(BEFORE, old);
-    store.setItem(KEY, JSON.stringify({ ...data, quality: now.quality, lab: now.lab, homeAsked: now.homeAsked }));
+    store.setItem(
+      KEY,
+      JSON.stringify({
+        ...data,
+        settings: { ...data.settings, picture: now.settings.picture },
+        quality: now.quality,
+        lab: now.lab,
+        homeAsked: now.homeAsked,
+      }),
+    );
     return true;
   } catch {
     return false; // setItem changes nothing when it fails

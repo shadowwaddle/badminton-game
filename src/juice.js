@@ -5,7 +5,7 @@ import './juice.css';
 import { sfx, unlock, sleep, setVolumes, crowdBed, music } from './audio.js';
 import { S, $, save, keep } from './state.js';
 import { savePage } from './safe.js';
-import { scene, camera, hall, shuttle, dust } from './stage.js';
+import { scene, camera, hall, shuttle, dust, repaint } from './stage.js';
 import {
   EFFECTS,
   STEPS,
@@ -517,6 +517,15 @@ const VOLUMES = Array.from({ length: STEPS + 1 }, (_, i) => [i, i ? `${i}` : 'Of
         ['1', 'Lets go for you'],
       ],
     ],
+    [
+      'picture',
+      'Picture',
+      [
+        ['Best', 'Best'],
+        ['Balanced', 'Balanced'],
+        ['Saver', 'Battery saver'],
+      ],
+    ],
     ['effects', 'Effects', EFFECTS.map(v => [v, v])],
     ['effectsVol', 'Sound', VOLUMES],
     ['crowdVol', 'Crowd', VOLUMES],
@@ -578,6 +587,7 @@ for (const [key, label, options] of ROWS) {
       keep();
       apply();
       paint();
+      if (key === 'picture') repaint();
       if (key === 'assist' && S.game && !S.game.live) S.game.assist = value === '1';
       if (key === 'effectsVol') sfx.hit(200, 0.9, 'drive', 0, false);
       if (key === 'crowdVol') sfx.cheer(0.3);

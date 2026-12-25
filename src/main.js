@@ -25,6 +25,7 @@ import {
   pace,
   quality,
   watchPace,
+  due,
   dress,
 } from './stage.js';
 import './front.css';
@@ -306,11 +307,19 @@ function ring(sh) {
   el.classList.toggle('late', left < -me.perfect - 0.015);
 }
 
+// Words on the screen are only touched when they change: every touch is work for the browser.
+const text = (el, v) => el.textContent !== v && (el.textContent = v);
+let hinted = '';
+function hint(html) {
+  if (hinted === html && $('call').firstElementChild) return;
+  $('call').innerHTML = hinted = html;
+}
 let lastRaw = performance.now(),
   last = performance.now(),
   first = true;
 function frame(ms) {
   requestAnimationFrame(frame);
+  if (!due(ms)) return;
   const real = Math.max(0, Math.min(0.05, (ms - last) / 1000)); // the first frame can be stamped before the page finished loading
   last = ms;
   touch.tick();
@@ -450,7 +459,7 @@ function frame(ms) {
   camera.updateMatrixWorld();
   ring(sh);
   $('choices').hidden = !(S.mode === 'play' && (S.paused || S.menu || S.game.phase === 'over'));
-  $('again').textContent = S.game.phase === 'over' ? 'Play again' : 'Carry on';
+  text($('again'), S.game.phase === 'over' ? 'Play again' : 'Carry on');
   if (S.mode === 'play') {
     for (const i of [0, 1]) {
       const el = $('s' + i),
@@ -461,7 +470,7 @@ function frame(ms) {
         void el.offsetWidth;
         if (v !== '0') el.classList.add('up');
       }
-      $('g' + i).textContent = '●'.repeat(S.game.games[i]);
+      text($('g' + i), '●'.repeat(S.game.games[i]));
       $('serve' + i).className = S.game.server === i ? 'on' : '';
     }
     for (const [id, p] of [
@@ -479,13 +488,16 @@ function frame(ms) {
     const rest = S.game.phase === 'point' && !S.replay ? S.game.rest : null,
       send = rest?.stage === 'held' && rest.owner === 0 && S.game.server !== 0;
     if (!S.callUntil && !S.paused && (send || (rest?.stage === 'down' && rest.owner === 0)))
-      $('call').innerHTML =
-        `<small>${send ? (touchy ? 'Tap the right side to send it over' : 'Press a shot to send it over') : 'Pick up the shuttle'}</small>`;
+      hint(
+        `<small>${send ? (touchy ? 'Tap the right side to send it over' : 'Press a shot to send it over') : 'Pick up the shuttle'}</small>`,
+      );
     else if (!S.callUntil && !S.paused && S.game.phase === 'serve' && S.game.server === 0 && !me.key)
-      $('call').innerHTML = touchy
-        ? '<small>Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>'
-        : '<small>Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>';
-    else if (!S.callUntil && !S.paused) $('call').textContent = '';
+      hint(
+        touchy
+          ? '<small>Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>'
+          : '<small>Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>',
+      );
+    else if (!S.callUntil && !S.paused) text($('call'), '');
     if (ms > S.meterUntil) $('card').className = '';
   }
   career.frame();

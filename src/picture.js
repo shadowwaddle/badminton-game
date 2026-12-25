@@ -32,6 +32,8 @@ export class Picture {
     this.eye = new THREE.PerspectiveCamera();
     this.eye.layers.set(MIRRORED);
     this.level = 3;
+    this.every = 1; // draw the mirror every so many frames. In between, the last one is laid on the floor from where it was seen
+    this.count = 0;
     this.size = new THREE.Vector2();
     this.bright = pass(
       { t: { value: null }, d: { value: new THREE.Vector2() } },
@@ -96,11 +98,12 @@ export class Picture {
   }
   render(camera) {
     const { r, scene } = this,
-      mirror = this.level >= 3;
+      mirror = this.level >= 3,
+      fresh = mirror && this.count++ % this.every === 0;
     FX.mirrorOn.value = 0;
     camera.updateMatrixWorld();
     r.shadowMap.autoUpdate = true;
-    if (mirror) {
+    if (fresh) {
       // look at the hall from the same distance below the floor
       const e = this.eye,
         at = camera.getWorldDirection(new THREE.Vector3()).add(camera.position),
@@ -121,8 +124,8 @@ export class Picture {
       r.setRenderTarget(this.mirror);
       r.render(scene, e);
       r.shadowMap.autoUpdate = false;
-      FX.mirrorOn.value = 1;
     }
+    FX.mirrorOn.value = mirror ? 1 : 0;
     r.setRenderTarget(this.main);
     r.render(scene, camera);
     this.stats = { ...r.info.render };

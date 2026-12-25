@@ -84,10 +84,12 @@ test('restoring keeps what belongs to the device, can be undone, and changes not
   const here = saved({ quality: 2, lab: { its: 'own' }, career: career.newCareer({ name: 'Here', seed: 1 }) }),
     { save: there } = readCode(makeCode(saved({ career: career.newCareer({ name: 'There', seed: 2 }) }))),
     store = disk();
+  here.settings.picture = 'Saver';
   assert.equal(before(store), null);
   assert.ok(swap(store, here, there));
   const now = load(store);
   assert.deepEqual([now.career.name, now.quality, now.lab.its], ['There', 2, 'own']);
+  assert.equal(now.settings.picture, 'Saver', 'how hard this device works is its own business');
   assert.equal(before(store).career.name, 'Here');
   assert.ok(swap(store, now, before(store)));
   assert.equal(load(store).career.name, 'Here');
