@@ -38,7 +38,7 @@ Small, but everything after it is easier and can then be built side by side.
 - [x] Give each player their own **stats** (`stats.js`), from 1 to 10, where 6 plays exactly like the game did before
 - [x] Split `main.js` into match, menus, camera and settings
 - [x] One **save file** with a version number, so later updates never wipe someone's progress
-- [x] A **backup code** for the whole save (Settings, Save), to bring it back on any phone or browser, with an undo
+- [x] A **backup code** for the whole save (Settings, Save), to bring it back on any phone or browser, and a **reset** to start from scratch, both with an undo
 - [x] Plays from the Home Screen like an app; phones are asked once, before a career starts
 - [x] Run the tests automatically on every push
 
@@ -190,7 +190,7 @@ Still open:
 
 ## Career editor
 
-The menu has an **Editor** button while developing, and anywhere with `?edit` at the end of the address. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and traits, and wins or loses a match without playing it. It has its own save, so a real career is never changed.
+The menu has an **Editor** button while developing (`npm run dev`). A published build does not contain it. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and traits, and wins or loses a match without playing it. It has its own save, so a real career is never changed.
 
 ## How the code is laid out
 

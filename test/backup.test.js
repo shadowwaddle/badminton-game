@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { makeCode, readCode, describe, worth } from '../src/backup.js';
-import { load, swap, before, VERSION } from '../src/save.js';
+import { load, swap, before, blank, VERSION } from '../src/save.js';
 import { PLAIN } from '../src/looks.js';
 import * as career from '../src/career/index.js';
 import { run, tossMatch } from '../tools/ladder.js';
@@ -99,4 +99,21 @@ test('restoring keeps what belongs to the device, can be undone, and changes not
   const full = disk({ 'feather-save': 'mine' }, true);
   assert.equal(swap(full, here, there), false);
   assert.equal(full.data['feather-save'], 'mine');
+});
+
+test('a reset starts from scratch, keeps sound and controls, and can be undone', () => {
+  const here = saved({ quality: 1, career: career.newCareer({ name: 'Here', seed: 1 }) }),
+    store = disk();
+  here.settings.crowdVol = 1;
+  here.backed = { at: 1, played: 0 };
+  assert.ok(swap(store, here, blank(here)));
+  const now = load(store);
+  assert.deepEqual(
+    [now.me, now.career, now.tutor, now.backed],
+    [null, null, null, undefined],
+    'the welcome shows again',
+  );
+  assert.deepEqual([now.settings.crowdVol, now.quality], [1, 1]);
+  assert.ok(swap(store, now, before(store)));
+  assert.equal(load(store).career.name, 'Here');
 });

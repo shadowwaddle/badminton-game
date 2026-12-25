@@ -535,7 +535,7 @@ panel.hidden = true;
 const box = document.createElement('div');
 box.className = 'panel';
 box.innerHTML =
-  '<header><button data-tab="options">Options</button><button data-tab="tips">How to play</button><button data-tab="save">Save</button></header><div class="options"></div><div class="sf-page"></div>';
+  '<header><button data-tab="options">Options</button><button data-tab="tips">How to play</button><button data-tab="save">Save & reset</button></header><div class="options"></div><div class="sf-page"></div>';
 panel.append(box);
 const general = box.querySelector('.options'),
   tips = $('tips'),

@@ -1,5 +1,6 @@
 // Keeping progress safe: the Save page in Settings, the backup code, and playing from the Home Screen.
 import { S, save, keep, replaceSave, previous, touchy } from './state.js';
+import { blank } from './save.js';
 import { makeCode, readCode, describe, worth } from './backup.js';
 import './safe.css';
 
@@ -64,7 +65,8 @@ export function savePage(el) {
   let said = '',
     code = '',
     typed = '',
-    found = null;
+    found = null,
+    sure = false; // asked for a reset once
   function draw() {
     const menu = S.mode === 'menu',
       old = menu ? previous() : null;
@@ -89,8 +91,19 @@ export function savePage(el) {
                <div class="sf-row">${btn('no', 'Cancel')}${btn('use', 'Use the code', 'sf-main')}</div>`
             : `<textarea id="sf-in" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your code here">${esc(typed)}</textarea>
                <p class="sf-bad" role="alert"></p>
-               <div class="sf-row">${btn('check', 'Restore from code')}${old ? btn('undo', 'Undo last restore') : ''}</div>
+               <div class="sf-row">${btn('check', 'Restore from code')}${old ? btn('undo', 'Undo last change') : ''}</div>
                ${old ? `<p>Undo brings back: ${esc(describe(old))}.</p>` : ''}`
+      }
+      ${
+        menu && worth(save)
+          ? `<h3>Reset game</h3>${
+              sure
+                ? `<p>This clears <b>${esc(describe(save))}</b>. You make a new player and start from scratch.</p>
+                   <div class="sf-row">${btn('keep', 'Keep playing')}${btn('reset', 'Yes, reset', 'sf-main')}</div>`
+                : `<p>Clear your player and career, and start from scratch. Sound and controls stay as they are.</p>
+                   <div class="sf-row">${btn('reset', 'Reset game')}</div>`
+            }`
+          : ''
       }
       ${touchy && !installed ? `<h3>Play from the Home Screen</h3>${apple ? '<p>Safari can clear a site you have not opened for a week. An icon on the Home Screen avoids that.</p>' : ''}${steps()}` : ''}`;
   }
@@ -136,6 +149,21 @@ export function savePage(el) {
     undo() {
       if (replaceSave(previous())) location.reload();
     },
+    reset() {
+      if (sure) {
+        if (replaceSave(blank(save))) return location.reload();
+        sure = false;
+        draw();
+        return problem('This browser would not save the change. Nothing was reset.');
+      }
+      sure = true;
+      draw();
+      el.querySelector('[data-safe=keep]').scrollIntoView({ block: 'nearest' });
+    },
+    keep() {
+      sure = false;
+      draw();
+    },
     install,
   };
   el.addEventListener('click', e => {
@@ -146,6 +174,7 @@ export function savePage(el) {
   return () => {
     said = code = typed = '';
     found = null;
+    sure = false;
     draw();
   };
 }

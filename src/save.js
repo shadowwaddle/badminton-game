@@ -2,7 +2,7 @@
 import { fromOld } from './career/legacy.js';
 
 const KEY = 'feather-save',
-  BEFORE = 'feather-before'; // what a backup code replaced
+  BEFORE = 'feather-before'; // what a backup code or a reset replaced
 export const VERSION = 2;
 const fresh = () => ({
   version: VERSION,
@@ -59,7 +59,9 @@ export function write(store, data) {
   }
 }
 
-// Put a save from a backup code in place, and set the one it replaces aside. What belongs to this device stays.
+// A new start: no player, no career, and the welcome again. Sound and controls stay as they were set.
+export const blank = now => ({ ...fresh(), settings: now.settings });
+// Put another save in place (from a backup code, or a blank one), and set the old one aside. What belongs to this device stays.
 export function swap(store, now, data) {
   const old = JSON.stringify(now);
   try {

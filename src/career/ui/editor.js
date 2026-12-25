@@ -1,9 +1,8 @@
 // The editor's screens: a rail of shortcuts beside every career screen, and the panel where everything can be set.
 import * as career from '../index.js';
+import * as editor from '../editor.js';
 import { STATS } from '../../stats.js';
 import { btn, esc } from './html.js';
-
-const { editor } = career;
 
 export function rail(c, over) {
   const match = career.current(c).t === 'match' && !over;

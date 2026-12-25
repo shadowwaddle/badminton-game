@@ -13,6 +13,8 @@ import { openMaker, me, setMe } from '../../maker.js';
 import { randomLook } from '../../looks.js';
 import '../career.css';
 
+// The editor is only there while developing: a published game does not contain it.
+const EDITOR = import.meta.env.DEV;
 const short = name => name.split(' ')[0];
 
 // enter: put a game on screen. menu: back to the main menu.
@@ -57,7 +59,7 @@ export function initCareer({ enter, menu }) {
       const m = me();
       ui.draft ??= { name: m?.name ?? '', look: m?.look ?? randomLook() };
       [name, html] = ['new', views.create(ui)];
-    } else if (over === 'edit' && slot === 'lab') [name, html] = ['edit', lab.panel(c, ui, !!save.career)];
+    } else if (EDITOR && over === 'edit' && slot === 'lab') [name, html] = ['edit', lab.panel(c, ui, !!save.career)];
     else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
     else if (over === 'draw' && c.cup) [name, html] = ['draw', views.bracket(c, c.cup)];
     else if (over === 'swap' && career.canSwap(c)) [name, html] = ['cross', views.swap(c, ui)];
@@ -81,7 +83,7 @@ export function initCareer({ enter, menu }) {
       scrolls = same
         ? [...el.querySelectorAll('[class]')].filter(x => x.scrollTop).map(x => [x.className, x.scrollTop])
         : [];
-    el.innerHTML = slot === 'lab' && c ? lab.rail(c, over) + html : html;
+    el.innerHTML = EDITOR && slot === 'lab' && c ? lab.rail(c, over) + html : html;
     el.dataset.screen = name;
     el.className = `cr-${name}${slot === 'lab' && c ? ' cr-lab' : ''}`;
     el.hidden = false;
@@ -248,23 +250,24 @@ export function initCareer({ enter, menu }) {
       }
     },
     play: () => (play(), false),
-    ...lab.actions({
-      ui,
-      get: () => c,
-      copy() {
-        c = career.restore(JSON.parse(JSON.stringify(save.career))) ?? c;
-      },
-      fresh() {
-        c = career.newCareer({ name: 'Tester' });
-      },
-      show(what) {
-        over = what;
-        ui.pick = ui.stat = null;
-        ui.said = '';
-        store();
-        dressUp();
-      },
-    }),
+    ...(EDITOR &&
+      lab.actions({
+        ui,
+        get: () => c,
+        copy() {
+          c = career.restore(JSON.parse(JSON.stringify(save.career))) ?? c;
+        },
+        fresh() {
+          c = career.newCareer({ name: 'Tester' });
+        },
+        show(what) {
+          over = what;
+          ui.pick = ui.stat = null;
+          ui.said = '';
+          store();
+          dressUp();
+        },
+      })),
   };
   const readName = () => ($('cr-name') ? (ui.draft.name = $('cr-name').value) : null);
   el.addEventListener('click', e => {
@@ -274,7 +277,7 @@ export function initCareer({ enter, menu }) {
   });
   el.addEventListener('input', e => {
     if (e.target.id === 'cr-name') ui.draft.name = e.target.value;
-    if (slot === 'lab' && e.target.dataset.edit) lab.slide(c, e.target);
+    if (EDITOR && slot === 'lab' && e.target.dataset.edit) lab.slide(c, e.target);
   });
 
   function begin(game, them, extra) {
@@ -325,15 +328,16 @@ export function initCareer({ enter, menu }) {
       openSlot('career');
       visit();
     });
-  // The editor is there while developing, and anywhere with ?edit at the end of the address.
-  $('labBtn').hidden = !(import.meta.env.DEV || new URLSearchParams(location.search).has('edit'));
-  $('labBtn').onclick = () => {
-    openSlot('lab');
-    c ??= career.restore(JSON.parse(JSON.stringify(save.career))) ?? career.newCareer({ name: 'Tester' });
-    over = 'edit';
-    store();
-    visit();
-  };
+  if (EDITOR) $('labBtn').hidden = false;
+  else $('labBtn').remove();
+  if (EDITOR)
+    $('labBtn').onclick = () => {
+      openSlot('lab');
+      c ??= career.restore(JSON.parse(JSON.stringify(save.career))) ?? career.newCareer({ name: 'Tester' });
+      over = 'edit';
+      store();
+      visit();
+    };
 
   return {
     get active() {
