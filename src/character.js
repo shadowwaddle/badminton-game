@@ -14,14 +14,24 @@ const HEAD = 0.55, // hand to middle of the strings
   HOP = 0.3, // the turning hop, from the front of the court to the back
   LEG = 0.5; // thigh and shin: long, as anime draws them
 
-function bend(a, b, l1, l2, pole) {
+// keep: { side, most } remembers which way the joint pointed, and lets it swing round by no more than `most` radians: an elbow never flips over.
+function bend(a, b, l1, l2, pole, keep) {
   // two-bone joint; returns [middle, end]
   const d = b.clone().sub(a),
     len = Math.min(d.length(), (l1 + l2) * 0.995),
     dir = d.normalize();
   const along = (l1 * l1 - l2 * l2 + len * len) / (2 * len || 1),
     out = Math.sqrt(Math.max(0, l1 * l1 - along * along));
-  const side = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+  let side = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+  if (keep) {
+    const was = keep.side?.clone().addScaledVector(dir, -keep.side.dot(dir));
+    if (was && was.length() > 0.05) {
+      was.normalize();
+      const off = Math.atan2(was.clone().cross(side).dot(dir), was.dot(side));
+      if (Math.abs(off) > keep.most) side = was.applyAxisAngle(dir, Math.sign(off) * keep.most);
+    }
+    keep.side = side.clone();
+  }
   return [a.clone().addScaledVector(dir, along).addScaledVector(side, out), a.clone().addScaledVector(dir, len)];
 }
 
@@ -69,7 +79,7 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null) {
     m.going = moving;
     f.from.copy(f.pos);
     f.t = 0;
-    f.dur = moving ? Math.max(0.12, 0.2 - speed * 0.014) + run * 0.03 : 0.15;
+    f.dur = moving ? Math.max(0.12, 0.2 - speed * 0.014) + run * 0.03 : m.calm ? 0.26 : 0.15;
     f.lift = moving ? 0.03 + Math.min(0.11, speed * 0.026) + run * 0.09 : 0.05;
   }
   if (!moving) m.going = false;
@@ -178,13 +188,14 @@ function pose(p, game, m, dt) {
   const setting = !sw && rally && (!!p.key || left < 0.62 * how.early); // racket on its way back
   const ease0 = (key, to, rate) => (m[key] = (m[key] ?? to) + (to - (m[key] ?? to)) * damp(rate, dt));
   // Between points they stroll about, turned the way they are going, racket hanging. Before a serve the receiver is as ready as in a rally.
+  m.calm = game.phase === 'serve'; // nothing to hurry for: feet are set without haste
   const relaxed = game.phase === 'point' && now - game.phaseAt > 0.35 && !lunging && !air && !sw,
     serving = game.phase === 'serve' && game.server === p.index,
     live = rally || (game.phase === 'serve' && !serving);
   const rest = game.phase === 'point' ? game.rest : null,
     holds = !!rest && rest.owner === p.index && /^(pick|held|wind)$/.test(rest.stage),
     stoopU = holds && rest.stage === 'pick' ? (now - rest.at) / 0.62 : 0,
-    stoop = ease0('stoop', stoopU > 0 && stoopU < 0.62 ? 1 : 0, 11);
+    stoop = ease0('stoop', stoopU > 0 ? ease(stoopU / 0.32) * (1 - ease((stoopU - 0.5) / 0.45)) : 0, 24);
   const served = sw?.serve,
     wind = serving && p.key ? now - p.keyAt : -1,
     fore = serving && p.key ? p.fore : served === 'fore' ? 1 : 0;
@@ -296,7 +307,9 @@ function pose(p, game, m, dt) {
   const split = hopT > 0 && hopT < 0.13 ? Math.sin((hopT / 0.13) * Math.PI) : 0,
     set = hopT > 0.03 && hopT < 0.4 ? 1 : 0, // off the floor as they strike, down again an eighth of a second later
     puff = 1 - p.stamina,
-    idle = moving || air ? 0 : Math.sin(now * (3.4 + puff * 5) + s) * (0.008 + puff * 0.02);
+    // breathing keeps its own time: worked out from the match clock, it would race whenever they got their breath back
+    breath = (m.breath = (m.breath ?? s) + dt * (3.4 + puff * 5)),
+    idle = Math.sin(breath) * (0.008 + puff * 0.02) * ease1('still', moving || air ? 0 : 1, 8);
   // The body has weight: it follows the player's position through a short spring, and leans into speeding up and braking.
   const aim = V(p.x + p.vx * 0.04, 0, p.z + p.vz * 0.04);
   m.root = !m.root || m.root.distanceTo(aim) > 1 ? aim : m.root.lerp(aim, damp(24, dt));
@@ -327,7 +340,7 @@ function pose(p, game, m, dt) {
   hip.y -= stoop * 0.36;
   const shiftTo = ease1(
     'shift',
-    wind >= 0 ? lerp(0.03, wind < DROP ? -0.1 : 0.1, fore) : served === 'fore' ? 0.17 : 0,
+    wind >= 0 ? lerp(0.03, lerp(-0.1, 0.1, ease((wind - DROP) / 0.2)), fore) : served === 'fore' ? 0.17 : 0,
     13,
   );
   hip.addScaledVector(fwd0, shiftTo); // weight goes from the back foot to the front one
@@ -652,7 +665,9 @@ function pose(p, game, m, dt) {
         : wind < DROP + 0.13
           ? blend(top, under, (wind - DROP) / 0.13)
           : blend(under, meet, Math.min(0.8, (wind - DROP - 0.13) / 0.11));
-    pose0 = [mix(backP[0], foreP[0], fore), mix(backP[1], foreP[1], fore).normalize()];
+    const rest = pose0,
+      up_ = wind / 0.2; // brought up from where it hung, not there at once
+    pose0 = blend(rest, [mix(backP[0], foreP[0], fore), mix(backP[1], foreP[1], fore).normalize()], up_);
   }
   const pt = sw?.pt ? V(sw.pt.x, sw.pt.y, sw.pt.z) : null;
   const elbow0 = V()
@@ -662,7 +677,7 @@ function pose(p, game, m, dt) {
     mixed = (a, b, u) => [...blend(a, b, u), mix(a[2] ?? elbow0, b[2] ?? elbow0, ease(u)).normalize()];
   let pose = pose0 ?? ready,
     exact = 0,
-    snap = 30;
+    snap = rally || wind >= 0 ? 30 : 13; // no hurry between points
   if (sw) {
     const dir = !pt
       ? D(0, 0.7, 0.7)
@@ -726,7 +741,10 @@ function pose(p, game, m, dt) {
   const k = Math.max(damp(snap, dt), exact);
   m.arm.lerp(pose[0], k);
   m.dir.lerp(pose[1], k).normalize();
-  const [elbowR, handR] = bend(R, R.clone().add(m.arm), 0.29, 0.3, m.pole);
+  const bendy = (m.bendy ??= [{}, {}]);
+  bendy[1].most = sw || setting ? 9 : 9 * dt; // in a swing it goes where it must
+  bendy[0].most = sw || setting ? 9 : 9 * dt;
+  const [elbowR, handR] = bend(R, R.clone().add(m.arm), 0.29, 0.3, m.pole, bendy[1]);
   const racket = m.dir.clone();
   if (pt && exact > 0) racket.lerp(pt.clone().sub(handR).normalize(), exact).normalize(); // strings meet the shuttle
 
@@ -772,13 +790,22 @@ function pose(p, game, m, dt) {
                               );
   m.free ??= leftTo.clone();
   m.grab = (m.grab ?? 0) + ((serving || holds ? 1 : 0) - (m.grab ?? 0)) * damp(9, dt);
-  m.free.lerp(leftTo, m.grab > 0.9 ? 1 : damp(16 + m.grab * 40, dt));
+  {
+    const go = leftTo
+        .clone()
+        .sub(m.free)
+        .multiplyScalar(m.grab > 0.9 ? 1 : damp(16 + (serving || holds ? m.grab * 40 : 0), dt)),
+      far = go.length();
+    if (holds && m.grab < 0.9) go.clampLength(0, Math.min(far, (2 + m.grab * 7) * dt)); // reaching down for it, faster and faster
+    m.free.add(go);
+  }
   const [elbowL, handL] = bend(
     L,
     L.clone().add(m.free),
     0.29,
     0.3,
     right.clone().multiplyScalar(-0.6).addScaledVector(up, -0.8),
+    bendy[0],
   );
   const foe = game.players[1 - p.index],
     eyes = serving

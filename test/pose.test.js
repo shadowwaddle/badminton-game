@@ -149,3 +149,36 @@ test('they wait at the net with the racket leg in front, and hop round to put it
     assert.ok(hops > 5, `${hops} clear hops`);
   }
 });
+
+test('waiting to serve they stand still: no shaking, however long the match and however tired they are', () => {
+  for (const hand of [1, -1]) {
+    const g = new Game({ level: LEVELS.County, cpu: [false, true], rng: seeded(3) }),
+      memo = [{}, {}];
+    g.now = 900; // a quarter of an hour in
+    g.server = 0; // the one who waits for a thumb
+    g.newRally();
+    let past = [[], []],
+      lift = 0;
+    for (const p of g.players) p.hand = hand;
+    for (let i = 0; i < 60 * 9; i++) {
+      if (i === 400) g.press(g.players[g.server], 'drop');
+      g.step(1 / 120);
+      g.step(1 / 120);
+      if (g.phase !== 'serve' || g.players[g.server].swing) break;
+      g.players.forEach((p, k) => {
+        p.stamina = Math.min(1, 0.2 + i * 0.002); // getting their breath back
+        const q = makePose(p, g, memo[k], 1 / 60),
+          now = [q.hip, q.chest, ...q.hands, ...q.elbows].map(v => v.clone()),
+          [a, b] = past[k];
+        if (a && i > 60) {
+          const jolt = now.map((v, j) => v.clone().sub(b[j]).sub(b[j].clone().sub(a[j])).length());
+          if (i < 400)
+            assert.ok(Math.max(...jolt) < 0.006, `a jolt of ${Math.max(...jolt)} at frame ${i}, player ${k}`);
+          else lift = Math.max(lift, ...jolt);
+        }
+        past[k] = [b, now];
+      });
+    }
+    assert.ok(lift < 0.06, `the racket comes up smoothly, not in a snap: ${lift}`);
+  }
+});
