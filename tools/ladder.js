@@ -1,104 +1,191 @@
-// Plays whole careers without graphics: how often does a player win at each stage, and how long does the ladder take?
-// The human is not the computer. A middling computer player (Club) stands in for them, so these numbers say how the ladder rises and whether there is
-// a wall in it, not how hard a real person will find it.
-// Usage: node tools/ladder.js [careers]   or   node tools/ladder.js builds [matches]
+// Plays whole careers without graphics: how often does a player win in each chapter, and is there a wall or a build that breaks it?
+// The human is not the computer. A middling computer player (Club) stands in for them, with sensible weekly choices, so these numbers say how the
+// career rises, not how hard a real person will find it.
+// Usage: node tools/ladder.js [careers] [path]   or   node tools/ladder.js builds [careers]
 import { fork } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Game } from '../src/game.js';
 import { LEVELS } from '../src/ai.js';
-import { STATS } from '../src/stats.js';
-import * as career from '../src/career.js';
+import * as career from '../src/career/index.js';
 import { seeded } from './simulate.js';
 
 export const STANDIN = LEVELS.Club;
-export function playMatch(c, rng) {
-  const { options } = career.matchSetup(c),
-    g = new Game({ ...options, levels: [STANDIN, options.levels[1]], cpu: [true, true], rng }),
+export function playMatch(setup, rng) {
+  const g = new Game({ ...setup.options, levels: [STANDIN, setup.options.levels[1]], cpu: [true, true], rng }),
     tally = career.newTally();
-  for (let i = 0; i < 120 * 60 * 30 && g.phase !== 'over'; i++) {
+  for (let i = 0; i < 120 * 60 * 40 && g.phase !== 'over'; i++) {
     g.step(1 / 120);
     for (const e of g.events.splice(0)) career.tally(tally, e, g);
   }
-  return { won: g.games[0] > g.games[1], ...tally };
+  const won = g.games[0] > g.games[1];
+  return { won, score: [...g.score], tally };
+}
+// No shuttle is struck: a coin toss that leans with the stats. For tests of the story.
+export function tossMatch(setup, rng, p = 0.6) {
+  const won = rng() < p,
+    low = Math.floor(rng() * (setup.target - 1)),
+    tally = career.newTally();
+  Object.assign(tally, { long: 2, perfect: 6, net: 3, smash: 2, clean: 3, run: 3, tidy: 2 });
+  return { won, score: won ? [setup.target, low] : [low, setup.target], tally };
 }
 
-// A sensible buyer keeps the stats level: always the cheapest, and among equals what matters most.
 const ORDER = ['speed', 'control', 'smash', 'footwork', 'stamina', 'timing', 'jump'];
-export function shop(c) {
-  for (;;) {
-    const next = [...ORDER].sort((a, b) => c.stats[a] - c.stats[b])[0];
-    if (!career.buy(c, next)) return;
+// BUILDS say how the weeks and the coins are spent
+export const BUILDS = {
+  sensible: {},
+  smashOnly: { only: 'smash' },
+  speedOnly: { only: 'speed' },
+  controlOnly: { only: 'control' },
+  noTraining: { train: false },
+};
+function focus(c, build) {
+  if (build.only && c.stats[build.only] < 10) return build.only;
+  return [...ORDER].sort((a, b) => c.stats[a] + c.xp[a] - c.stats[b] - c.xp[b])[0];
+}
+function plan(c, build, rng) {
+  const can = id => career.available(c).some(a => a.id === id && !a.why),
+    go = (id, opt) => can(id) && career.act(c, id, opt) !== null;
+  for (let guard = 0; c.used < career.SLOTS && guard < 8; guard++) {
+    const stat = focus(c, build),
+      match = !!career.nextPlay(c);
+    if (c.strain > 55 && go('physio')) continue;
+    if ((c.energy < 45 || c.strain > 45) && go('rest')) continue;
+    if (career.chapter(c).school && c.grades < 58 && go('study')) continue;
+    if (c.friend < 35 && go('friends')) continue;
+    if (c.family < 35 && go('family')) continue;
+    if (build.train !== false) {
+      if (c.coins > career.lessonPrice(c) + 40 && go('lesson', { stat })) continue;
+      if (c.coins < 25 && go('work')) continue;
+      if (match && c.used === 1 && c.energy < 75 && rng() < 0.5 && go('scout')) continue;
+      if (go('train', { stat, drill: rng() < 0.5 ? 0.5 : null })) continue;
+    }
+    if (go('family') || go('friends') || go('rest')) continue;
+    break;
   }
+  // coins to spare go on a point of the weakest stat
+  if (build.train !== false) while (c.coins > 120 && career.buy(c, focus(c, build)));
 }
 
-export function run(seed, limit = 200) {
-  const rng = seeded(seed),
-    c = career.newCareer(),
-    stages = career.STAGES.map(() => ({ played: 0, won: 0, stats: null, worst: 0 }));
+// Plays one career. path: which way to go at the crossroads. play: how a match is decided.
+export function run(seed, { path = null, build = 'sensible', play = playMatch, limit = 600, pick = null } = {}) {
+  const rng = seeded(seed * 7919 + 3),
+    c = career.newCareer({ seed }),
+    chapters = {},
+    spec = BUILDS[build],
+    matches = [];
   let losses = 0;
-  while (!c.champion && c.played < limit) {
-    const s = stages[c.stage];
-    s.stats ??= career.average(c.stats);
-    const result = playMatch(c, rng);
-    s.played++;
-    if (result.won) s.won++;
-    losses = result.won ? 0 : losses + 1;
-    s.worst = Math.max(s.worst, losses);
-    career.finishMatch(c, result);
-    shop(c);
+  for (let guard = 0; guard < limit; guard++) {
+    const item = career.current(c);
+    if (item.t === 'ending') break;
+    if (item.t === 'event') {
+      const e = career.EVENT[item.id];
+      let i = pick ? pick(c, e, rng) : Math.floor(rng() * e.choices.length);
+      if (!career.canChoose(c, e, i)) i = e.choices.findIndex((_, n) => career.canChoose(c, e, n));
+      career.decide(c, item.id, i);
+    } else if (item.t === 'plan') {
+      plan(c, spec, rng);
+      // take on a better coach when one will have you
+      for (const id of ['bao', 'sallai', 'mori'])
+        if (c.coach === 'ruth' && career.chapter(c).n > 1 && career.hire(c, id)) break;
+    } else if (item.t === 'match') {
+      const setup = career.matchSetup(c),
+        result = play(setup, rng),
+        s = (chapters[c.ch] ??= { played: 0, won: 0, worst: 0, stats: career.average(c.stats), goals: 0 });
+      s.played++;
+      if (result.won) s.won++;
+      losses = result.won ? 0 : losses + 1;
+      s.worst = Math.max(s.worst, losses);
+      const data = career.finishMatch(c, setup, result);
+      if (data.met) s.goals++;
+      matches.push(data);
+      continue;
+    } else if (item.t === 'crossroads') {
+      const open = Object.keys(career.PATHS).filter(p => !career.pathBlock(c, p));
+      career.takePath(c, path && open.includes(path) ? path : open[Math.floor(rng() * open.length)]);
+      continue;
+    }
+    career.advance(c);
   }
-  return { stages, champion: c.champion, played: c.played, stats: c.stats };
-}
-
-// One stat bought to the top and nothing else: how much of the last stage can it beat?
-export function build(stat, matches) {
-  let won = 0;
-  const rng = seeded(99);
-  for (let n = 0; n < matches; n++) {
-    const c = career.newCareer();
-    Object.assign(c, { stage: career.STAGES.length - 1, match: n % 5 });
-    c.stats[stat] = 10;
-    if (playMatch(c, rng).won) won++;
-  }
-  return won / matches;
+  const end = c.queue[0]?.t === 'ending' ? career.legacy(c) : null;
+  return { c, chapters, ending: end?.id ?? null, played: c.played, won: c.won, matches };
 }
 
 const me = fileURLToPath(import.meta.url);
 if (process.argv[1] === me) {
-  const each = (args, list) =>
-    Promise.all(
-      list.map(
-        item =>
-          new Promise((done, fail) => {
-            fork(me, ['child', ...args, String(item)])
-              .on('message', done)
-              .on('error', fail);
-          }),
-      ),
-    );
-  const [, , mode, a, b] = process.argv;
-  if (mode === 'child') {
-    const [kind, n, item] = process.argv.slice(3);
-    process.send(kind === 'build' ? build(item, +n) : run(+n), () => process.exit());
-  } else if (mode === 'builds') {
-    const matches = +(a ?? 60),
-      shares = await each(['build', matches], Object.keys(STATS));
-    Object.keys(STATS).forEach((k, i) => console.log(k.padEnd(10), `${(shares[i] * 100).toFixed(0)}%`));
-  } else {
-    const seeds = Array.from({ length: +(mode ?? 16) }, (_, i) => i + 1),
-      runs = await each(['run'], seeds);
-    career.STAGES.forEach((s, i) => {
-      const all = runs.map(r => r.stages[i]).filter(q => q.played),
-        sum = k => all.reduce((n, q) => n + q[k], 0);
-      console.log(
-        s.name.padEnd(12),
-        `win ${((100 * sum('won')) / sum('played')).toFixed(0)}%`,
-        `matches ${(sum('played') / all.length).toFixed(1)}`,
-        `stats on arrival ${(sum('stats') / all.length).toFixed(1)}`,
-        `longest losing run ${Math.max(...all.map(q => q.worst))}`,
-        `reached ${all.length}/${runs.length}`,
-      );
+  if (process.argv[2] === 'child') {
+    process.on('message', ({ seed, opt }) => {
+      const r = run(seed, opt);
+      process.send({
+        chapters: r.chapters,
+        ending: r.ending,
+        played: r.played,
+        stats: career.average(r.c.stats),
+        path: r.c.path,
+        titles: r.c.titles.length,
+      });
     });
-    console.log('champions', runs.filter(r => r.champion).length, '/', runs.length);
+    process.on('disconnect', () => process.exit());
+  } else {
+    const all = jobs => {
+      const out = Array(jobs.length);
+      let next = 0;
+      return Promise.all(
+        Array.from(
+          { length: availableParallelism() },
+          () =>
+            new Promise((done, fail) => {
+              const kid = fork(me, ['child']);
+              let at;
+              const feed = () => {
+                if (next >= jobs.length) {
+                  kid.disconnect();
+                  return done();
+                }
+                at = next++;
+                kid.send(jobs[at]);
+              };
+              kid.on('message', m => {
+                out[at] = m;
+                feed();
+              });
+              kid.on('error', fail);
+              feed();
+            }),
+        ),
+      ).then(() => out);
+    };
+    const [, , mode, arg] = process.argv,
+      report = (label, runs) => {
+        console.log(`-- ${label}`);
+        for (const n of [1, 2, 3, 4, 5]) {
+          const q = runs.map(r => r.chapters[n]).filter(Boolean),
+            sum = k => q.reduce((a, x) => a + x[k], 0);
+          console.log(
+            `chapter ${n}: win ${((100 * sum('won')) / sum('played')).toFixed(0)}%`,
+            `matches ${(sum('played') / q.length).toFixed(1)}`,
+            `stats ${(sum('stats') / q.length).toFixed(1)}`,
+            `goals ${((100 * sum('goals')) / sum('played')).toFixed(0)}%`,
+            `worst run ${Math.max(...q.map(x => x.worst))}`,
+          );
+        }
+        const count = k => runs.reduce((o, r) => ((o[r[k]] = (o[r[k]] ?? 0) + 1), o), {});
+        console.log(
+          `matches ${(runs.reduce((a, r) => a + r.played, 0) / runs.length).toFixed(1)}`,
+          `titles ${(runs.reduce((a, r) => a + r.titles, 0) / runs.length).toFixed(1)}`,
+          JSON.stringify(count('ending')),
+        );
+      };
+    const seeds = n => Array.from({ length: n }, (_, i) => i + 1);
+    if (mode === 'builds') {
+      const n = +(arg ?? 8);
+      for (const build of Object.keys(BUILDS)) report(build, await all(seeds(n).map(seed => ({ seed, opt: { build } }))));
+    } else {
+      const n = +(mode ?? 5);
+      for (const path of arg ? [arg] : ['college', 'academy', 'pro']) {
+        // a sensible student who wants college keeps the grades up, so every path is open to them
+        report(path, await all(seeds(n).map(seed => ({ seed, opt: { path } }))));
+      }
+    }
   }
 }
