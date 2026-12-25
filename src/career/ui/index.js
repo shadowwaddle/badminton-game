@@ -186,6 +186,18 @@ export function initCareer({ enter, menu }) {
     buy(b) {
       if (career.buy(c, b.dataset.key)) store();
     },
+    gear(b) {
+      if (career.gear.take(c, b.dataset.kind, b.dataset.key)) {
+        store();
+        dressUp();
+      }
+    },
+    sign(b) {
+      if (career.gear.sign(c, b.dataset.key)) {
+        store();
+        dressUp();
+      }
+    },
     hire(b) {
       if (career.hire(c, b.dataset.key)) {
         ui.said = `${career.coach(c).name}: "${career.coach(c).hello}"`;
@@ -243,6 +255,13 @@ export function initCareer({ enter, menu }) {
     $('hud').classList.toggle('drill', !!extra.drill);
   }
   function play() {
+    // left twice already: this one is gone
+    if (career.startsUsed(c) >= career.STARTS && career.walkover(c, career.matchSetup(c))) {
+      store();
+      return render();
+    }
+    career.startMatch(c);
+    store();
     const setup = career.matchSetup(c),
       game = new Game({ ...setup.options, assist: save.settings.assist === '1' });
     begin(game, setup.foe.short, { setup, tally: career.newTally() });
@@ -355,8 +374,15 @@ export function initCareer({ enter, menu }) {
       $('hud').hidden = true;
       show();
     },
-    // left a match part way: no result
+    // left part way. A drill counts as far as it got; a match can be begun again once, and after that it is lost.
     quit() {
+      if (live?.drill && !live.show) {
+        const said = career.act(c, 'train', { stat: live.stat, drill: live.drill.score });
+        ui.pick = ui.stat = null;
+        ui.said = `Left early. ${said ?? ''}`;
+        store();
+      } else if (live?.setup && !live.show && career.walkover(c, live.setup)) store();
+      live = null;
       visit();
     },
     // the main menu is taking over

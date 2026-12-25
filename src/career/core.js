@@ -4,15 +4,17 @@ import { CHAPTERS, PATHS, chapterFor, TABLE_RIVALS } from './data/chapters.js';
 import { EVENTS, EVENT } from './data/events.js';
 import { COACHES, RIVALS, FOLK, STYLES } from './data/people.js';
 import { tidyLook, dressed } from '../looks.js';
+import { train } from './growth.js';
+import { newBag, newDeals, inHand, item, deals, allowance, settleDeals } from './gear.js';
 import { MESSAGES } from './data/messages.js';
 import { makeCup, makeTie, makeTable, tickTable, standings } from './cups.js';
 
 export const START = { speed: 3, footwork: 3, jump: 2, smash: 2, control: 2, timing: 3, stamina: 3 };
-// PRICES[n - 1] buys a stat from n to n + 1
-export const PRICES = [45, 60, 80, 110, 145, 190, 250, 330, 430];
-// NEED[n - 1] is how much training takes a stat from n to n + 1
-const NEED = [1.6, 1.6, 1.9, 2.3, 2.8, 3.5, 4.5, 6, 8];
 export const SLOTS = 2;
+// points of a stat from one session, before the pace of the season
+export const TRAIN = 0.62,
+  LESSON = 0.95,
+  STORY = 0.7;
 export const RANK_REP = 8,
   RANK_COINS = 60;
 export const INJURY_WEEKS = 2;
@@ -35,7 +37,12 @@ export function newCareer({ name = 'You', look, play, seed } = {}) {
     seed: seed ?? (Math.random() * 2 ** 31) | 0,
     stats: { ...START },
     xp: Object.fromEntries(Object.keys(STATS).map(k => [k, 0])),
-    coins: 30,
+    coins: 25,
+    bag: newBag(),
+    deals: newDeals(),
+    camps: 0,
+    again: 0, // seasons of this chapter played before this one
+    seasons: 0,
     energy: 80,
     form: 50,
     rep: 0,
@@ -74,9 +81,18 @@ export function newCareer({ name = 'You', look, play, seed } = {}) {
 
 export const chapter = c => chapterFor(c.ch, c.path);
 export const coach = c => COACHES[c.coach];
+// seasons played again make you older, except in school, where there was time
+export const age = c =>
+  chapter(c).age +
+  c.again +
+  c.record.filter(r => r.next === 'again' && r.ch > 1 && r.ch < c.ch).length +
+  (c.ch === 5 && c.week > 6 ? 1 : 0);
 export const speaker = (c, id) =>
   id === 'nico' ? RIVALS.nico : (RIVALS[id] ?? COACHES[id] ?? FOLK[id] ?? { name: id });
-export const playerLook = c => dressed(c.look, { name: c.name.split(' ')[0], play: c.play });
+export const playerLook = c => ({
+  ...dressed(c.look, { name: c.name.split(' ')[0], play: c.play, racket: item('racket', inHand(c)).paint }),
+  logo: deals(c).find(d => d.kind === 'shirt')?.logo ?? null,
+});
 
 // ---- messages
 
@@ -101,27 +117,6 @@ export function send(c, kind, vars = {}) {
 
 // ---- growing
 
-export const price = n => (n >= 10 ? null : PRICES[n - 1]);
-export function buy(c, stat) {
-  const cost = stat in STATS ? price(c.stats[stat]) : null;
-  if (cost === null || c.coins < cost) return false;
-  c.coins -= cost;
-  c.stats[stat]++;
-  return true;
-}
-// Adds training to a stat and returns how many whole points it gained.
-export function train(c, stat, amount) {
-  let gained = 0;
-  if (c.stats[stat] >= 10) return 0;
-  c.xp[stat] += amount / NEED[c.stats[stat] - 1];
-  while (c.xp[stat] >= 0.999 && c.stats[stat] < 10) {
-    c.xp[stat] = Math.max(0, c.xp[stat] - 1);
-    c.stats[stat]++;
-    gained++;
-  }
-  if (c.stats[stat] >= 10) c.xp[stat] = 0;
-  return gained;
-}
 export const highTrust = c => (c.trust[c.coach] ?? 0) >= 60;
 export const addTrust = (c, n) => (c.trust[c.coach] = clamp((c.trust[c.coach] ?? 0) + n));
 export const perk = c => (highTrust(c) ? coach(c).perk.key : null);
@@ -161,7 +156,9 @@ export const ACTIVITIES = {
 export const DRILL_FOR = { smash: 'smash', speed: 'footwork', footwork: 'footwork', control: 'net', timing: 'net' };
 
 export const lessonPrice = c => Math.round(coach(c).price * (c.ch >= 4 ? 1.3 : 1));
-export const workPay = c => Math.round((22 + c.ch * 5) * (chapter(c).work ?? 1));
+export const workPay = c => Math.round((14 + c.ch * 3) * (chapter(c).work ?? 1));
+// what comes in and goes out every week, whatever you do
+export const weekly = c => (chapter(c).stipend ?? 0) + allowance(c) - (chapter(c).travel ?? 0);
 export const nextPlay = c => chapter(c).weeks[c.week]?.play ?? null;
 
 export function available(c) {
@@ -186,7 +183,8 @@ export function act(c, id, { stat, drill = null } = {}) {
   const a = available(c).find(x => x.id === id);
   if (!a || a.why) return null;
   if ((id === 'train' || id === 'lesson') && !(stat in STATS)) return null;
-  const tiredness = c.energy < 40 ? 0.75 : 1;
+  const tiredness = c.energy < 40 ? 0.75 : 1,
+    twice = c.did.includes('train') || c.did.includes('lesson') ? 0.75 : 1; // the second session of a week sinks in less
   c.used++;
   c.did.push(id);
   c.coins -= a.cost;
@@ -194,13 +192,15 @@ export function act(c, id, { stat, drill = null } = {}) {
   if (id === 'train' || id === 'lesson') {
     const k = coach(c),
       mine = k.spec.includes(stat),
-      boost = (mine ? (highTrust(c) ? 1.4 : 1.25) : 1) * (chapter(c).xp ?? 1) * tiredness * (c.injured ? 0.6 : 1);
+      boost =
+        (mine ? (highTrust(c) ? 1.4 : 1.25) : 1) * (chapter(c).xp ?? 1) * tiredness * twice * (c.injured ? 0.6 : 1);
     const amount =
-      id === 'lesson' ? 0.9 * boost : 0.55 * boost * (drill === null ? 1 : 1.08 + 0.42 * clamp(drill, 0, 1));
+      (id === 'lesson' ? LESSON : TRAIN) *
+      boost *
+      (id === 'train' && drill !== null ? 0.95 + 0.4 * clamp(drill, 0, 1) : 1);
     const up = train(c, stat, amount);
     addTrust(c, id === 'lesson' ? 7 : mine ? 3 : 1);
-    if (tiredness < 1) c.strain = clamp(c.strain + 14);
-    else c.strain = clamp(c.strain + 3);
+    c.strain = clamp(c.strain + (tiredness < 1 ? 16 : twice < 1 ? 10 : 6));
     return up
       ? `${STATS[stat]} is now ${c.stats[stat]}.`
       : `${STATS[stat]}: ${Math.round(c.xp[stat] * 100)}% of the way to ${c.stats[stat] + 1}.`;
@@ -291,7 +291,7 @@ export function decide(c, id, i) {
     changes.push(['Coach trust', fx.tr]);
   }
   for (const [stat, amount] of Object.entries(fx.xp ?? {})) {
-    const up = train(c, stat, amount);
+    const up = train(c, stat, amount * STORY);
     changes.push([up ? `${STATS[stat]} up to ${c.stats[stat]}` : `${STATS[stat]} training`, 1]);
   }
   for (const f of [fx.flag ?? []].flat()) c.flags[f] = true;
@@ -312,6 +312,7 @@ export function enterChapter(c) {
   c.week = -1;
   c.cup = c.tie = null;
   c.points = 0;
+  c.camps = 0;
   c.wins0 = { played: c.played, won: c.won, titles: c.titles.length };
   if (ch.coach && c.ch === 3) hire(c, ch.coach) || (c.coach = ch.coach);
   if (coachBlock(c, c.coach)) c.coach = c.ch >= 3 ? 'mori' : 'ruth';
@@ -335,7 +336,7 @@ function startWeek(c) {
     c.friend = clamp(c.friend - 4);
     c.strain = clamp(c.strain - 4);
     if (ch.school) c.grades = clamp(c.grades - 5);
-    c.coins += ch.stipend ?? 0;
+    c.coins = Math.max(0, c.coins + weekly(c));
     if (c.family >= 70) c.coins += 8;
     if (c.friend < 30) {
       c.form = clamp(c.form - 4);
@@ -376,19 +377,25 @@ function startWeek(c) {
 }
 
 function endChapter(c) {
-  const rank = rankOf(c);
+  const rank = rankOf(c),
+    need = chapter(c).need,
+    through = !need || rank <= need.rank,
+    wildcard = !through && c.again >= need.most;
+  // finishing near the top of the table is noticed
+  if (rank <= 3) {
+    c.rep = clamp(c.rep + RANK_REP);
+    c.coins += RANK_COINS;
+  }
+  c.seasons++;
   c.record.push({
     ch: c.ch,
     played: c.played - c.wins0.played,
     won: c.won - c.wins0.won,
     titles: c.titles.slice(c.wins0.titles),
     rank,
+    deals: settleDeals(c),
+    next: through ? 'on' : wildcard ? 'wildcard' : 'again',
   });
-  // finishing near the top of the table is noticed
-  if (rank <= 3) {
-    c.rep = clamp(c.rep + RANK_REP);
-    c.coins += RANK_COINS;
-  }
   c.queue.push({ t: 'recap' });
 }
 
@@ -421,11 +428,16 @@ export function current(c) {
 
 // Done with the thing on screen.
 export function advance(c) {
+  if (c.queue[0]?.t === 'match') return current(c); // a match is played, not skipped
   const item = c.queue.shift();
   if (item?.t === 'recap') {
-    if (c.ch === 2) c.queue.push({ t: 'crossroads' });
+    if (c.record.at(-1).next === 'again') {
+      c.again++;
+      enterChapter(c);
+    } else if (c.ch === 2) c.queue.push({ t: 'crossroads' });
     else if (c.ch < 5) {
       c.ch++;
+      c.again = 0;
       enterChapter(c);
     } else c.queue.push({ t: 'ending' });
   }
@@ -443,6 +455,7 @@ export function takePath(c, path) {
   c.path = path;
   c.flags[`path_${path}`] = true;
   c.ch = 3;
+  c.again = 0;
   c.coins += path === 'pro' ? 60 : 0;
   enterChapter(c);
   return true;

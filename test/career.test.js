@@ -5,6 +5,7 @@ import * as career from '../src/career/index.js';
 import { STATS, STANDARD, evenStats, abilities } from '../src/stats.js';
 import { load, write, VERSION } from '../src/save.js';
 import { HAIRS, CLOTH, PARTS, PALETTES, randomLook, tidyLook } from '../src/looks.js';
+import { RACKETS, SPONSORS, ASKS } from '../src/career/data/gear.js';
 import { seeded } from '../tools/simulate.js';
 import { playMatch, run, tossMatch } from '../tools/ladder.js';
 
@@ -75,6 +76,7 @@ test('every flag that is set is read, and every flag that is read can be set', (
     for (const f of [e.need?.flag, e.need?.not]) if (f) read.add(f);
   }
   for (const k of Object.values(career.COACHES)) if (k.need.flag) read.add(k.need.flag);
+  for (const x of Object.values(RACKETS)) if (x.flag) read.add(x.flag);
   for (const f of set) assert.ok(read.has(f), `${f} is set and never used`);
   for (const ch of career.CHAPTERS)
     for (const w of ch.weeks) for (const f of [w.play?.flagOnWin, w.play?.flagOnSemi]) if (f) set.add(f);
@@ -153,12 +155,10 @@ test('the week has two slots, energy and coins matter, and training adds up to p
   career.act(played, 'train', { stat: 'speed', drill: 0.6 });
   career.act(skipped, 'train', { stat: 'speed' });
   assert.ok(played.xp.speed > skipped.xp.speed && skipped.xp.speed > 0);
-  assert.equal(career.train(c, 'jump', 50), 8);
-  assert.equal(c.stats.jump, 10);
-  assert.equal(career.price(10), null);
   c.coins = 1000;
+  const cost = career.price(c, 'speed');
   assert.ok(career.buy(c, 'speed'));
-  assert.equal(c.coins, 1000 - career.price(3));
+  assert.equal(c.coins, 1000 - cost);
 });
 
 test('form, fatigue and scouting shift a match a little', () => {
@@ -192,7 +192,7 @@ const disk = () => {
 };
 test('a career comes back from the save as it went in, part way through anything', () => {
   for (const stop of ['event', 'plan', 'match', 'result']) {
-    const c = career.newCareer({ name: 'Ada', kit: 'violet', seed: 9 });
+    const c = career.newCareer({ name: 'Ada', look: { shirt: CLOTH[8] }, seed: 9 });
     for (let i = 0; i < 60 && career.current(c).t !== stop; i++) {
       const item = career.current(c);
       if (item.t === 'event') career.decide(c, item.id, 0);
@@ -241,7 +241,7 @@ test('an old save lands in the chapter at its level, with name, kit, stats and c
     const save = load(store),
       c = career.restore(save.career);
     assert.equal(save.version, VERSION);
-    assert.deepEqual([c.name, c.kit, c.stats, c.coins, c.ch], ['Old', 'gold', stats, 330, ch]);
+    assert.deepEqual([c.name, c.look.shirt, c.stats, c.coins, c.ch], ['Old', CLOTH[4], stats, 330, ch]);
     assert.equal(career.current(c).t, screen);
     if (screen === 'crossroads') assert.ok(career.takePath(c, 'pro'));
   });

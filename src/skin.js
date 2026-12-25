@@ -224,6 +224,22 @@ export function skinSheet(k) {
         [39.25, 12.25, 1],
       ])
         box(x, y, w, 0.4, css(light));
+      if (k.logo) {
+        // the sponsor, across the chest
+        g.textAlign = 'center';
+        g.textBaseline = 'alphabetic';
+        let size = 9;
+        g.font = `${size}px "Jersey 10", monospace`;
+        const wide = g.measureText(k.logo).width;
+        if (wide > 21) size *= 21 / wide;
+        g.font = `${size}px "Jersey 10", monospace`;
+        g.lineWidth = 1.2;
+        g.lineJoin = 'round';
+        g.strokeStyle = typeof k.ink === 'number' && luma(k.ink) < 0.4 ? '#f7f1e2' : '#1a1622';
+        g.strokeText(k.logo, 32, 23);
+        g.fillStyle = typeof k.ink === 'number' ? css(k.ink) : css(light);
+        g.fillText(k.logo, 32, 23);
+      }
       // number and name across the back
       const ink = typeof k.ink === 'number' ? css(k.ink) : (k.ink ?? css(light)),
         n = String(k.number ?? '');

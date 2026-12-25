@@ -64,6 +64,10 @@ function plan(c, build, rng) {
     break;
   }
   // coins to spare go on a point of the weakest stat
+  for (const o of career.gear.offers(c)) career.gear.sign(c, o.id);
+  for (const kind of ['racket', 'shoes'])
+    for (const x of career.gear.shelf(c, kind))
+      if (!x.have && !x.why && c.coins > x.price + 60 && x.ch >= c.ch - 1) career.gear.take(c, kind, x.id);
   if (build.train !== false) while (c.coins > 120 && career.buy(c, focus(c, build)));
 }
 
@@ -91,7 +95,10 @@ export function run(seed, { path = null, build = 'sensible', play = playMatch, l
     } else if (item.t === 'match') {
       const setup = career.matchSetup(c),
         result = play(setup, rng),
-        s = (chapters[c.ch] ??= { played: 0, won: 0, worst: 0, stats: career.average(c.stats), goals: 0 });
+        s = (chapters[c.ch] ??= { played: 0, won: 0, worst: 0, stats: 0, foes: 0, goals: 0, seasons: 0 });
+      s.stats = career.average(c.stats);
+      s.foes = career.powerNow(c);
+      s.seasons = c.again + 1;
       s.played++;
       if (result.won) s.won++;
       losses = result.won ? 0 : losses + 1;
@@ -164,7 +171,8 @@ if (process.argv[1] === me) {
           console.log(
             `chapter ${n}: win ${((100 * sum('won')) / sum('played')).toFixed(0)}%`,
             `matches ${(sum('played') / q.length).toFixed(1)}`,
-            `stats ${(sum('stats') / q.length).toFixed(1)}`,
+            `stats ${(sum('stats') / q.length).toFixed(1)} v ${(sum('foes') / q.length).toFixed(1)}`,
+            `seasons ${(sum('seasons') / q.length).toFixed(1)}`,
             `goals ${((100 * sum('goals')) / sum('played')).toFixed(0)}%`,
             `worst run ${Math.max(...q.map(x => x.worst))}`,
           );

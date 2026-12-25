@@ -40,7 +40,7 @@ test('a career can be won or lost from end to end with the shortcuts alone', () 
     }
     assert.equal(career.current(c).t, 'ending', `${n} steps`);
     assert.equal(c.won, won ? c.played : 0);
-    assert.equal(c.record.length, 5);
+    assert.equal(c.record.length, won ? 5 : 12, 'a loser plays every season there is');
     assert.equal(career.legacy(c).id === 'gold', won);
   }
 });

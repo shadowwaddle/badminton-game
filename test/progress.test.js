@@ -1,0 +1,173 @@
+// Nobody gets strong fast. Players who try every trick go through whole careers, and must come out close to an honest one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as career from '../src/career/index.js';
+import { STATS } from '../src/stats.js';
+import { SPONSORS, RACKETS, SHOES, ASKS } from '../src/career/data/gear.js';
+import { seeded } from '../tools/simulate.js';
+
+const { gear } = career,
+  KEYS = Object.keys(STATS),
+  weakest = (c, list = KEYS) => [...list].sort((a, b) => c.stats[a] + c.xp[a] - c.stats[b] - c.xp[b])[0],
+  go = (c, id, opt) => career.available(c).some(a => a.id === id && !a.why) && career.act(c, id, opt) !== null;
+// how each of them spends one slot of the week
+const TRICKS = {
+  honest(c) {
+    if (c.energy < 45 && go(c, 'rest')) return true;
+    if (career.chapter(c).school && c.grades < 55 && go(c, 'study')) return true;
+    return go(c, 'train', { stat: weakest(c), drill: 0.4 }) || go(c, 'rest');
+  },
+  perfectDrills: c =>
+    (c.energy < 30 && go(c, 'rest')) || go(c, 'train', { stat: weakest(c), drill: 1 }) || go(c, 'rest'),
+  oneStat: c =>
+    (c.energy < 30 && go(c, 'rest')) ||
+    go(c, 'lesson', { stat: 'smash' }) ||
+    go(c, 'train', { stat: 'smash', drill: 1 }) ||
+    go(c, 'rest'),
+  richLessons: c =>
+    (c.energy < 30 && go(c, 'rest')) || go(c, 'lesson', { stat: weakest(c) }) || go(c, 'work') || go(c, 'rest'),
+};
+function live(trick, wins, seed) {
+  const rng = seeded(seed * 31),
+    c = career.newCareer({ seed }),
+    ends = [];
+  for (let n = 0; n < 2500; n++) {
+    const item = career.current(c);
+    if (item.t === 'ending') return { c, ends };
+    if (item.t === 'event') {
+      // always the answer that trains or pays the most
+      const worth = career.EVENT[item.id].choices.map(([, , fx], i) =>
+        career.canChoose(c, career.EVENT[item.id], i)
+          ? Object.values(fx.xp ?? {}).reduce((a, b) => a + b, 0) * 60 + (fx.c ?? 0)
+          : -1e9,
+      );
+      career.decide(c, item.id, worth.indexOf(Math.max(...worth)));
+    } else if (item.t === 'plan') {
+      while (c.used < career.SLOTS && TRICKS[trick](c));
+      for (const o of gear.offers(c)) gear.sign(c, o.id);
+      while (career.buy(c, weakest(c)));
+    } else if (item.t === 'match') {
+      const setup = career.matchSetup(c),
+        won = rng() < wins,
+        best = { ...career.newTally(), long: 9, perfect: 40, net: 6, smash: 6, clean: 9, run: 6 };
+      career.finishMatch(c, setup, { won, score: won ? [setup.target, 5] : [5, setup.target], tally: best });
+      continue;
+    } else if (item.t === 'recap')
+      ends.push({
+        ch: c.ch,
+        again: c.again,
+        mine: career.average(c.stats),
+        top: Math.max(...KEYS.map(k => c.stats[k])),
+        foes: career.powerNow(c),
+        next: c.record.at(-1).next,
+      });
+    else if (item.t === 'crossroads') {
+      career.takePath(c, career.pathBlock(c, 'academy') ? 'pro' : 'academy');
+      continue;
+    }
+    career.advance(c);
+  }
+  assert.fail(`${trick}: the career never ends`);
+}
+
+test('no way of spending the weeks runs away from the opponents, or falls hopelessly behind', () => {
+  for (const trick of Object.keys(TRICKS)) {
+    const at = {};
+    for (let seed = 1; seed <= 12; seed++) for (const e of live(trick, 0.95, seed).ends) (at[e.ch] ??= []).push(e);
+    let last = 0;
+    for (const [ch, list] of Object.entries(at)) {
+      const mean = k => list.reduce((a, e) => a + e[k], 0) / list.length,
+        ahead = mean('mine') - mean('foes');
+      assert.ok(ahead < 0.7, `${trick}, chapter ${ch}: ${ahead.toFixed(2)} ahead`);
+      if (trick === 'honest') assert.ok(ahead > -0.4, `honest, chapter ${ch}: ${ahead.toFixed(2)}`);
+      assert.ok(mean('mine') > last + 0.2, `${trick}: nothing learned in chapter ${ch}`);
+      last = mean('mine');
+      for (const e of list) assert.ok(e.top <= career.chapterFor(e.ch, 'pro').limit, `${trick}: past the limit`);
+    }
+  }
+});
+
+test('winning moves you on, losing means another season, and nobody is stuck for ever', () => {
+  const strong = [],
+    weak = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    strong.push(...live('honest', 0.8, seed).ends);
+    weak.push(...live('honest', 0.15, seed).ends);
+  }
+  const rate = (list, next) => list.filter(e => e.next === next).length / list.length;
+  assert.ok(rate(strong, 'again') < 0.12, `strong players repeat ${rate(strong, 'again')}`);
+  assert.ok(rate(weak, 'again') > 0.4, `weak players repeat ${rate(weak, 'again')}`);
+  for (const e of weak) assert.ok(e.again <= (career.chapterFor(e.ch, 'pro').need?.most ?? 0));
+});
+
+test('practice counts for more behind your level and for less ahead of it', () => {
+  const c = career.newCareer({ seed: 3 });
+  career.advance(c);
+  c.stats.speed = 1;
+  c.stats.smash = 4;
+  assert.ok(career.pace(c, 'speed') > 2 * career.pace(c, 'smash'));
+  c.stats.smash = career.limit(c);
+  assert.equal(career.pace(c, 'smash'), 0);
+  assert.equal(career.train(c, 'smash', 50), 0);
+  c.coins = 1e6;
+  assert.equal(career.buy(c, 'smash'), false);
+  let n = 0;
+  while (career.buy(c, weakest(c))) n++;
+  assert.equal(n, career.CAMPS, 'money buys two points a season, however much there is');
+});
+
+test('leaving a match is no way out of losing it, and a match cannot be skipped', () => {
+  const c = career.newCareer({ seed: 5 });
+  career.editor.toMatch(c);
+  career.advance(c);
+  assert.equal(career.current(c).t, 'match');
+  career.startMatch(c);
+  assert.equal(career.walkover(c, career.matchSetup(c)), false, 'once is forgiven');
+  career.startMatch(c);
+  const saved = career.restore(JSON.parse(JSON.stringify(c)));
+  assert.equal(career.startsUsed(saved), 2, 'closing the page does not wipe it');
+  assert.equal(career.walkover(saved, career.matchSetup(saved)), true);
+  assert.deepEqual([saved.played, saved.won, career.current(saved).t], [1, 0, 'result']);
+  assert.equal(career.startsUsed(saved), 0);
+});
+
+test('sponsors: one of each kind, a season long, paid only for what they asked', () => {
+  const c = career.newCareer({ seed: 8 });
+  career.editor.toMatch(c);
+  assert.ok(
+    gear.offers(c).every(o => o.why),
+    'nobody has heard of you yet',
+  );
+  c.rep = 20;
+  assert.ok(gear.sign(c, 'corner') && gear.sign(c, 'bakery'));
+  assert.equal(gear.sign(c, 'corner'), false);
+  assert.equal(gear.offers(c).length, 0);
+  assert.equal(gear.inHand(c), 'trainer', 'you play with their racket');
+  assert.equal(gear.take(c, 'racket', 'loaner'), false, 'and with no other');
+  assert.equal(career.playerLook(c).logo, SPONSORS.bakery.logo);
+  assert.equal(gear.allowance(c), SPONSORS.corner.weekly + SPONSORS.bakery.weekly);
+  gear.count(c, 'wins', 4);
+  const { coins, rep } = c,
+    out = gear.settleDeals(c);
+  assert.deepEqual(
+    out.map(d => d.met),
+    [true, false],
+  );
+  assert.equal(c.coins, coins + SPONSORS.corner.bonus);
+  assert.equal(c.rep, rep);
+  assert.ok(gear.owned(c, 'trainer'), 'the racket is yours to keep');
+  c.ch = 2;
+  assert.ok(!gear.offers(c).some(o => o.id === 'bakery'), 'let down, they do not call the next season');
+});
+
+test('gear is made of small trade-offs, and every brand has its rackets and its request', () => {
+  for (const x of [...Object.values(RACKETS), ...Object.values(SHOES)]) {
+    const v = Object.values(x.stats);
+    assert.ok(v.reduce((a, b) => a + b, 0) <= 0.95 && Math.max(0, ...v) <= 0.9, x.name);
+    for (const k of Object.keys(x.stats)) assert.ok(k in STATS, x.name);
+  }
+  for (const s of Object.values(SPONSORS)) {
+    assert.ok(ASKS[s.ask[0]], s.name);
+    for (const ch of s.ch) if (s.kind === 'racket') assert.ok(RACKETS[s.gives[ch]], `${s.name}, chapter ${ch}`);
+  }
+});

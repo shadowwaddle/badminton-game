@@ -91,19 +91,22 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 | Stamina  | How long all of it lasts                |
 
 - [x] Stats from 1 to 10. New players start low; 6 is today's feel
-- [x] Training fills a bar towards the next point; coins buy lessons or a whole point
+- [x] **No fast way up.** Every season has a level: practice counts for more on a stat that lags behind it and for less on one that is ahead, each chapter has a highest value, and coins buy at most two points a season (`growth.js`). `test/progress.test.js` plays careers that try every trick and must end level with the opponents
+- [x] Finish high enough in the table to move on, or play the season again. A wildcard comes in the end, so nobody is stuck
+- [x] Leaving a match can be done once; the second time it is lost
 - [x] Energy, form, strain, grades, reputation and relationships, each with an effect that the screen explains. Form and tiredness shift a match slightly, never how fast the controls answer
 - [x] Six coaches with their own speciality, price, conditions, trust and perk, who set a tactical goal for each match
 - [x] One main rival and four recurring ones, with head-to-head records and lines that remember the score
 - [x] Decisions with consequences that come back later, a phone of messages, brackets, team ties, ranking tables, several endings
 - [x] Smash, footwork and timing drills, each under a minute and always skippable
 - [x] Saves from the earlier five-stage ladder carry over name, kit, stats and coins
-- [ ] Rackets, shoes and kit: mostly looks, with small trade-offs
+- [x] Rackets and shoes with small trade-offs; sponsors for the racket and the shirt who give gear and weekly coins, ask for something, and drop you if you fall short (`data/gear.js`)
+- [x] Character maker: face, hair, marks, build and kit, with a live view, for career and quick matches
 - [ ] Daily challenge
 
 Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
 
-`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices: it wins about 55 to 70% of its matches in each chapter on all three paths, over about 40 matches. `node tools/ladder.js builds` does the same while training one stat only, or nothing; none of those keeps up. A person is not the computer, so real playtests decide the rest.
+`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices. It wins about 60% of its matches in chapter 1 and about half after that, repeats a season now and then, and its stats stay within about half a point of the opponents'. A person is not the computer, so real playtests decide the rest.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
@@ -184,6 +187,8 @@ The menu has an **Editor** button while developing, and anywhere with `?edit` at
 | `game.js`, `physics.js`, `between.js`     | Rules, movement, shuttle flight, between points. No graphics                                                                             |
 | `stats.js`                                | What each stat from 1 to 10 does to a player                                                                                             |
 | `career/`                                 | Career: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens |
+| `looks.js`, `maker.js`                    | Every choice of face, hair and kit; the character maker                                                                                  |
+| `face.js`                                 | The comic face, drawn once for the head on court and the portraits                                                                       |
 | `portrait.js`                             | The drawn faces                                                                                                                          |
 | `ai.js`                                   | Computer opponents                                                                                                                       |
 | `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                         |

@@ -915,3 +915,78 @@
     flex: 1;
   }
 }
+
+/* gear and sponsors */
+.cr-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 8px;
+  background: #ffffff0d;
+  flex: none;
+}
+.cr-item > div {
+  flex: 1;
+  min-width: 0;
+}
+.cr-item.mine {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+.cr-item p {
+  font-size: 17px;
+}
+#career .cr-item .cr-note {
+  font-size: 15px;
+}
+.cr-item h4 small {
+  color: var(--mute);
+  font-size: 15px;
+}
+#career .cr-item button {
+  flex: none;
+  font-size: 17px;
+  padding: 4px 8px;
+  max-width: 96px;
+}
+#career .cr-wide {
+  flex: none;
+}
+.cr-racket {
+  flex: none;
+  width: 20px;
+  height: 26px;
+  margin: 0 4px 14px;
+  border: 4px solid var(--a);
+  border-bottom-color: var(--b);
+  border-radius: 50%;
+  position: relative;
+  box-sizing: border-box;
+}
+.cr-racket::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 21px;
+  width: 4px;
+  height: 17px;
+  background: var(--b);
+}
+.cr-shoe {
+  flex: none;
+  width: 26px;
+  height: 12px;
+  margin: 0 1px;
+  background: var(--paper);
+  border-bottom: 4px solid var(--coral);
+  border-radius: 4px 12px 2px 2px;
+}
+.cr-verdict {
+  color: var(--sand);
+}
+.cr-table li.cut {
+  border-bottom: 2px dashed var(--sand);
+}
+#career .cr-tabs button {
+  letter-spacing: 0;
+}

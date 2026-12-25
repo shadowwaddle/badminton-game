@@ -1,14 +1,14 @@
 // Knockouts, team ties and ranking tables. The results you do not play are simulated. No graphics.
 import { rand, choose, chapter } from './core.js';
 import { RIVALS, EXTRAS } from './data/people.js';
+import { powerNow } from './growth.js';
 
 // Someone who can be in a draw: a rival, or a face you meet once.
 export function entrant(c, id) {
-  const ch = chapter(c);
   if (id === 'you') return { id, name: c.name, power: average(c.stats) };
-  if (RIVALS[id]) return { id, name: RIVALS[id].name, power: ch.power + RIVALS[id].edge };
+  if (RIVALS[id]) return { id, name: RIVALS[id].name, power: powerNow(c) + RIVALS[id].edge };
   const [name] = EXTRAS[+id.slice(1)];
-  return { id, name, power: ch.power - 0.35 + ((+id.slice(1) * 7) % 10) / 14 };
+  return { id, name, power: powerNow(c) - 0.35 + ((+id.slice(1) * 7) % 10) / 14 };
 }
 const average = s => Object.values(s).reduce((a, b) => a + b, 0) / Object.values(s).length;
 export function extras(c, n, skip = []) {
@@ -130,7 +130,7 @@ export function makeTable(c, rivals) {
 export function tickTable(c) {
   for (const row of c.table) {
     if (row.id === 'you') continue;
-    row.pts += Math.round(rand(c) * (row.id === 'nico' ? 13 : RIVALS[row.id] ? 9 : 7));
+    row.pts += Math.round(rand(c) * (row.id === 'nico' ? 12 : RIVALS[row.id] ? 8 : 5));
   }
   choose(c, c.table.slice(1)).pts += 8;
 }

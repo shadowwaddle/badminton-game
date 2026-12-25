@@ -45,7 +45,8 @@ export const setAll = (c, n) => Object.keys(STATS).forEach(k => set(c, k, n));
 // about as good as the people you meet there
 export const usual = place => {
   const p = PLACES.find(x => x.id === place);
-  return whole(chapterFor(p.ch, p.path ?? 'academy').power, 1, 10);
+  const [a, b] = chapterFor(p.ch, p.path ?? 'academy').power;
+  return whole((a + b) / 2, 1, 10);
 };
 
 // To the start of any week of any chapter. You arrive as you are: stats, coins and the rest do not change on the way.
@@ -57,7 +58,8 @@ export function goTo(c, place, week = 0) {
   c.seen = {}; // so that stories can be read again
   c.oneoff = {};
   c.ending = null;
-  c.injured = 0;
+  c.injured = c.again = 0;
+  c.started = null;
   if (p.path || (p.ch > 3 && !c.path)) c.path = p.path ?? 'academy';
   if (p.ch < 3) c.path = null;
   for (const id of Object.keys(PATHS)) delete c.flags[`path_${id}`];

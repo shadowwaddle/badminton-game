@@ -1,6 +1,7 @@
 // How it all turned out, and reading a save back. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
+import { newBag, newDeals } from './gear.js';
 import { CLOTH, SKINS, HAIRS, tidyLook } from '../looks.js';
 import { ENDINGS, LEGACY } from './data/messages.js';
 import { RIVALS, COACHES } from './data/people.js';
@@ -79,6 +80,12 @@ export function restore(data) {
   const c = data;
   for (const k of Object.keys(STATS)) c.stats[k] = Math.max(1, Math.min(10, Math.round(+c.stats[k] || core.START[k])));
   c.coins = Math.max(0, c.coins | 0);
+  c.bag ??= newBag();
+  c.deals ??= newDeals();
+  c.camps ??= 0;
+  c.again ??= 0;
+  c.seasons ??= c.record.length;
+  for (const r of c.record) r.next ??= 'on';
   c.look = c.look ? tidyLook(c.look) : lookFrom(c);
   return c;
 }

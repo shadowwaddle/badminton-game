@@ -16,13 +16,13 @@ export function moveCamera(sh, dt, cut) {
     const p = S.game.players[0],
       t = performance.now() / 1000,
       turn = S.focus.body ? t * 0.6 : Math.sin(t * 0.7) * 0.5,
-      far = S.focus.body ? 4.3 : 1.75,
+      far = S.focus.body ? 3.2 : 1.75, // never as far as the net
       high = S.focus.body ? 0.95 : 1.52;
-    camera.fov = 34;
+    camera.fov = S.focus.body ? 45 : 34;
     camera.position.set(p.x + Math.sin(turn) * far, high + 0.12, p.z - Math.cos(turn) * far);
     camera.lookAt(p.x, high, p.z);
     // the panel covers the left 62%
-    camera.rotateY(Math.atan(Math.tan((17 * Math.PI) / 180) * camera.aspect * 0.62));
+    camera.rotateY(Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * 0.62));
     camera.updateProjectionMatrix();
     return;
   }

@@ -3,6 +3,8 @@ import { LEVELS } from '../ai.js';
 import { STATS } from '../stats.js';
 import * as core from './core.js';
 import { RIVALS, STYLES, EXTRAS, extraLook } from './data/people.js';
+import { powerNow, skillNow } from './growth.js';
+import * as gear from './gear.js';
 import { myTie, foeIn, playRound, finishCup, playTie, roundName, targetFor, addPoints, entrant } from './cups.js';
 
 export const average = stats => Object.keys(STATS).reduce((sum, k) => sum + stats[k], 0) / Object.keys(STATS).length;
@@ -24,14 +26,13 @@ const STYLE_IDS = Object.keys(STYLES);
 // How someone plays: a rival's own way, or one that comes with an unknown's place in the list.
 export const styleOf = (c, id) => RIVALS[id]?.style ?? STYLE_IDS[((+id.slice(1) || 0) * 3 + c.ch) % STYLE_IDS.length];
 export function opponent(c, id, bump = 0) {
-  const ch = core.chapter(c),
-    rival = RIVALS[id],
+  const rival = RIVALS[id],
     n = rival ? 0 : +id.slice(1),
     styleId = styleOf(c, id),
     style = STYLES[styleId];
   let power = entrant(c, id).power + bump;
   // Nico grows with you: a little of however far ahead or behind you have got
-  if (id === 'nico') power += Math.max(-0.35, Math.min(0.45, (average(c.stats) - ch.power) * 0.35));
+  if (id === 'nico') power += Math.max(-0.35, Math.min(0.45, (average(c.stats) - powerNow(c)) * 0.35));
   const stats = Object.fromEntries(
     Object.keys(STATS).map(k => [k, Math.max(1, Math.min(10, power + (style.stats[k] ?? 0) * 0.85))]),
   );
@@ -42,7 +43,7 @@ export function opponent(c, id, bump = 0) {
     style: styleId,
     look: rival?.look ?? extraLook(n),
     stats,
-    level: mindAt(ch.skill + bump * 0.1, style),
+    level: mindAt(skillNow(c) + bump * 0.1, style),
   };
 }
 
@@ -52,10 +53,11 @@ export function effective(c, scouted = c.scouted) {
     tired = c.energy < 35 ? (35 - c.energy) / 35 : 0,
     perk = core.perk(c),
     seen = scouted || c.friend >= 75 || perk === 'scout',
+    kit = gear.extras(c),
     out = {},
     why = [];
   for (const k of Object.keys(STATS)) {
-    let v = c.stats[k] + form;
+    let v = c.stats[k] + form + (kit[k] ?? 0);
     if (tired && ['speed', 'footwork', 'stamina'].includes(k)) v -= tired;
     if (c.injured && ['speed', 'footwork', 'jump'].includes(k)) v -= 0.8;
     if (seen && (k === 'control' || k === 'timing')) v += 0.4;
@@ -71,6 +73,8 @@ export function effective(c, scouted = c.scouted) {
     why.push(
       scouted ? 'Scouted: touch +0.4' : perk === 'scout' ? 'Homework: touch +0.4' : 'Jo filmed them: touch +0.4',
     );
+  for (const [k, v] of Object.entries(kit))
+    if (v) why.push(`${STATS[k]} ${v > 0 ? '+' : ''}${+v.toFixed(1)} from your kit`);
   if (perk && perk !== 'legs' && perk !== 'scout') why.push('Coach perk');
   return { stats: out, why, seen };
 }
@@ -154,7 +158,7 @@ export function goalFor(c, foe, target) {
     big = target >= 11;
   let n = NUMBERS[kind];
   if (big && kind !== 'run') n += kind === 'perfect' ? 4 : 1;
-  return { kind, n, label: GOALS[kind].label(n), coins: 12 + c.ch * 5 };
+  return { kind, n, label: GOALS[kind].label(n), coins: 6 + c.ch * 3 };
 }
 export function advice(c, foe) {
   const k = core.coach(c);
@@ -210,8 +214,8 @@ export function finishMatch(c, setup, { won, score, tally: t }) {
   c.played++;
   if (won) c.won++;
   pay(won ? 'Match won' : 'Played the match', won ? ch.pay : ch.pay * 0.4);
-  pay(`Long rallies (${t.long})`, Math.min(5, t.long) * 3);
-  pay(`Perfect hits (${t.perfect})`, Math.min(12, Math.floor(t.perfect / 2)));
+  pay(`Long rallies (${t.long})`, Math.min(5, t.long));
+  pay(`Perfect hits (${t.perfect})`, Math.min(5, Math.floor(t.perfect / 4)));
   if (spec.purse && won) pay('Purse', spec.purse);
   const met = goalMet(goal, t, won);
   if (met) {
@@ -220,6 +224,14 @@ export function finishMatch(c, setup, { won, score, tally: t }) {
     c.form = core.clamp(c.form + 3);
     c.scored = (c.scored ?? 0) + 1;
   }
+  // what the sponsors are counting
+  gear.count(c, 'smashes', t.smash);
+  gear.count(c, 'nets', t.net);
+  if (won) gear.count(c, 'wins');
+  if (won && RIVALS[foe.id]) gear.count(c, 'rivals');
+  if (met) gear.count(c, 'goals');
+  if (setup.final) gear.count(c, 'finals');
+  c.started = null;
   const h = (c.h2h[foe.id] ??= { w: 0, l: 0, last: null });
   h[won ? 'w' : 'l']++;
   h.last = { won, score: [...score], where };
@@ -333,4 +345,18 @@ export function banter(c, id) {
           ? 'cold'
           : 'wary';
   return r.lines[mood][(c.week + c.ch) % r.lines[mood].length];
+}
+
+// ---- leaving. A match can be begun again once, for a phone call or a flat battery. After that, walking off is losing.
+export const STARTS = 2;
+const matchKey = c => `${c.seasons}.${c.ch}.${c.week}.${c.cup?.round ?? 0}`;
+export const startsUsed = c => (c.started?.key === matchKey(c) ? c.started.n : 0);
+export function startMatch(c) {
+  c.started = { key: matchKey(c), n: startsUsed(c) + 1 };
+}
+// Lost without being finished. Returns false if there is still a start left.
+export function walkover(c, setup) {
+  if (startsUsed(c) < STARTS) return false;
+  finishMatch(c, setup, { won: false, score: [0, setup.target], tally: newTally() });
+  return true;
 }
