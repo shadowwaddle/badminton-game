@@ -20,7 +20,7 @@ These came out of playtesting. Every new feature has to respect them.
 2. **The stick is always obeyed at once.** A weak player is slower, never laggier.
 3. **The game runs at one speed.** Harder opponents are better players, not a faster game.
 4. **Movement is real badminton.** Split step, lunge, recover. Dashes are a choice, not the way to get around.
-5. **It looks like a real sports hall**, with fine, crisp pixel art and no haze.
+5. **It looks like a real sports hall**, crisp and with no haze, and the people in it are anime characters.
 6. **Everything is original** or licensed for a commercial app.
 7. **The game is free.** Nothing is sold; coins are only earned by playing.
 8. **Career is fully offline.** Online 1v1 is an exhibition and never touches career progress.
@@ -106,7 +106,7 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 - [x] Rackets and shoes with small trade-offs; sponsors for the racket and the shirt who give gear and weekly coins, ask for something, and drop you if you fall short (`data/gear.js`)
 - [x] Things to save for from chapter 3: special kits and racket paint (only for show), a home gym (training counts 3% more a level, inside the season limit) and a physio paid by the week (`data/extras.js`)
 - [x] Opponents think more from chapter 3, and most on the world tour: they choose the shot that makes you run, and wait where you keep hitting (`wits` in `ai.js`). They are no faster or stronger for it, and quick matches have none
-- [x] Character maker: face, hair, marks, build and kit, with a live view, for career and quick matches
+- [x] Character maker: face, 20 hairstyles, fringes, dye, marks, build and kit, with a live view and a portrait, for career and quick matches
 - [ ] Daily challenge
 
 Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
@@ -199,9 +199,10 @@ The menu has an **Editor** button while developing, and anywhere with `?edit` at
 | `stats.js`                                | What each stat from 1 to 10 does to a player                                                                                             |
 | `career/`                                 | Career: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens |
 | `looks.js`, `maker.js`                    | Every choice of face, hair and kit; the character maker                                                                                  |
-| `face.js`                                 | The comic face, drawn once for the head on court and the portraits                                                                       |
+| `face.js`                                 | The anime face, drawn once for the head on court and the portraits                                                                       |
 | `online/`                                 | Playing a friend: `netgame.js` the match, `wire.js` messages and clock, `session.js` lobby, `peer.js` connection, `ui.js` screens        |
 | `portrait.js`                             | The drawn faces                                                                                                                          |
+| `hair.js`                                 | Drawn hair for the portraits, and the fringes that the head on court shares                                                              |
 | `ai.js`                                   | Computer opponents                                                                                                                       |
 | `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                         |
 | `player.js`, `head.js`, `skin.js`         | The body that follows those joints: shapes, face and hair, painted kit                                                                   |

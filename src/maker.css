@@ -61,6 +61,16 @@
   background: var(--paper);
   color: #12152e;
 }
+/* the drawn portrait, the one shown in the career and on match cards */
+.mk-face {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: min(29vh, 14vw);
+  aspect-ratio: 1;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--coral);
+}
 .mk-list {
   flex: 1;
   min-height: 0;

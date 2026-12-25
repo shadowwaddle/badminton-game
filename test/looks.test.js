@@ -1,0 +1,61 @@
+// Every choice in the character maker has to give a whole, sensible head.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PARTS, PLAIN, dressed, tidyLook } from '../src/looks.js';
+import { buildHead } from '../src/head.js';
+import { EXTRAS, extraLook, RIVALS, COACHES, FOLK } from '../src/career/data/people.js';
+
+const head = look => buildHead(dressed(tidyLook({ ...PLAIN, ...look })));
+const mark = h => h.reduce((s, [p], i) => s + (i % 7) * p.x + p.y * 3 + p.z * 5, h.length).toFixed(3);
+
+test('every hairstyle with every fringe makes a head of real points, inside its own part of the paint', () => {
+  for (const hairStyle of Object.keys(PARTS.hairStyle.of))
+    for (const fringe of Object.keys(PARTS.fringe.of))
+      for (const headwear of ['none', 'tied']) {
+        const h = head({ hairStyle, fringe, headwear, dyed: 'streak', woman: fringe.length % 2 === 1 });
+        assert.ok(h.length > 5000 && h.length < 48000, `${hairStyle}: ${h.length} points`);
+        for (const [p, n, u, v] of h)
+          assert.ok(
+            [p.x, p.y, p.z, n.x, n.y, n.z].every(Number.isFinite) &&
+              u >= 0 &&
+              u <= 128.01 &&
+              v >= 0 &&
+              v <= 128 &&
+              p.y > 1.1 &&
+              p.y < 2.3 &&
+              Math.abs(p.x) < 0.45,
+            `${hairStyle} with ${fringe}`,
+          );
+      }
+});
+
+test('no two hairstyles are the same, and a fringe changes the ones that have hair over the brow', () => {
+  const styles = Object.keys(PARTS.hairStyle.of);
+  assert.equal(new Set(styles.map(hairStyle => mark(head({ hairStyle })))).size, styles.length);
+  const fringes = Object.keys(PARTS.fringe.of);
+  assert.equal(new Set(fringes.map(fringe => mark(head({ hairStyle: 'short', fringe })))).size, fringes.length);
+});
+
+test('everyone in the career has a look of their own, made only of choices a player has too', () => {
+  const people = [...Object.values(RIVALS), ...Object.values(COACHES), ...Object.values(FOLK)].map(p => [
+    p.name,
+    p.look,
+  ]);
+  EXTRAS.forEach((e, i) => people.push([e[0], extraLook(i)]));
+  const seen = new Map();
+  for (const [name, look] of people) {
+    const tidy = tidyLook(look);
+    for (const k of Object.keys(PARTS)) assert.equal(tidy[k], look[k], `${name}: ${k}`);
+    for (const k of ['skin', 'hair', 'eyes', 'shirt', 'dye']) assert.equal(tidy[k], look[k], `${name}: ${k}`);
+    const id = [look.hairStyle, look.fringe, look.hair, look.gaze, look.skin].join();
+    assert.ok(!seen.has(id), `${name} looks like ${seen.get(id)}`);
+    seen.set(id, name);
+  }
+});
+
+test('a look saved before some choices existed is still dressed whole', () => {
+  const l = dressed({ hairStyle: 'mohawk', shirt: PLAIN.shirt });
+  for (const k of Object.keys(PLAIN)) assert.ok(l[k] !== undefined, k);
+  assert.equal(l.number, String(PLAIN.number));
+  assert.equal(l.hairStyle, 'mohawk');
+});

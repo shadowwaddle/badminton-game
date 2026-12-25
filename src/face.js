@@ -1,578 +1,514 @@
-// Draws a face the way a fighting game would: flat planes of light and shadow, ink lines, heavy brows. The same drawing goes on the
-// head on court and on the portraits. Units: the middle of the face is x 0, the crown y 0 and the chin y 40; the eyes sit at x 7, y 19.
-const hex = (n, a = 1) => `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
-const mix = (a, b, t) =>
+// Draws a face the way an anime would: big clear eyes, a small nose, clean ink lines and flat colour. The same drawing goes on the head on court
+// and on the portraits. Units: the middle of the face is x 0, the crown y 0 and the chin y 40; the eyes sit at x 7.4, y 22.4.
+export const hex = (n, a = 1) => `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+export const mix = (a, b, t) =>
   [16, 8, 0].reduce((o, s) => o | (Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s), 0);
-export const INK = 0x1a0f16;
+export const INK = 0x1d1020;
 export const tones = skin => ({
   base: skin,
-  low: mix(skin, 0x5a1430, 0.36),
-  deep: mix(skin, 0x2a0820, 0.62),
-  high: mix(skin, 0xfff2d2, 0.42),
-  warm: mix(skin, 0xe0402c, 0.3),
+  low: mix(skin, 0xa8405c, 0.3),
+  deep: mix(skin, 0x4a1030, 0.6),
+  high: mix(skin, 0xfff6e6, 0.45),
+  warm: mix(skin, 0xff4a4a, 0.42),
 });
+const EYE = 22.4;
+// how open, how far the outer corner lifts, how high the lid is at the inner corner, how far the lid is flattened
+const GAZE = {
+  wide: [9.2, 0.4, 0.5, 0],
+  bright: [9.8, 0.7, 0.5, 0],
+  calm: [7.6, -0.3, 0.46, 0.1],
+  fierce: [6.9, 1.5, 0.22, 0.12],
+  sly: [5.7, 1.9, 0.26, 0.2],
+  narrow: [5, 1, 0.26, 0.3],
+  sleepy: [5.2, -0.2, 0.42, 0.5],
+};
+const BROWS = { heavy: [1.75, 1.2], sharp: [1.3, 2.3], flat: [1.25, 0.1], thin: [0.75, 1.1], split: [1.5, 1.7] };
 
-export function drawFace(g, k, mood = 'neutral') {
+function eyeOf(k, mood) {
+  let [open, tilt, inner, flat] = GAZE[k.gaze] ?? GAZE.calm;
+  if (!k.woman) open *= 0.88;
+  if (mood === 'surprised') [open, inner, flat] = [Math.max(8.6, open * 1.15), 0.5, 0];
+  if (mood === 'angry') [open, tilt, inner] = [Math.min(open, 6.6), tilt + 0.5, 0.16];
+  if (mood === 'sad') [tilt, inner] = [-0.8, 0.52];
+  return { open, tilt, inner, flat };
+}
+// a brush stroke: thin, thick, thin
+const brush = (g, x0, y0, cx, cy, x1, y1, w, colour = INK, a = 1) => {
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.quadraticCurveTo(cx, cy - w, x1, y1);
+  g.quadraticCurveTo(cx, cy + w, x0, y0);
+  g.fillStyle = hex(colour, a);
+  g.fill();
+};
+const oval = (g, x, y, rx, ry, colour) => {
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, 0, 0, 7);
+  g.fillStyle = colour;
+  g.fill();
+};
+
+// Brows are drawn apart from the rest: on a portrait they go over the fringe, so a mood can always be read.
+export function drawBrows(g, k, mood = 'neutral') {
+  const { open } = eyeOf(k, mood),
+    [thick, slope] = BROWS[k.brows] ?? BROWS.sharp,
+    w = thick * (k.woman ? 0.72 : 1.1),
+    lift = { surprised: -2.1, happy: -1, sad: -0.8, angry: 1.5 }[mood] ?? 0,
+    steep = { surprised: 0, happy: 0.1, sad: -2.6, angry: 1.7 }[mood] ?? 0,
+    y = EYE - open * 0.5 - 3 + lift,
+    out = y - slope - steep,
+    colour = mix(k.hair, INK, 0.42),
+    t = tones(k.skin);
+  for (const s of [-1, 1]) {
+    // a little uneven: one brow a touch higher gives a face its opinion
+    const up = s > 0 && ['smirk', 'snarl', 'cheeky'].includes(k.mouth) && mood === 'neutral' ? -0.9 : 0;
+    g.beginPath();
+    g.moveTo(s * 3.1, y - w * 0.35);
+    g.lineTo(s * 3.4, y - w * 0.6);
+    g.quadraticCurveTo(s * 8.4, out - 0.9 - w * 0.7 + up, s * 13, out + 1.5 + up);
+    g.quadraticCurveTo(s * 8.4, out + w * 0.45 + up, s * 3.3, y + w * 0.5);
+    g.closePath();
+    g.fillStyle = hex(colour);
+    g.fill();
+    if (k.brows === 'split' && s > 0) {
+      g.beginPath();
+      g.moveTo(9.7, out - 3);
+      g.lineTo(10.7, out - 3);
+      g.lineTo(10, out + 2.6);
+      g.lineTo(9, out + 2.6);
+      g.fillStyle = hex(t.base);
+      g.fill();
+    }
+  }
+}
+
+function drawEye(g, k, mood, s, t) {
+  const { open, tilt, inner, flat } = eyeOf(k, mood),
+    woman = !!k.woman,
+    y = EYE,
+    a = 3.1,
+    b = woman ? 11.9 : 11.6,
+    top = y - open * 0.5,
+    low = y + open * 0.46;
   g.save();
+  g.scale(s, 1);
+  const wink = mood === 'happy' && (k.mouth === 'cheeky' || k.gaze === 'sly') && s < 0;
+  if ((mood === 'happy' && !['bright', 'sly'].includes(k.gaze) && k.mouth !== 'cheeky') || wink) {
+    // shut with a smile
+    brush(g, a - 0.1, y + 1.6, 7.5, y - 4.2, b + 0.5, y + 1.2, woman ? 1 : 0.85);
+    if (woman) {
+      brush(g, b - 0.6, y + 0.2, b + 0.6, y - 0.2, b + 1.8, y - 1, 0.35);
+      brush(g, b - 1.5, y - 0.8, b - 0.6, y - 1.3, b + 0.6, y - 2.5, 0.35);
+    }
+    g.restore();
+    return;
+  }
+  const lid = up => {
+    // the edge of the upper lid, from the inner corner to the outer
+    g.bezierCurveTo(
+      a + 0.7,
+      y - open * inner - up,
+      5.4 + flat,
+      top - 0.4 + flat * 1.2 - up,
+      7.9,
+      top + flat * 0.6 - up,
+    );
+    g.quadraticCurveTo(b - 0.9, top + 0.3 + flat * 0.3 - tilt * 0.3 - up * 0.9, b, y - tilt - 0.2 - up * 0.25);
+  };
+  const shape = () => {
+    g.beginPath();
+    g.moveTo(a, y + open * 0.1);
+    lid(0);
+    g.quadraticCurveTo(b - 0.9, low - tilt * 0.25, 8, low);
+    g.quadraticCurveTo(4.6, low, a, y + open * 0.1);
+    g.closePath();
+  };
+  shape();
+  g.fillStyle = '#fdfbff';
+  g.fill();
+  g.save();
+  g.clip();
+  // iris: tall, dark at the top and lit from below
+  const c = k.eyes ?? 0x5a2f18,
+    small = mood === 'surprised' ? 0.74 : mood === 'angry' ? 0.9 : 1,
+    rx = (woman ? 3.4 : 3.05) * small,
+    ry = Math.max(3.5, Math.min(4.75, open * 0.52)) * small,
+    x = 7.35,
+    cy = y + (open < 6 ? 0.1 : -0.25); // tucked under the lid, or it stares
+  oval(g, x, cy, rx + 0.32, ry + 0.32, hex(mix(c, INK, 0.78)));
+  const f = g.createLinearGradient(0, cy - ry, 0, cy + ry);
+  f.addColorStop(0, hex(mix(c, INK, 0.6)));
+  f.addColorStop(0.42, hex(c));
+  f.addColorStop(1, hex(mix(c, 0xffffff, 0.5)));
+  oval(g, x, cy, rx, ry, f);
+  g.beginPath(); // a bright ring low in the iris
+  g.ellipse(x, cy + ry * 0.12, rx * 0.7, ry * 0.7, 0, 0.35, Math.PI - 0.35);
+  g.lineWidth = 0.55;
+  g.strokeStyle = hex(mix(c, 0xffffff, 0.72), 0.9);
+  g.stroke();
+  oval(g, x, cy - ry * 0.05, rx * 0.4, ry * 0.42, hex(mix(c, INK, 0.9)));
+  // the lid's shadow
+  g.beginPath();
+  g.moveTo(a, y + open * 0.1);
+  lid(0);
+  g.lineWidth = 2.5;
+  g.strokeStyle = 'rgba(58,40,104,.36)';
+  g.stroke();
+  // catchlights: always from the same side, so undo the mirror
+  oval(g, x - 1.05 * s, cy - ry * 0.4, 1.05 * small, 1.3 * small, '#fff');
+  oval(g, x + 1.15 * s, cy + ry * 0.42, 0.55, 0.62, 'rgba(255,255,255,.92)');
+  if (k.gaze === 'bright') oval(g, x - 1.5 * s, cy + ry * 0.35, 0.42, 0.45, 'rgba(255,255,255,.85)');
+  if (mood === 'sad') oval(g, x, low - 0.5, 2.4, 0.75, 'rgba(255,255,255,.7)');
+  g.restore();
+  // lashes: one heavy line that thickens to the outer corner
+  const T = woman ? 1.35 : 1.05;
+  g.beginPath();
+  g.moveTo(a - 0.25, y + open * 0.12 + 0.2);
+  lid(T);
+  g.lineTo(b + (woman ? 1.7 : 0.75), y - tilt - (woman ? 1.5 : 0.7));
+  g.quadraticCurveTo(b + 0.7, y - tilt + 0.5, b - 0.15, y - tilt + 0.9);
+  g.quadraticCurveTo(b - 1.2, top + 0.6 + flat * 0.3 - tilt * 0.3, 7.9, top + 0.3 + flat * 0.6);
+  g.bezierCurveTo(5.4 + flat, top + flat * 1.2, a + 1, y - open * inner + 0.4, a - 0.25, y + open * 0.12 + 0.2);
+  g.closePath();
+  g.fillStyle = hex(INK);
+  g.fill();
+  if (woman) {
+    brush(g, b - 0.9, y - tilt - 1.4, b + 0.5, y - tilt - 2, b + 1.6, y - tilt - 3.2, 0.42);
+    brush(g, b - 0.2, y - tilt + 0.5, b + 0.8, y - tilt + 0.7, b + 1.7, y - tilt + 0.3, 0.32);
+  }
+  brush(g, 6.6, low + 0.1, 9.4, low + 0.25, b - 0.1, y - tilt + 1.2, 0.3, INK, 0.8); // lower lashes
+  brush(
+    g,
+    a + 1.4,
+    top - T - 0.5 + (0.5 - inner) * 4,
+    7.4,
+    top - T - 1.7,
+    b - 0.4,
+    top - T + 0.1 - tilt * 0.4,
+    0.17,
+    t.deep,
+    0.75,
+  ); // fold of the lid
+  g.restore();
+}
+
+// wide: a mouth on a real chin is seen on a curve, so it is drawn wider there
+function drawMouth(g, k, mood, t, wide) {
+  const y = 34.4,
+    woman = !!k.woman,
+    W = (woman ? 0.92 : 1.08) * wide,
+    dark = 0x641828,
+    lip = mix(t.warm, 0xd03a5c, 0.45);
+  const kind =
+    { happy: k.mouth === 'cheeky' ? 'cheeky' : 'laugh', angry: 'teeth', sad: 'sad', surprised: 'oh' }[mood] ??
+    k.mouth ??
+    'firm';
+  const under = (w = 1.5, d = 2.3) => brush(g, -w, y + d, 0, y + d + 0.35, w, y + d, 0.28, t.deep, 0.5);
+  // an open mouth: flat on top, round below
+  const open = (w, h, { up = 0.9, fang = false, tongue = true, shut = false } = {}) => {
+    const path = () => {
+      g.beginPath();
+      g.moveTo(-w, y - up);
+      g.quadraticCurveTo(0, y + up * 0.7, w, y - up);
+      g.bezierCurveTo(w * 0.86, y + h * 0.75, w * 0.45, y + h, 0, y + h);
+      g.bezierCurveTo(-w * 0.45, y + h, -w * 0.86, y + h * 0.75, -w, y - up);
+      g.closePath();
+    };
+    path();
+    g.fillStyle = shut ? '#fff' : hex(dark);
+    g.fill();
+    g.save();
+    g.clip();
+    if (shut) {
+      g.lineWidth = 0.28;
+      g.strokeStyle = 'rgba(90,60,90,.45)';
+      g.beginPath();
+      g.moveTo(-w, y + h * 0.3);
+      g.quadraticCurveTo(0, y + h * 0.62, w, y + h * 0.3);
+      g.stroke();
+    } else {
+      if (tongue) oval(g, 0, y + h + 0.5, w * 0.62, h * 0.55, '#f27a86');
+      g.beginPath(); // top teeth
+      g.moveTo(-w, y - up - 0.3);
+      g.lineTo(w, y - up - 0.3);
+      g.lineTo(w * 0.8, y + h * 0.12);
+      g.quadraticCurveTo(0, y + h * 0.5, -w * 0.8, y + h * 0.12);
+      g.fillStyle = '#fff';
+      g.fill();
+    }
+    if (fang) {
+      g.beginPath();
+      g.moveTo(w * 0.36, y - 0.2);
+      g.lineTo(w * 0.76, y - 0.5);
+      g.lineTo(w * 0.6, y + h * 0.86);
+      g.closePath();
+      g.fillStyle = '#fff';
+      g.fill();
+      g.lineWidth = 0.3;
+      g.strokeStyle = hex(INK, 0.75);
+      g.stroke();
+    }
+    g.restore();
+    path();
+    g.lineWidth = 0.6;
+    g.lineJoin = 'round';
+    g.strokeStyle = hex(INK);
+    g.stroke();
+    under(w * 0.35, h + 1.3);
+  };
+  if (kind === 'laugh') open(4.4 * W, 4.1);
+  else if (kind === 'grin') open(4.7 * W, 2.7, { up: 1.2, shut: true });
+  else if (kind === 'snarl') open(4.5 * W, 3.2, { up: 1.2, fang: true });
+  else if (kind === 'teeth') {
+    // gritted
+    g.beginPath();
+    g.moveTo(-3.8 * W, y + 1.7);
+    g.quadraticCurveTo(-3.4 * W, y - 0.9, 0, y - 0.8);
+    g.quadraticCurveTo(3.4 * W, y - 0.9, 3.8 * W, y + 1.7);
+    g.quadraticCurveTo(0, y + 0.9, -3.8 * W, y + 1.7);
+    g.closePath();
+    g.fillStyle = '#fff';
+    g.fill();
+    g.lineWidth = 0.6;
+    g.strokeStyle = hex(INK);
+    g.stroke();
+    under(1.4, 2.9);
+  } else if (kind === 'oh') {
+    oval(g, 0, y + 0.8, 1.9, 2.5, hex(INK));
+    oval(g, 0, y + 0.8, 1.45, 2.05, hex(dark));
+    oval(g, 0, y + 2.1, 1, 0.8, '#f27a86');
+  } else if (kind === 'sad') {
+    brush(g, -2.9, y + 1, 0, y - 1.3, 2.9, y + 1, 0.4);
+    under(1.2, 2.5);
+  } else if (kind === 'smirk') {
+    brush(g, -3 * W, y + 0.5, 0.8, y + 1.6, 4.1 * W, y - 1.3, 0.42);
+    brush(g, 4.4 * W, y - 2.3, 5.2 * W, y - 1.4, 4.6 * W, y - 0.2, 0.2, t.deep, 0.8);
+    under();
+  } else if (kind === 'cat') {
+    for (const s of [-1, 1]) brush(g, 0, y - 0.6, s * 1.9, y + 2.6, s * 3.5, y - 0.7, 0.36);
+    under(1.1, 2.6);
+  } else if (kind === 'cheeky') {
+    brush(g, -3.7 * W, y - 0.6, 0, y + 1.9, 3.7 * W, y - 0.9, 0.42);
+    g.beginPath();
+    g.moveTo(0.3, y + 0.5);
+    g.bezierCurveTo(0.2, y + 3.6, 3, y + 3.5, 2.7, y);
+    g.closePath();
+    g.fillStyle = '#f27a86';
+    g.fill();
+    g.lineWidth = 0.45;
+    g.strokeStyle = hex(INK);
+    g.stroke();
+    brush(g, 1.4, y + 0.7, 1.5, y + 1.3, 1.6, y + 2, 0.14, 0xb03a50);
+  } else if (kind === 'pout') {
+    brush(g, -2.1, y + 0.6, 0, y - 0.9, 2.1, y + 0.6, 0.4);
+    under(1.1, 1.9);
+  } else if (kind === 'full') {
+    g.beginPath();
+    g.moveTo(-3.3, y);
+    g.quadraticCurveTo(-1.2, y - 1.5, 0, y - 0.7);
+    g.quadraticCurveTo(1.2, y - 1.5, 3.3, y);
+    g.quadraticCurveTo(0, y + 3.3, -3.3, y);
+    g.fillStyle = hex(lip, 0.85);
+    g.fill();
+    brush(g, -3.5, y - 0.1, 0, y + 0.7, 3.5, y - 0.1, 0.34);
+    oval(g, -0.5, y + 1.15, 0.8, 0.25, 'rgba(255,255,255,.55)');
+  } else if (kind === 'smile') {
+    brush(g, -3.6 * W, y - 0.8, 0, y + 1.9, 3.6 * W, y - 0.8, 0.42);
+    under();
+  } else {
+    brush(g, -3 * W, y, 0, y + 0.5, 3 * W, y - 0.1, 0.42);
+    under();
+  }
+}
+
+export function drawFace(g, k, mood = 'neutral', { brows = true, wide = 1 } = {}) {
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
   const t = tones(k.skin),
     woman = !!k.woman,
     old = k.mark === 'lines';
-  // a closed shape through points; a point with four numbers is a curve: [control x, control y, x, y]
-  const shape = (pts, colour, a = 1) => {
-    g.beginPath();
-    pts.forEach((p, i) =>
-      i ? (p.length > 2 ? g.quadraticCurveTo(p[0], p[1], p[2], p[3]) : g.lineTo(p[0], p[1])) : g.moveTo(p[0], p[1]),
-    );
-    g.closePath();
-    g.fillStyle = hex(colour, a);
-    g.fill();
-  };
-  const both = (pts, colour, a) => {
-    for (const s of [-1, 1])
-      shape(
-        pts.map(p => (p.length > 2 ? [p[0] * s, p[1], p[2] * s, p[3]] : [p[0] * s, p[1]])),
-        colour,
-        a,
-      );
-  };
-  // a brush stroke: thin, thick, thin
-  const stroke = (x0, y0, cx, cy, x1, y1, w, colour = INK, a = 1) =>
-    shape(
-      [
-        [x0, y0],
-        [cx, cy - w, x1, y1],
-        [cx, cy + w, x0, y0],
-      ],
-      colour,
-      a,
-    );
-  const jawW = { square: 1.6, sharp: 0, round: 1, long: 0.4 }[k.jaw] ?? 1;
 
-  // features drawn a little larger than life
-  g.translate(0, 22);
-  g.scale(1.1, 1.06);
-  g.translate(0, -22);
-
-  // ---- planes: the sides of the face, the hollow of the cheek, under the lip. Each in two steps, so the edge is drawn but not harsh.
-  const firm = woman ? 0.2 : 0.34;
-  for (const d of [0, 1.1]) {
-    both(
-      [
-        [18, 9],
-        [13.6 + d, 15],
-        [13.4 + d, 21],
-        [18, 24],
-      ],
-      t.low,
-      0.26,
-    );
-    both(
-      [
-        [18, 23],
-        [12.2 + d, 25.4],
-        [9.6 + jawW + d, 29.6],
-        [10.6 + jawW + d, 35],
-        [18, 41],
-      ],
-      t.low,
-      firm,
-    );
-  }
-  if (!woman)
-    both(
-      [
-        [18, 28],
-        [14.4, 29],
-        [13.2 + jawW, 33],
-        [14 + jawW, 38],
-        [18, 40],
-      ],
-      t.deep,
-      0.3,
-    );
-  both(
-    [
-      [8, 38.4],
-      [5, 36.8, 0, 37],
-      [0, 42],
-      [12, 42],
-    ],
-    t.low,
-    0.5,
-  ); // under the chin
-  both(
-    [
-      [6.8, 24.6],
-      [11, 23.2, 13.2, 21.8],
-      [12.6, 24.4, 9, 25.8],
-    ],
-    t.high,
-    0.5,
-  ); // cheekbone
-  shape(
-    [
-      [-5, 7.4],
-      [0, 6.2, 5, 7.4],
-      [4, 11, 0, 11],
-      [-4, 11, -5, 7.4],
-    ],
-    t.high,
-    0.2,
-  );
-  if (woman)
-    both(
-      [
-        [7.4, 27],
-        [10, 25, 13, 25.2],
-        [12, 28.4, 7.4, 27],
-      ],
-      t.warm,
-      0.4,
-    );
-
-  // ---- the shadow the brows throw
-  both(
-    [
-      [1.4, 15.6],
-      [6, 13.8],
-      [12.6, 14.8],
-      [12.8, 19.5],
-      [10.5, 21.8],
-      [4, 22],
-      [1.8, 19.5],
-    ],
-    t.low,
-    woman ? 0.5 : 0.78,
-  );
-
-  // ---- nose
-  const N = { straight: [2.3, 26, 0], broad: [3.5, 26, 0.5], hooked: [2.5, 26.9, 1], button: [2, 25, 0] }[k.nose] ?? [
-      2.3, 26, 0,
-    ],
-    [nw, ny, hook] = N;
-  shape(
-    [
-      [-0.9, 15],
-      [0.9, 15],
-      [1.15, 21],
-      [nw * 0.55, ny - 1.6],
-      [0, ny - 0.4],
-      [-nw * 0.55, ny - 1.6],
-      [-1.15, 21],
-    ],
-    t.high,
-    0.75,
-  );
-  shape(
-    [
-      [1, 15.5],
-      [2.6, 17.5],
-      [1.9, 21.5],
-      [nw + 0.9, ny - 0.6],
-      [nw * 0.5, ny - 0.8],
-      [1.15, 21],
-    ],
-    t.low,
-    0.9,
-  );
-  if (hook)
-    shape(
-      [
-        [-1.5, 19.6],
-        [0, 18.6, 1.5, 19.6],
-        [0, 21, -1.5, 19.6],
-      ],
-      t.high,
-      0.7,
-    );
-  shape(
-    [
-      [-nw - 0.6, ny - 0.4],
-      [0, ny - 0.7],
-      [nw + 0.8, ny - 0.4],
-      [nw, ny + 1.4],
-      [0, ny + 1.9],
-      [-nw, ny + 1.4],
-    ],
-    t.low,
-    0.95,
-  );
-  both(
-    [
-      [0.5, ny + 0.5],
-      [nw * 0.6, ny - 0.7, nw, ny + 0.3],
-      [nw * 0.6, ny + 0.9, 0.5, ny + 0.5],
-    ],
-    INK,
-    0.95,
-  );
-  both(
-    [
-      [nw + 0.3, ny + 0.6],
-      [nw + 1.5, ny - 0.6, nw + 0.5, ny - 2.2],
-      [nw + 0.9, ny - 0.8, nw + 0.3, ny + 0.6],
-    ],
-    t.deep,
-    0.9,
-  );
-
-  // ---- eyes: [height, how far the outer corner lifts, how much of the iris the lid hides]
-  const E = { fierce: [3.5, 1.1, 0.42], narrow: [2.3, 0.9, 0.4], wide: [4.8, 0.3, 0.12], calm: [3.3, -0.2, 0.36] }[
-    k.gaze
-  ] ?? [3.5, 1, 0.4];
-  let [open, tilt, hide] = E;
-  if (woman) open += 0.6;
-  if (mood === 'surprised') [open, hide] = [open + 1.6, 0];
-  if (mood === 'angry') [tilt, hide] = [tilt + 0.6, 0.5];
-  if (mood === 'sad') tilt = -0.9;
+  // ---- warmth in the cheeks
+  const rosy = k.mark === 'blush' ? 0.75 : ({ happy: 0.6, sad: 0.35 }[mood] ?? (woman ? 0.34 : 0.12));
   for (const s of [-1, 1]) {
+    const f = g.createRadialGradient(s * 10, 0, 0, s * 10, 0, 4.3);
+    f.addColorStop(0, hex(t.warm, rosy));
+    f.addColorStop(0.5, hex(t.warm, rosy * 0.7));
+    f.addColorStop(1, hex(t.warm, 0));
     g.save();
-    g.scale(s, 1);
-    const y = 19.2,
-      a = 3.1,
-      b = 10.9; // inner and outer corners
-    if (mood === 'happy') {
-      stroke(a, y + 0.9, 7, y - 2.6, b, y + 0.5, 1, INK);
-      stroke(a + 1, y + 2.4, 7, y + 1.4, b - 1, y + 2.1, 0.3, t.deep);
-    } else {
-      const top = y - open * 0.62,
-        lid = [
-          [a, y + 0.9],
-          [a + 1.7, top + 0.3, 7.2, top - 0.1],
-          [b - 1, top - tilt * 0.3, b, y - tilt],
-        ];
-      g.save();
-      g.beginPath();
-      g.moveTo(...lid[0]);
-      g.quadraticCurveTo(...lid[1]);
-      g.quadraticCurveTo(...lid[2]);
-      g.quadraticCurveTo(8.6, y + open * 0.62, 6, y + open * 0.5);
-      g.quadraticCurveTo(4, y + open * 0.4, a, y + 0.9);
-      g.closePath();
-      g.fillStyle = '#f7f2ea';
-      g.fill();
-      g.clip();
-      const r = 2.05,
-        ex = 6.5,
-        ey = y - 0.15 - (0.5 - hide) * 0.5; // level, looking at you from under the lid
-      const disc = (x, yy, rr, c) => {
-        g.beginPath();
-        g.arc(x, yy, rr, 0, 7);
-        g.fillStyle = c;
-        g.fill();
-      };
-      disc(ex, ey, r + 0.35, hex(INK));
-      disc(ex, ey, r, hex(k.eyes ?? 0x5a2f18));
-      disc(ex, ey + 0.7, r * 0.68, hex(mix(k.eyes ?? 0x5a2f18, 0xffe9b0, 0.45)));
-      disc(ex, ey, r * 0.5, hex(INK));
-      g.fillStyle = 'rgba(30,10,30,.42)'; // the lid's shadow on the eye
-      g.fillRect(a, top - 1, 9, 1.75);
-      disc(ex - 0.75 * s, ey - 0.6, 0.55, '#ffffff');
-      g.restore();
-      // ink: a heavy upper lid that runs out past the corner, a light lower one
-      shape(
-        [
-          [a - 0.5, y + 1.2],
-          [a + 1.6, top - 0.6, 7.2, top - 1.05],
-          [b - 0.6, top - tilt * 0.3 - 0.8, b + (woman ? 1.7 : 0.7), y - tilt - (woman ? 1.2 : 0.1)],
-          [b - 0.4, y - tilt + 0.5],
-          [b - 1.2, top - tilt * 0.3 + 0.5, 7.2, top + 0.4],
-          [a + 1.9, top + 0.8, a - 0.5, y + 1.2],
-        ],
-        INK,
-      );
-      stroke(a + 2.2, y + open * 0.5 + 0.1, 8, y + open * 0.72, b - 0.3, y - tilt + 0.7, 0.28, t.deep);
-      if (!woman)
-        stroke(a + 0.6, y + open * 0.5 + 1.5, 6, y + open * 0.5 + 2.9, b - 2, y + open * 0.5 + 1.7, 0.2, t.deep, 0.7);
-    }
-    // ---- brow
-    const B = { heavy: [2.5, 1.1], sharp: [1.9, 1.9], flat: [2.1, 0.1], thin: [1, 1], split: [2.2, 1.2] }[k.brows] ?? [
-        2, 1,
-      ],
-      lift = mood === 'surprised' ? -2.2 : mood === 'happy' ? -1 : 0,
-      drop = mood === 'angry' ? 1.5 : mood === 'sad' ? -1.7 : 0,
-      w = B[0] * (woman ? 0.62 : 1),
-      inY = 17.1 + lift + drop - (woman ? 1 : 0) - (open > 4.5 ? 0.9 : 0),
-      outY = inY - B[1] - 0.4 - drop * 0.7;
-    const brow = mix(k.hair, INK, 0.5);
-    shape(
-      [
-        [1.9, inY - w * 0.35],
-        [2.4, inY - w],
-        [8.5, outY - w * 0.95],
-        [13.3, outY + 1.7],
-        [8.8, outY + w * 0.35],
-        [2.2, inY + w * 0.25],
-      ],
-      brow,
-    );
-    if (k.brows === 'split' && s > 0)
-      shape(
-        [
-          [9.6, outY - 3],
-          [10.6, outY - 3],
-          [9.8, outY + 2.4],
-          [8.8, outY + 2.4],
-        ],
-        t.base,
-      );
+    g.translate(0, 29);
+    g.scale(1, 0.62);
+    g.fillStyle = f;
+    g.fillRect(s * 10 - 5, -5, 10, 10);
     g.restore();
-  }
-  // frown lines between the brows
-  if (!woman && mood !== 'happy' && mood !== 'surprised')
-    for (const s of [-1, 1]) stroke(s * 0.7, 15.8, s * 1.25, 14.2, s * 0.8, 12.9, 0.22, t.deep, 0.85);
-
-  // ---- mouth
-  const my = 31,
-    lipLow = woman ? mix(t.warm, 0xc02848, 0.6) : t.low;
-  const open3 = (w, up, h, teeth) => {
-    // an open mouth, with teeth
-    const m = [
-      [-w, my - up],
-      [0, my + 0.5 - up * 0.2, w, my - up],
-      [w * 0.7, my + h, 0, my + h + 0.2],
-      [-w * 0.7, my + h, -w, my - up],
-    ];
-    shape(m, INK);
-    if (teeth)
-      shape(
-        [
-          [-w * 0.82, my - up + 0.55],
-          [0, my + 0.9, w * 0.82, my - up + 0.55],
-          [w * 0.62, my + h * 0.62, 0, my + h * 0.72],
-          [-w * 0.62, my + h * 0.62, -w * 0.82, my - up + 0.55],
-        ],
-        0xf7f2ea,
-      );
-    stroke(-w * 0.5, my + h + 1.2, 0, my + h + 2, w * 0.5, my + h + 1.2, 0.35, t.deep, 0.8);
-  };
-  const line = (lx, ly, cy, rx, ry, w = 0.75) => {
-    if (woman || k.mouth === 'full') {
-      shape(
-        [
-          [lx * 0.86, ly],
-          [-1.6, my - 1.9, -0.5, my - 1.4],
-          [0, my - 1.1],
-          [0.5, my - 1.4],
-          [1.6, my - 1.9, rx * 0.86, ry],
-          [0, cy, lx * 0.86, ly],
-        ],
-        mix(lipLow, INK, 0.18),
-      );
-      shape(
-        [
-          [lx * 0.76, ly],
-          [0, cy + 0.6, rx * 0.76, ry],
-          [0, cy + 4.6, lx * 0.76, ly],
-        ],
-        lipLow,
-      );
-      shape(
-        [
-          [-1.6, my + 1.1],
-          [0, my + 0.7, 1.6, my + 1.1],
-          [0, my + 1.9, -1.6, my + 1.1],
-        ],
-        t.high,
-        0.6,
-      );
-    } else {
-      shape(
-        [
-          [lx * 0.62, my + 1.5],
-          [0, my + 1.1, rx * 0.62, my + 1.5],
-          [0, my + 3.3, lx * 0.62, my + 1.5],
-        ],
-        t.low,
-      );
-      shape(
-        [
-          [-1.8, my + 1.4],
-          [0, my + 1.1, 1.8, my + 1.4],
-          [0, my + 2, -1.8, my + 1.4],
-        ],
-        t.high,
-        0.5,
-      );
-    }
-    stroke(lx, ly, 0, cy, rx, ry, w);
-    stroke(lx - 0.5, ly - 0.7, lx - 0.3, ly + 0.1, lx + 0.4, ly + 0.5, 0.35);
-    stroke(rx + 0.5, ry - 0.7, rx + 0.3, ry + 0.1, rx - 0.4, ry + 0.5, 0.35);
-  };
-  if (mood === 'happy') open3(5.6, 1.4, 2.6, true);
-  else if (mood === 'surprised') open3(2.6, -0.2, 3.6, false);
-  else if (mood === 'angry') open3(5, -0.4, 2.2, true);
-  else if (mood === 'sad') line(-4.4, my + 1.1, my - 1.3, 4.4, my + 1.1);
-  else if (k.mouth === 'grin') open3(5, 1, 1.9, true);
-  else if (k.mouth === 'snarl') open3(4.8, -0.5, 1.9, true);
-  else if (k.mouth === 'smirk') {
-    line(-3.8, my + 0.5, my + 0.9, 5.2, my - 1.3);
-    stroke(6.3, my - 2.6, 7.2, my - 1.2, 6.6, my + 0.4, 0.25, t.deep);
-  } else line(-4.5, my + 0.4, my - 0.3, 4.5, my + 0.4, 0.85);
-  // from nose to mouth
-  if (!woman || mood === 'happy' || mood === 'angry')
-    for (const s of [-1, 1]) stroke(s * 4.2, 26.6, s * 6, 28, s * 6.4, 30.6, 0.3, t.deep, old ? 1 : 0.6);
-  if (!woman) stroke(-0.1, 35.4, 0.3, 36.2, 0, 37.4, 0.3, t.deep, 0.8); // cleft chin
-
-  // ---- beard
-  const hair = mix(k.hair, INK, 0.34),
-    grain = (n, inside, a) => {
-      let s = 7;
-      const r = () => ((s = (s * 16807) % 2147483647) & 0xffffff) / 0x1000000;
-      g.fillStyle = hex(hair, a);
-      for (let i = 0; i < n; i++) {
-        const x = (r() * 2 - 1) * 16,
-          y = 25 + r() * 14;
-        if (inside(Math.abs(x), y)) g.fillRect(x, y, 0.3, 0.55);
-      }
-    },
-    tash = () =>
-      both(
-        [
-          [0, 27.9],
-          [2.6, 27.5, 5.6, 30.2],
-          [6.6, 32],
-          [3.6, 30.2, 0, 29.9],
-        ],
-        hair,
-      );
-  const beard = k.beard ?? (k.bearded ? 'full' : 'none');
-  if (beard === 'stubble')
-    grain(
-      2400,
-      (x, y) => (y > 33 || x > 6 - (y - 27) * 0.1 || (y > 27.6 && y < 29.6)) && y > 24.5 + (x < 6 ? 3 : 0),
-      0.62,
-    );
-  if (beard === 'moustache' || beard === 'goatee' || beard === 'full') tash();
-  if (beard === 'goatee')
-    shape(
-      [
-        [-3.4, 34],
-        [0, 33.2, 3.4, 34],
-        [3, 40],
-        [-3, 40],
-      ],
-      hair,
-    );
-  if (beard === 'chops')
-    both(
-      [
-        [17, 18],
-        [13.6, 19],
-        [13, 25],
-        [8.6, 30.6],
-        [10.6, 34.6],
-        [17, 36],
-      ],
-      hair,
-    );
-  if (beard === 'full') {
-    both(
-      [
-        [17, 18],
-        [14, 20],
-        [13.2, 27],
-        [8.6, 29.4],
-        [6.5, 32.6],
-        [4.6, 34.2, 0, 33.8],
-        [0, 41],
-        [17, 41],
-      ],
-      hair,
-    );
-    both(
-      [
-        [14.6, 24],
-        [12, 30],
-        [11.8, 36],
-        [13.4, 30],
-      ],
-      mix(k.hair, 0xffffff, 0.16),
-      0.7,
-    );
+    if (k.mark === 'blush' || (mood === 'happy' && woman))
+      for (const d of [-1.7, 0, 1.7])
+        brush(g, s * 10 + d + 0.5, 28, s * 10 + d, 29, s * 10 + d - 0.5, 30, 0.2, mix(t.warm, 0xc02040, 0.4), 0.8);
   }
 
-  // ---- marks
-  if (k.mark === 'scar') {
-    shape(
-      [
-        [8.2, 12.4],
-        [9.2, 12.2],
-        [10.4, 26.4],
-        [9.5, 26.6],
-      ],
-      t.high,
-    );
-    stroke(9.3, 12, 10.7, 19, 10.4, 26.8, 0.25, t.deep);
+  // ---- nose: hardly there
+  const n = 30;
+  if (k.nose === 'button') brush(g, -0.8, n - 0.2, 0.1, n + 0.7, 1, n - 0.3, 0.3, t.deep, 0.85);
+  else if (k.nose === 'broad') {
+    for (const s of [-1, 1]) brush(g, s * 0.8, n + 0.2, s * 1.8, n + 0.5, s * 2.5, n - 0.7, 0.32, t.deep, 0.9);
+    brush(g, -1, n + 0.7, 0, n + 1.3, 1, n + 0.7, 0.35, t.low);
+  } else {
+    // one flat shadow to the side of the bridge
+    const long = k.nose === 'hooked' ? 6.6 : 3.4;
+    g.beginPath();
+    g.moveTo(0.3, n - long);
+    g.quadraticCurveTo(k.nose === 'hooked' ? 1.8 : 1, n - long * 0.45, 1.75, n - 0.1);
+    g.quadraticCurveTo(0.9, n + 0.7, -0.3, n + 0.4);
+    g.quadraticCurveTo(0.8, n - 0.4, 0.3, n - long);
+    g.fillStyle = hex(t.low);
+    g.fill();
+    brush(g, -0.6, n + 0.25, 0.4, n + 0.85, 1.7, n - 0.1, 0.24, t.deep, 0.9);
   }
-  if (k.mark === 'plaster') {
-    shape(
-      [
-        [-5, 21.4],
-        [5, 20.6],
-        [5.2, 23.6],
-        [-4.8, 24.4],
-      ],
-      0xf0cf9e,
-    );
-    shape(
-      [
-        [-1.7, 21.1],
-        [1.7, 20.9],
-        [1.9, 23.8],
-        [-1.5, 24.1],
-      ],
-      0xd9a870,
-    );
-    stroke(-5, 24.5, 0, 24.3, 5.2, 23.7, 0.15, t.deep);
-  }
-  if (k.mark === 'paint') {
-    both(
-      [
-        [5, 24.4],
-        [13.6, 23.2],
-        [13.4, 25],
-        [5.4, 26],
-      ],
-      k.band ?? 0xd23b34,
-    );
-    both(
-      [
-        [6, 27],
-        [13, 26.2],
-        [12.6, 27.8],
-        [6.6, 28.4],
-      ],
-      k.band ?? 0xd23b34,
-    );
-  }
+  oval(g, -0.35, n - 1.3, 0.36, 0.5, hex(t.high, 0.8));
+
+  // ---- marks that lie under the eyes and brows
   if (k.mark === 'freckles')
     for (const s of [-1, 1])
       for (const [x, y] of [
-        [4.6, 24],
-        [6.2, 25.3],
-        [7.8, 24.2],
-        [9.4, 25.5],
-        [10.8, 24.1],
-        [5.6, 26.6],
-        [8.6, 26.7],
-        [2.6, 23],
+        [6, 28.2],
+        [7.8, 29.3],
+        [9.6, 28.1],
+        [11.2, 29.2],
+        [8.6, 30.6],
+        [6.7, 30.3],
       ])
-        shape(
-          [
-            [s * x - 0.4, y],
-            [s * x, y - 0.4],
-            [s * x + 0.4, y],
-            [s * x, y + 0.4],
-          ],
-          t.deep,
-          0.75,
-        );
-  if (old) {
-    for (const y of [8.4, 10.6]) stroke(-5.5, y + 0.4, 0, y - 0.7, 5.5, y + 0.4, 0.22, t.deep, 0.8);
+        oval(g, s * x, y, 0.32, 0.3, hex(t.deep, 0.75));
+  if (k.mark === 'mole') oval(g, 8.3, 30.6, 0.48, 0.48, hex(INK, 0.9));
+  if (k.mark === 'paint')
     for (const s of [-1, 1])
-      for (const d of [-1.2, 0.4, 2])
-        stroke(s * 12, 19.4 + d * 0.5, s * 13, 19.4 + d, s * 14.6, 19.2 + d * 1.6, 0.18, t.deep, 0.8);
+      for (const [y, x0, x1] of [
+        [28.2, 6, 13.4],
+        [30.6, 7, 12.8],
+      ]) {
+        g.beginPath();
+        g.moveTo(s * x0, y);
+        g.lineTo(s * x1, y - 1);
+        g.lineTo(s * (x1 - 0.2), y + 0.4);
+        g.lineTo(s * (x0 + 0.3), y + 1.3);
+        g.closePath();
+        g.fillStyle = hex(k.band ?? 0xd23b34);
+        g.fill();
+      }
+
+  // ---- beard, flat and tidy
+  const beard = k.beard ?? 'none',
+    hair = mix(k.hair, INK, 0.22),
+    fill = (pts, a = 1) => {
+      g.beginPath();
+      pts.forEach((p, i) => (i ? g.quadraticCurveTo(...p) : g.moveTo(...p)));
+      g.closePath();
+      g.fillStyle = hex(hair, a);
+      g.fill();
+    };
+  const sides = (a, inner) => {
+    for (const s of [-1, 1])
+      fill(
+        [
+          [s * 18, 21],
+          [s * 14.6, 21, s * 14.4, 25],
+          [s * 13.6, 30, s * inner, 34],
+          [s * (inner - 1), 38, s * inner, 44],
+          [s * 18, 44, s * 18, 21],
+        ],
+        a,
+      );
+  };
+  if (beard === 'stubble') {
+    sides(0.2, 8);
+    fill(
+      [
+        [-9, 37.4],
+        [0, 36.4, 9, 37.4],
+        [9, 45, 0, 45],
+        [-9, 45, -9, 37.4],
+      ],
+      0.2,
+    );
+    fill(
+      [
+        [-4, 33],
+        [0, 30.6, 4, 33],
+        [0, 32.4, -4, 33],
+      ],
+      0.2,
+    );
   }
+  if (beard === 'chops') sides(1, 11.6);
+  if (beard === 'full') {
+    sides(1, 7);
+    fill([
+      [-8, 36.6],
+      [0, 38.8, 8, 36.6],
+      [9, 46, 0, 46],
+      [-9, 46, -8, 36.6],
+    ]);
+  }
+  if (beard === 'goatee')
+    fill([
+      [-2.7, 37.8],
+      [0, 37, 2.7, 37.8],
+      [2.4, 41.5, 0, 42.6],
+      [-2.4, 41.5, -2.7, 37.8],
+    ]);
+  if (['moustache', 'goatee', 'full'].includes(beard))
+    for (const s of [-1, 1])
+      fill([
+        [0, 31.9],
+        [s * 3, 31.2, s * 5.6, 34.6],
+        [s * 3, 33.6, 0, 33.3],
+        [0, 32.6, 0, 31.9],
+      ]);
+
+  drawMouth(g, k, mood, t, wide);
+  for (const s of [-1, 1]) drawEye(g, k, mood, s, t);
+  if (old)
+    for (const s of [-1, 1]) {
+      brush(g, s * 4.6, 28.4, s * 6.2, 30.4, s * 6.4, 33.2, 0.22, t.deep, 0.75);
+      brush(g, s * 4.4, 27.6, s * 7, 28.6, s * 9.6, 27.8, 0.16, t.deep, 0.6);
+    }
+
+  // ---- marks on top
+  if (k.mark === 'scar') {
+    g.lineWidth = 1.15;
+    g.strokeStyle = hex(mix(t.warm, t.high, 0.4));
+    g.beginPath();
+    g.moveTo(9, 12.5);
+    g.quadraticCurveTo(10.6, 21, 9.6, 31);
+    g.stroke();
+    brush(g, 9.6, 12.4, 11.3, 21, 10, 31, 0.2, t.deep, 0.8);
+  }
+  if (k.mark === 'plaster') {
+    g.save();
+    g.translate(0.2, 27.7);
+    g.rotate(-0.1);
+    g.beginPath();
+    g.roundRect(-4.3, -1.35, 8.6, 2.7, 1.2);
+    g.fillStyle = '#f6d9a8';
+    g.fill();
+    g.lineWidth = 0.32;
+    g.strokeStyle = hex(INK, 0.8);
+    g.stroke();
+    g.fillStyle = '#e3b377';
+    g.fillRect(-1.4, -1.15, 2.8, 2.3);
+    g.restore();
+  }
+  if (mood === 'surprised' || mood === 'sad') {
+    // a bead of sweat
+    g.beginPath();
+    g.moveTo(13.6, 14);
+    g.bezierCurveTo(16.2, 18, 15, 19.6, 13.6, 19.6);
+    g.bezierCurveTo(12.2, 19.6, 11.2, 18, 13.6, 14);
+    g.fillStyle = '#bfe9ff';
+    g.fill();
+    g.lineWidth = 0.35;
+    g.strokeStyle = '#3c6d96';
+    g.stroke();
+  }
+  if (brows) drawBrows(g, k, mood);
   g.restore();
 }

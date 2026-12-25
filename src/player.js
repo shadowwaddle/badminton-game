@@ -298,6 +298,17 @@ const X = V(),
   T2 = V(),
   Q = new THREE.Quaternion(),
   Q2 = new THREE.Quaternion();
+const BIG = 1.09; // heads a little larger than life, as they are drawn
+export const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x140a16, side: THREE.BackSide });
+OUTLINE.userData.shared = true;
+OUTLINE.onBeforeCompile = q => {
+  q.vertexShader = q.vertexShader.replace(
+    '#include <project_vertex>',
+    `float away = length((modelViewMatrix * vec4(transformed, 1.)).xyz);
+  transformed += normalize(objectNormal) * clamp(away * .00125, .0016, .0085);
+  #include <project_vertex>`,
+  );
+};
 export class Character {
   constructor(scene, k) {
     this.k = k;
@@ -323,10 +334,16 @@ export class Character {
     m.frustumCulled = false;
     this.bones = bones;
     this.group.add(m);
+    // Ink round the whole figure: the same body a little fatter, seen from the inside. It keeps to about one line on screen near or far.
+    const ink = (this.ink = new THREE.SkinnedMesh(m.geometry, OUTLINE));
+    ink.bind(m.skeleton, m.bindMatrix);
+    ink.frustumCulled = false;
+    this.group.add(ink);
     this.racket = racket(k);
     this.group.add(this.racket);
     if (k.glasses) this.group.add((this.glasses = specs(k.eyewear === 'shades')));
     this.group.traverse(o => {
+      if (o === ink) return;
       o.layers.enable(MIRRORED);
       if (o.isMesh && o.material.isMeshStandardMaterial) o.receiveShadow = true;
     });
@@ -397,14 +414,18 @@ export class Character {
       high = rise.length() || 0.07;
     square(rise.divideScalar(high), right);
     this.put('Neck', root, X, Y, Z, neck, high / 0.1, neck);
-    this.put('Head', chin, hx, hy, hz);
+    this.put('Head', chin, hx, hy, hz, BIG, BIG, BIG);
     if (this.glasses) {
       this.glasses.position.copy(chin);
       this.glasses.quaternion.copy(F.quaternion);
+      this.glasses.scale.setScalar(BIG);
     }
     {
       // ponytail: a real swing, the tip lags behind the root
-      const at = chin.clone().addScaledVector(hy, 0.25).addScaledVector(hz, -0.145),
+      const at = chin
+          .clone()
+          .addScaledVector(hy, 0.25 * BIG)
+          .addScaledVector(hz, -0.145 * BIG),
         v = at.clone().sub(this.knot ?? at);
       if (v.length() > 0.4) v.set(0, 0, 0);
       this.knot = at.clone();
@@ -419,6 +440,9 @@ export class Character {
         X.set(1, 0, 0).applyQuaternion(Q),
         Y.set(0, 1, 0).applyQuaternion(Q),
         Z.set(0, 0, 1).applyQuaternion(Q),
+        BIG,
+        BIG,
+        BIG,
       );
     }
     for (const i of [0, 1]) {
@@ -488,28 +512,28 @@ export class Character {
 function specs(shades) {
   const parts = [],
     dark = 0x14151c;
+  const Y = 0.139; // level with the eyes
   for (const s of [-1, 1]) {
     if (shades)
       parts.push(
-        tint(new THREE.SphereGeometry(0.04, 12, 8).scale(1.12, 0.62, 0.3), dark)
-          .rotateY(s * 0.32)
-          .translate(s * 0.043, 0.172, 0.139),
+        tint(new THREE.SphereGeometry(0.043, 16, 10).scale(1.08, 0.72, 0.3), dark)
+          .rotateY(s * 0.3)
+          .translate(s * 0.049, Y, 0.134),
       );
     else
       parts.push(
-        tint(new THREE.TorusGeometry(0.033, 0.0052, 6, 4, Math.PI * 2), dark)
-          .rotateZ(Math.PI / 4)
-          .rotateY(s * 0.22)
-          .translate(s * 0.045, 0.172, 0.146),
+        tint(new THREE.TorusGeometry(0.041, 0.0038, 6, 28).scale(1.04, 0.98, 1), dark)
+          .rotateY(s * 0.32)
+          .translate(s * 0.05, Y - 0.002, 0.139),
       );
     // from the lens round the temple to the ear
     parts.push(
-      tint(new THREE.BoxGeometry(0.052, 0.01, 0.007), dark)
-        .rotateY(s * 0.75)
-        .translate(s * 0.1, 0.184, 0.118),
+      tint(new THREE.BoxGeometry(0.045, 0.007, 0.006), dark)
+        .rotateY(s * 0.85)
+        .translate(s * 0.106, Y + 0.012, 0.104),
     );
-    parts.push(tint(new THREE.BoxGeometry(0.006, 0.01, 0.1), dark).translate(s * 0.121, 0.184, 0.052));
+    parts.push(tint(new THREE.BoxGeometry(0.005, 0.007, 0.09), dark).translate(s * 0.121, Y + 0.012, 0.044));
   }
-  parts.push(tint(new THREE.BoxGeometry(0.03, 0.008, 0.008), dark).translate(0, 0.182, 0.152));
+  parts.push(tint(new THREE.BoxGeometry(0.02, 0.006, 0.006), dark).translate(0, Y + 0.006, 0.146));
   return new THREE.Mesh(merge(parts), cloth(null, { kind: 'hard' }));
 }

@@ -1,7 +1,7 @@
 // The stage: renderer, hall, the two bodies, markers on the floor, and how sharp a picture this device can keep up with.
 import * as THREE from 'three';
 import { buildHall, ShuttleView, Dust, Contact } from './scene.js';
-import { Character } from './player.js';
+import { Character, OUTLINE } from './player.js';
 import { Picture } from './picture.js';
 import { S, $, save, keep } from './state.js';
 import { PLAIN, CLOTH, dressed } from './looks.js';
@@ -122,6 +122,7 @@ let step = 3;
 export function quality(n) {
   step = n;
   [picture.level, crisp] = STEPS[n];
+  OUTLINE.visible = n > 0; // the ink costs a second drawing of each player
   resize();
 }
 const remember = () => {

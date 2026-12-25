@@ -2,7 +2,7 @@
 // what is hair, so that light treats them differently.
 import * as THREE from 'three';
 import { paint } from './room.js';
-import { drawFace, tones } from './face.js';
+import { drawFace, tones, mix } from './face.js';
 
 const HD = 8,
   P = 1 / HD; // one real pixel
@@ -411,16 +411,25 @@ export function skinSheet(k) {
     }
     // ---- hair: locks of strands
     clip(32, 40, 32, 24, () => {
-      // three flat tones: dark at the roots, colour, and a hard band of shine
-      box(32, 40, 32, 24, css(k.hair, 0.82));
-      for (let x = 32; x < 64; x += 1) {
-        const l = 0.62 + rnd() * 0.6;
-        box(x, 40, 1, 24, css(k.hair, l));
-        box(x, 40, 1, 2 + rnd() * 4, css(k.hair, 0.45));
-        if (rnd() < 0.7) box(x, 46.5 + rnd() * 2, 1, 2.5 + rnd() * 2.5, css(k.hair, 1.3));
-        if (rnd() < 0.5) box(x, 47 + rnd() * 2, 0.5, 1.5 + rnd() * 1.5, 'rgba(255,245,225,.2)');
+      // flat colour, a few long strands, and one hard band of shine: hair as an anime paints it
+      const pale = luma(k.hair) < 0.25 ? css(mix(k.hair, 0xa9b4ff, 0.3)) : css(mix(k.hair, 0xffffff, 0.4));
+      box(32, 40, 32, 24, css(k.hair));
+      for (let x = 38; x < 64; x += 1) {
+        if (rnd() < 0.45) box(x, 40, 1, 24, css(k.hair, 0.86));
+        box(x, 40, 1, 1 + rnd() * 3, css(k.hair, 0.7));
+        if (rnd() < 0.62) box(x + 0.1, 46 + rnd() * 1.4, 0.8, 2 + rnd() * 2.2, pale);
+        if (rnd() < 0.3) box(x, 42 + rnd() * 6, 0.25, 22, css(k.hair, 0.55));
       }
-      for (let x = 32; x < 64; x += 1) if (rnd() < 0.35) box(x, 40, 0.25, 24, 'rgba(20,5,25,.45)');
+      const dye = k.dye ?? 0xd8488f;
+      if (k.dyed === 'tips') {
+        const f = g.createLinearGradient(0, 51.5, 0, 57);
+        f.addColorStop(0, css(dye, 1, 0));
+        f.addColorStop(1, css(dye));
+        g.fillStyle = f;
+        g.fillRect(38, 51.5, 26, 13);
+      }
+      box(32, 40, 6, 24, css(k.dyed === 'streak' ? dye : k.hair));
+      for (let x = 32.5; x < 38; x += 1.7) box(x, 41, 0.3, 23, css(k.dyed === 'streak' ? dye : k.hair, 0.72));
     });
     // ---- shoes: toe at the top, laces down the middle, soles at the sides
     clip(64, 72, 32, 24, () => {
@@ -484,17 +493,17 @@ export function skinSheet(k) {
     flesh(64, 0, 64, 40);
     clip(64, 0, 64, 40, () => {
       g.translate(96, 0);
-      drawFace(g, k);
+      drawFace(g, k, 'neutral', { wide: 1.3 });
     });
   }
 
-  const map = paint(128, 128, draw, { repeat: false, hd: HD });
+  const map = paint(128, 128, draw, { repeat: false, hd: HD, soft: true });
   map.flipY = false;
   map.userData.redraw = () => {
     draw(map.image.getContext('2d'));
     map.needsUpdate = true;
   };
-  // red: skin, green: hair
+  // red: skin, green: hair, blue: the face, which takes light in two flat steps
   const mask = paint(
     128,
     128,
@@ -511,6 +520,8 @@ export function skinSheet(k) {
         [32, 64, 32, 11],
       ])
         m.fillRect(...r);
+      m.fillStyle = '#f0f';
+      m.fillRect(64, 0, 64, 40);
       m.fillStyle = '#0f0';
       m.fillRect(32, 40, 32, 24);
       if (k.headband === null) m.fillRect(64, 96, 32, 8);

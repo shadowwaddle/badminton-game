@@ -1,5 +1,7 @@
 // Heads: a sculpted face for the painted one in skin.js to sit on, and hair built lock by lock in several styles.
 import * as THREE from 'three';
+import { FRINGE } from './hair.js';
+import { BARE } from './looks.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   rad = Math.PI / 180,
@@ -11,11 +13,11 @@ const RINGS = [
   [1.812, 0.095, 0.01, 0.1, 3.5],
   [1.781, 0.114, 0.01, 0.12, 7.4],
   [1.735, 0.121, 0.01, 0.127, 13.4],
-  [1.685, 0.12, 0.01, 0.126, 20],
-  [1.64, 0.111, 0.015, 0.114, 26],
-  [1.605, 0.097, 0.021, 0.103, 30.5],
-  [1.575, 0.078, 0.028, 0.089, 34.5],
-  [1.552, 0.055, 0.03, 0.066, 37.6],
+  [1.685, 0.12, 0.01, 0.126, 21],
+  [1.64, 0.111, 0.015, 0.114, 27.4],
+  [1.605, 0.097, 0.021, 0.103, 32.2],
+  [1.575, 0.078, 0.028, 0.089, 36],
+  [1.552, 0.055, 0.03, 0.066, 38.4],
   [1.538, 0.035, 0.014, 0.05, 39.8],
 ];
 const curve = i => {
@@ -42,14 +44,14 @@ const hairline = (round, woman, faded) => {
 
 // how far each jaw pushes the lower rings: [corner of the jaw, chin width, chin length, chin forward]
 const JAWS = {
-  square: [0.012, 0.016, 0, 0.006],
-  sharp: [-0.004, -0.004, 0.008, 0.008],
-  round: [0.01, 0.006, -0.008, 0],
-  long: [0, 0.004, 0.016, 0.006],
+  square: [0.008, 0.008, -0.002, 0.003],
+  sharp: [-0.006, -0.014, 0.004, 0.004],
+  round: [0.012, 0.004, -0.01, 0],
+  long: [-0.002, -0.006, 0.012, 0.003],
 };
 export function buildHead(k) {
   const out = []; // [position, normal, u, v, bone]
-  const grid = (cols, rows, at, uv, bone = 'Head', wrap = false) => {
+  const grid = (cols, rows, at, uv, bone = 'Head', wrap = false, round = null) => {
     const p = [],
       index = [];
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) p.push(at(i / cols, j / rows));
@@ -80,6 +82,8 @@ export function buildHead(k) {
         n[a].copy(m);
         n[a + cols].copy(m);
       }
+    // light it as something simpler than it is, so that no shadow is grubby
+    if (round) p.forEach((q, i) => n[i].multiplyScalar(0.12).add(round(q).multiplyScalar(0.88)).normalize());
     for (const i of index)
       out.push([p[i], n[i], ...uv((i % (cols + 1)) / cols, Math.floor(i / (cols + 1)) / rows), bone]);
   };
@@ -104,37 +108,32 @@ export function buildHead(k) {
         x = Math.sin(a) * wide * (1 - (1 - jaw) * low);
       let z = s.x + Math.cos(a) * s.y;
       if (front > 0) {
-        const e = Math.abs(x),
-          fine = k.woman ? 0.7 : 1;
-        // cut in planes, like a carving: a shelf of brow, deep sockets, high cheeks, hollows under them
-        z -= 0.011 * bump(e, 0.048, 0.023) * bump(y0, 1.698, 0.017);
-        z += 0.0105 * bump(y0, 1.727, 0.01) * bump(e, 0.034, 0.036) * fine;
-        z += 0.0075 * bump(e, 0.066, 0.018) * bump(y0, 1.663, 0.014);
-        z -= 0.006 * bump(e, 0.062, 0.018) * bump(y0, 1.622, 0.016) * fine;
-        const [nw, tip, bridge, len] = {
-            straight: [1, 1, 0, 0],
-            broad: [1.45, 0.92, 0, 0],
-            hooked: [1.05, 1.12, 0.007, -0.004],
-            button: [0.9, 0.78, -0.003, 0.004],
-          }[k.nose] ?? [1, 1, 0, 0],
-          end = 1.637 + len,
-          down = Math.max(0, Math.min(1, (1.72 - y0) / (1.72 - end)));
-        if (y0 > end)
-          z +=
-            ((0.007 + 0.024 * down ** 1.3) * tip + bridge * bump(y0, 1.69, 0.014)) *
-            bump(x, 0, (0.009 + 0.0065 * down) * nw) *
-            Math.max(0, Math.min(1, (1.737 - y0) / 0.02)) *
-            (k.woman ? 0.82 : 1);
-        else z += 0.031 * tip * bump(x, 0, 0.0155 * nw) * bump(y0, end, 0.0065) * (k.woman ? 0.82 : 1);
-        z += 0.008 * bump(e, 0.0155 * nw, 0.007) * bump(y0, end + 0.006, 0.008); // nostrils
-        const lips = k.woman || k.mouth === 'full' ? 1.35 : 0.8;
-        z += (0.0045 * bump(y0, 1.611, 0.0045) + 0.0055 * bump(y0, 1.6, 0.005)) * bump(x, 0, 0.022) * lips;
-        z -= 0.004 * bump(y0, 1.587, 0.006) * bump(x, 0, 0.022);
-        z += (0.009 + chinZ * soft) * bump(y0, 1.565, 0.012) * bump(x, 0, 0.024 + chinW * soft); // chin
+        // an anime face is smooth: a shallow dip for the eyes, soft cheeks, a small sharp nose and chin
+        const e = Math.abs(x);
+        z -= 0.0045 * bump(e, 0.046, 0.03) * bump(y0, 1.67, 0.026);
+        z += 0.003 * bump(e, 0.06, 0.024) * bump(y0, 1.625, 0.018);
+        const [nw, tip, len] = {
+            straight: [1, 1, 0],
+            broad: [1.5, 0.95, 0],
+            hooked: [1.05, 1.35, 0.012],
+            button: [0.95, 0.72, -0.003],
+          }[k.nose] ?? [1, 1, 0],
+          end = 1.621,
+          down = Math.max(0, Math.min(1, (end + 0.05 + len - y0) / (0.05 + len)));
+        z +=
+          (y0 > end ? 0.0165 * down ** 1.7 : 0.0165 * bump(y0, end, 0.006)) *
+          tip *
+          bump(x, 0, (0.0065 + 0.004 * down) * nw) *
+          (k.woman ? 0.85 : 1);
+        z += 0.002 * bump(y0, 1.589, 0.012) * bump(x, 0, 0.026);
+        z += (0.006 + chinZ * soft) * bump(y0, 1.555, 0.012) * bump(x, 0, 0.022 + chinW * soft); // chin
       }
       return V(x, y, z);
     },
     (u, v) => [64 + u * 64, rowOf(v)],
+    'Head',
+    false,
+    q => V(q.x / 0.0146, (q.y - 1.675) / 0.03, (q.z - 0.01) / 0.0159).normalize(),
   );
   for (const s of [-1, 1])
     grid(
@@ -158,8 +157,9 @@ export function buildHead(k) {
   // ---- hair
   const style = k.hairStyle ?? (k.woman ? 'ponytail' : 'short'),
     shaved = ['buzz', 'mohawk', 'topknot', 'flattop'].includes(style), // cropped close, at least at the sides
-    tied = ['bun', 'ponytail', 'twin', 'topknot', 'braids', 'slick'].includes(style),
-    line = a => hairline(a, k.woman, shaved);
+    tied = ['bun', 'ponytail', 'twin', 'tails', 'side', 'topknot', 'braids', 'slick'].includes(style),
+    line = a => hairline(a, k.woman, shaved),
+    puff = { afro: 0.26, curly: 0.1 }[style] ?? 0;
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) & 0xffffff) / 0x1000000,
     wob = a => (rnd() - 0.5) * 2 * a;
@@ -171,17 +171,17 @@ export function buildHead(k) {
       return on(
         a,
         Math.PI / 2 + (line(a) - Math.PI / 2) * v,
-        (shaved ? 0.985 : 0.995) - (shaved ? 0.02 : 0.035) * v ** 6,
+        (shaved ? 0.985 : 0.995 + puff * (1 - v ** 3)) - (shaved ? 0.02 : 0.035) * v ** 6,
       );
     },
-    (u, v) => (shaved ? [33 + ((u * 3) % 1) * 28, 41 + v * 4] : [32.5 + ((u * 3) % 1) * 31, 41 + v * 21]),
+    (u, v) => (shaved ? [38.5 + ((u * 3) % 1) * 22, 41 + v * 4] : [38.5 + ((u * 3) % 1) * 24, 41 + v * 10]),
     'Head',
     true,
   );
   // One lock: flat, pointed, following a path. Lens-shaped across, so each one catches its own light.
-  const lock = (path, wide, thick, { bone = 'Head', from = HAIR, blunt = 0, matt = false } = {}) => {
+  const lock = (path, wide, thick, { bone = 'Head', from = HAIR, blunt = 0, matt = false, streak = false } = {}) => {
     const c = new THREE.CatmullRomCurve3(path),
-      u0 = 33 + rnd() * 24,
+      u0 = streak ? 32.3 : 38.4 + rnd() * 18,
       rows = 6;
     const spine = [];
     for (let i = 0; i <= rows; i++) {
@@ -207,7 +207,7 @@ export function buildHead(k) {
         const q = (a, b) => [
           ...spine[a][b % 4],
           u0 + (b % 4 === 3 ? 3 : b % 4) * 1.8,
-          (matt ? 53 : 41) + (a / rows) * (matt ? 9 : 21),
+          (matt ? 45 : 41) + (a / rows) * (matt ? 12 : 21),
           bone,
         ];
         out.push(q(i, j), q(i, j + 1), q(i + 1, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j));
@@ -271,14 +271,106 @@ export function buildHead(k) {
       { from: p.clone().addScaledVector(V(0, 0, 1), -0.2) },
     );
   };
-  const strands = s => {
-    lock(sweep(s * 0.5, 0.64, s * 1.02, -0.05, 0.12), 0.016, 0.007); // loose by the temples
-    lock(sweep(s * 0.62, 0.6, s * 1.2, -0.25, 0.06), 0.014, 0.006);
+  // The drawn hair of the portraits laid on the head: the same fringe, so a player on court is the person in the picture.
+  const flat = (x, y, out) => on(Math.asin(Math.max(-0.99, Math.min(0.99, x / 16.8))), 0.92 - 0.0425 * y, out);
+  const drawn = (x0, y0, x1, y1, w, bend = 0, { blunt = 0, over = false, streak = false, lift = 0.055 } = {}) => {
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1,
+      mx = x0 + (x1 - x0) * 0.52 - ((y1 - y0) / l) * bend,
+      my = y0 + (y1 - y0) * 0.52 + ((x1 - x0) / l) * bend,
+      base = over ? 1.035 : 1.015;
+    lock(
+      [0, 0.33, 0.66, 1].map(t => {
+        const q = (a, b, c) => a * (1 - t) ** 2 + 2 * b * t * (1 - t) + c * t * t;
+        return flat(q(x0, mx, x1), q(y0, my, y1), base + 0.035 * Math.sin(t * Math.PI) + lift * t);
+      }),
+      w * 0.0043,
+      0.0105,
+      { blunt: blunt * 0.8, streak: streak && k.dyed === 'streak' },
+    );
+  };
+  // in front of the ears, down to `to` in the units of the drawing
+  const strands = (s, to = 31) => {
+    const cut = k.fringe === 'straight' && to > 26,
+      end = 1.846 - to * 0.0073;
+    lock(
+      [
+        flat(s * 13.4, 2, 1.02),
+        flat(s * 15.6, 9, 1.06),
+        V(s * 0.124, (end + 1.72) / 2, 0.062),
+        V(s * 0.112, end, 0.068),
+      ],
+      0.0165,
+      0.0095,
+      { blunt: cut ? 0.85 : 0 },
+    );
+  };
+  const fringe = () => FRINGE[k.fringe ?? 'swept']?.(drawn);
+  const hang = (a, up, to, wide, { out = 0.012, tuck = 0, wave = 0, blunt = 0.25, bow = 0 } = {}) => {
+    // a lock that lies on the head and then falls free to height `to`
+    const p = on(a, up - 0.3, 1.02),
+      o = V(Math.sin(a), 0, Math.cos(a)),
+      c = V(Math.cos(a), 0, -Math.sin(a)),
+      d = p.y - to;
+    lock(
+      [
+        on(a, up, 1),
+        p.clone().addScaledVector(o, out),
+        ...[0.35, 0.7, 1].map((t, i) =>
+          p
+            .clone()
+            .addScaledVector(o, out + bow * Math.sin(t * 2.4) - tuck * t * t)
+            .addScaledVector(c, wave * (i % 2 ? 1 : -1))
+            .add(V(0, -d * t, 0)),
+        ),
+      ],
+      wide,
+      0.015,
+      { blunt },
+    );
+  };
+  // a gathered tail: from its tie along `way`, thrown out by `arch` on the way
+  const tail = (root, way, arch) => {
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.4,
+        r = 0.006 + 0.03 * Math.sqrt(i / 12),
+        o = V(Math.cos(a) * r, 0, Math.sin(a) * r),
+        l = 0.86 + rnd() * 0.22;
+      lock(
+        [0, 0.3, 0.68, 1].map(t =>
+          root
+            .clone()
+            .addScaledVector(way, l * t)
+            .addScaledVector(arch, Math.sin(Math.min(1, t * 1.25) * Math.PI) * 0.8)
+            .addScaledVector(o, 0.5 + 1.25 * Math.sin(Math.min(1, t * 1.25) * 2.4)),
+        ),
+        0.022,
+        0.013,
+        { from: root.clone().addScaledVector(way, 0.5) },
+      );
+    }
+    const y = way.clone().multiplyScalar(-0.3).add(arch).normalize(),
+      q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), y);
+    grid(
+      12,
+      4,
+      (u, v) =>
+        V(
+          Math.cos(u * 6.2832) * (0.024 + 0.006 * Math.sin(v * Math.PI)),
+          (v - 0.5) * 0.026,
+          Math.sin(u * 6.2832) * (0.024 + 0.006 * Math.sin(v * Math.PI)),
+        )
+          .applyQuaternion(q)
+          .add(root),
+      (u, v) => [66 + u * 28, 84.2 + v * 1.5],
+      'Head',
+      true,
+    );
   };
   if (style === 'bun' || style === 'ponytail') {
     const up = style === 'bun' ? 0.72 : 0.66;
     pulled(26, a => on(Math.sign(a) * Math.PI * 0.985, up, 1.03));
     (strands(-1), strands(1));
+    fringe();
     if (style === 'bun') knot(V(0, 1.812, -0.15), 0.064);
     else {
       const root = V(0, 1.785, -0.135);
@@ -315,12 +407,21 @@ export function buildHead(k) {
         true,
       );
     }
-  } else if (style === 'twin') {
+  } else if (style === 'twin' || style === 'tails') {
+    const buns = style === 'twin',
+      up = buns ? 0.95 : 0.62;
     for (const s of [-1, 1]) {
-      pulled(14, () => on(s * 1.75, 0.95, 1.02), { from: s > 0 ? 0.04 : -Math.PI, till: s > 0 ? Math.PI : -0.04 });
-      knot(on(s * 1.75, 0.95, 1.2), 0.058, 0);
+      pulled(14, () => on(s * 1.75, up, 1.02), { from: s > 0 ? 0.04 : -Math.PI, till: s > 0 ? Math.PI : -0.04 });
+      if (buns) knot(on(s * 1.75, up, 1.2), 0.058, 0);
+      else tail(on(s * 1.75, up, 1.08), V(s * 0.115, -0.36, -0.05), V(s * 0.12, 0.05, -0.01));
       strands(s);
     }
+    fringe();
+  } else if (style === 'side') {
+    pulled(26, () => on(1.9, -0.2, 1.03));
+    tail(on(1.9, -0.25, 1.06), V(0.05, -0.27, 0.09), V(0.035, 0, 0.01));
+    (strands(-1), strands(1, 24));
+    fringe();
   } else if (style === 'topknot') {
     pulled(18, () => on(Math.PI, 1.32, 1.05), { wide: 0.024, start: 0 });
     knot(V(0, 1.895, -0.03), 0.05, -0.9);
@@ -409,109 +510,109 @@ export function buildHead(k) {
         { from: V(0, 1.8, 0), blunt: 0.95, matt: true },
       );
     }
-  } else if (style === 'afro') {
-    for (let i = 0; i < 230; i++) {
-      const up = Math.asin(1 - (i + 0.5) / 140 > -0.75 ? Math.max(-0.75, 1 - (i + 0.5) / 140) : -0.75),
+  } else if (style === 'afro' || style === 'curly') {
+    // soft clumps, as round as clouds
+    const big = style === 'afro',
+      n = big ? 120 : 170,
+      size = big ? 0.041 : 0.029;
+    for (let i = 0; i < n; i++) {
+      const up = Math.asin(1 - ((i + 0.5) / n) * 1.72),
         a = (i * 2.39996) % (Math.PI * 2),
         round = a > Math.PI ? a - Math.PI * 2 : a;
-      if (up < line(round) - 0.02) continue;
-      const d = on(round, up, 1).sub(HAIR).normalize(),
-        p = on(round, up, 1.02),
-        side = V(wob(1), wob(1), wob(1)).cross(d).normalize();
-      lock(
-        [0, 0.35, 0.7, 1].map(t =>
-          p
-            .clone()
-            .addScaledVector(d, 0.062 * Math.sin(t * 2.2))
-            .addScaledVector(side, 0.03 * t),
-        ),
-        0.021,
-        0.018,
-        { blunt: 0.7, matt: true },
+      if (up < line(round) - (big ? 0 : 0.2)) continue;
+      const O = on(round, up, big ? 1.27 - 0.2 * Math.max(0, 0.5 - up) : 1.1),
+        q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), O.clone().sub(HAIR).normalize()),
+        r = size * (0.85 + rnd() * 0.35),
+        u0 = k.dyed === 'streak' && i % 7 === 3 ? 32.6 : 39 + rnd() * 19;
+      grid(
+        7,
+        4,
+        (u, v) =>
+          V(
+            Math.cos(u * 6.2832) * Math.sin(v * 1.9) * r,
+            Math.cos(v * 1.9) * r,
+            -Math.sin(u * 6.2832) * Math.sin(v * 1.9) * r,
+          )
+            .applyQuaternion(q)
+            .add(O),
+        (u, v) => [u0 + Math.abs(u - 0.5) * 8, k.dyed === 'tips' ? 57 - v * 14 : 49.5 + v * 9],
+        'Head',
+        true,
       );
     }
   } else if (!shaved) {
-    const spiky = style === 'spiky',
-      long = style === 'long';
-    // chunky layers from the neck up to the crown, each overlapping the one below
+    // Few, large, pointed layers from the neck up to the crown: [how far the tips stand off, how wide, lift of the ends, how long]
+    const [off, wide, turnUp, long] = {
+        spiky: [0.42, 0.043, 0.26, 1],
+        messy: [0.24, 0.043, 0.16, 1.05],
+        wolf: [0.15, 0.042, 0.08, 1.1],
+        short: [0.075, 0.041, 0.02, 1],
+      }[style] ?? [0.045, 0.04, 0, 1],
+      falls = { long: 1.36, wavy: 1.38, bob: 1.565, wolf: 1.47 }[style];
     const rows = [
-      [14, 0.02, 0.5],
-      [15, 0.34, 0.55],
-      [14, 0.7, 0.6],
-      [11, 1.02, 0.62],
-      [7, 1.3, 0.6],
+      [11, 0.02, 0.5],
+      [12, 0.36, 0.56],
+      [11, 0.72, 0.62],
+      [9, 1.05, 0.64],
+      [6, 1.32, 0.6],
     ];
     for (const [n, up, len] of rows)
       for (let i = 0; i < n; i++) {
         const a = ((i + ((up * 7) % 1) + wob(0.2)) / n) * Math.PI * 2 - Math.PI,
           front = Math.abs(a) < 0.95;
-        if ((up < 0.6 && Math.abs(a) < 1.0) || (up < 0.1 && Math.abs(a) < 1.95)) continue;
-        const end = Math.max(line(a) - 0.06, up - len * (0.85 + rnd() * 0.35));
-        if (front && up < 1.2) continue; // the fringe has its own locks
+        if ((up < 0.6 && Math.abs(a) < 1.1) || (up < 0.1 && Math.abs(a) < 1.95) || (front && up < 1.2)) continue;
+        const end = Math.max(line(a) - 0.1, up - len * long * (0.85 + rnd() * 0.35));
         lock(
           sweep(
             a,
             up + 0.14,
-            a + wob(0.12) + (spiky ? 0 : 0.16),
-            front ? Math.max(0.55, end) : end + (spiky ? 0.22 : 0),
-            spiky ? 0.34 + rnd() * 0.2 : 0.05 + rnd() * 0.06,
+            a + wob(0.14) + (off > 0.2 ? 0 : 0.12),
+            front ? Math.max(0.62, end) : end + turnUp,
+            off * (0.8 + rnd() * 0.5),
           ),
-          spiky ? 0.034 : 0.031,
-          spiky ? 0.017 : 0.0125,
+          wide,
+          off > 0.2 ? 0.019 : 0.014,
         );
       }
-    if (spiky)
-      for (let i = 0; i < 13; i++) {
+    if (style === 'spiky' || style === 'messy') {
+      const tall = style === 'spiky' ? 1 : 0.62;
+      for (let i = 0; i < 11; i++) {
         const a = i * 2.4,
-          u = 1.5 - Math.sqrt(i / 13) * 0.66,
+          u = 1.5 - Math.sqrt(i / 11) * 0.66,
           p = on(a, u, 0.95),
           d = p
             .clone()
             .sub(HAIR)
             .normalize()
-            .add(V(wob(0.35), 0.15, -0.55));
-        spike(p, d, 0.09 + rnd() * 0.06, 0.027, 0.018, 0.12);
+            .add(V(wob(0.35), 0.15, -0.45));
+        spike(p, d, (0.1 + rnd() * 0.06) * tall, 0.036, 0.021, 0.12);
       }
-    // fringe, swept to one side
-    for (let i = 0; i < 7; i++) {
-      const a = -0.95 + (i / 6) * 1.9,
-        side = Math.abs(a) > 0.75;
-      lock(
-        sweep(
-          a * 0.72 - 0.1,
-          1.06 + wob(0.05),
-          a + (side ? 0 : 0.18) + wob(0.05),
-          (side ? 0.12 : long ? 0.36 : 0.46) + wob(0.05),
-          spiky ? 0.17 + rnd() * 0.09 : 0.09 + rnd() * 0.05,
-        ),
-        0.03,
-        0.014,
-      );
     }
-    if (long)
-      for (let i = 0; i < 17; i++) {
-        const a = 1.12 + (i / 16) * (Math.PI * 2 - 2.24),
-          p = on(a, 0.42, 1.0),
-          o = V(Math.sin(a), 0, Math.cos(a)),
-          l = 0.26 + rnd() * 0.05;
-        lock(
-          [
-            on(a, 0.72, 1.0),
-            p.clone().addScaledVector(o, 0.012),
-            p
-              .clone()
-              .addScaledVector(o, 0.012)
-              .add(V(0, -l * 0.6, 0)),
-            p
-              .clone()
-              .addScaledVector(o, -0.012)
-              .add(V(0, -l, -0.004)),
-          ],
-          0.031,
-          0.015,
-          { blunt: 0.3 },
+    if (falls) {
+      const n = style === 'wolf' ? 9 : 15,
+        from = style === 'wolf' ? 1.9 : 1.12;
+      for (let i = 0; i < n; i++) {
+        const a = from + (i / (n - 1)) * (Math.PI * 2 - from * 2);
+        hang(
+          a,
+          0.72,
+          falls + rnd() * 0.03,
+          0.036,
+          {
+            bob: { tuck: 0.028, bow: 0.02, blunt: 0.6 },
+            wavy: { wave: 0.02, bow: 0.012 },
+            wolf: { tuck: -0.03, blunt: 0 },
+            long: { tuck: 0.012, blunt: 0.4 },
+          }[style],
         );
       }
+    }
+    for (const s of [-1, 1])
+      strands(
+        s,
+        { bob: 37, long: 38, wavy: 34, wolf: 32, messy: k.woman ? 31 : 25, short: k.woman ? 30 : 24 }[style] ?? 23,
+      );
+    fringe();
   }
   // ---- headband
   if (k.headband !== null) {
@@ -521,7 +622,12 @@ export function buildHead(k) {
       (u, v) => {
         const a = (u - 0.5) * Math.PI * 2,
           up = 0.4 - 0.17 * Math.cos(a) * -1 + (0.5 - v) * 0.17;
-        return on(a, up, (tied || shaved ? 1.04 : 1.14 - 0.05 * Math.cos(a)) + 0.035 * Math.sin(v * Math.PI));
+        return on(
+          a,
+          up,
+          (shaved || BARE.includes(k.hairStyle) ? 1.045 + puff * 0.7 : tied ? 1.125 + 0.03 * Math.cos(a) : 1.16) +
+            0.035 * Math.sin(v * Math.PI),
+        );
       },
       (u, v) => [64.5 + ((u * 4) % 1) * 31, 96.3 + v * 7.4],
       'Head',

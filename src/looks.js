@@ -1,22 +1,51 @@
 // Everything about how someone looks that can be chosen. Plain data, no graphics: the career, the online game and the character maker all use it.
-export const SKINS = [0xf7d0a8, 0xeab487, 0xd6956a, 0xb5754a, 0x8d5534, 0x5e3823];
+export const SKINS = [0xf7d0a8, 0xeab487, 0xd6956a, 0xb5754a, 0x8d5534, 0x5e3823, 0xfddcc6, 0xc68a5e];
 export const HAIRS = [
   0x1c1416, 0x4a2618, 0x8a5426, 0xe0a83a, 0xb5421f, 0xaab0bd, 0xf4f0e6, 0x2f63c9, 0x2f9a6a, 0xd8488f, 0x7a45c4,
-  0xe33b2e,
+  0xe33b2e, 0xe9dcc0, 0xffa3c0, 0x232a63, 0xff8a1f, 0x9fd9ec, 0x5fcfae, 0x8f1f3a,
 ];
-export const EYES = [0x5a2f18, 0x9a6420, 0x2f7d4a, 0x2f6fc0, 0x7d8896, 0xb8322a];
+export const EYES = [
+  0x5a2f18, 0x9a6420, 0x2f7d4a, 0x2f6fc0, 0x7d8896, 0xb8322a, 0xf0a51e, 0x8a4fe0, 0xe84c93, 0x1fb58a, 0x35aef0,
+  0x33283a,
+];
 export const CLOTH = [
   0x2f62b0, 0x27a0c4, 0x2a8a62, 0x8fbf3a, 0xf0b429, 0xe8742c, 0xd23b34, 0xd9548f, 0x7046b8, 0x20242f, 0x7d8698,
   0xf3eee0,
 ];
+export const bright = n => ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
 // parts that are picked by name, with the words shown for them
 export const PARTS = {
   build: { label: 'Build', of: { slim: 'Slim', athletic: 'Athletic', strong: 'Strong' } },
   jaw: { label: 'Jaw', of: { square: 'Square', sharp: 'Sharp', round: 'Round', long: 'Long' } },
-  gaze: { label: 'Eyes', of: { fierce: 'Fierce', narrow: 'Narrow', wide: 'Wide', calm: 'Calm' } },
+  gaze: {
+    label: 'Eyes',
+    of: {
+      fierce: 'Fierce',
+      narrow: 'Narrow',
+      wide: 'Wide',
+      calm: 'Gentle',
+      bright: 'Bright',
+      sly: 'Sly',
+      sleepy: 'Sleepy',
+    },
+  },
   brows: { label: 'Brows', of: { heavy: 'Heavy', sharp: 'Sharp', flat: 'Flat', thin: 'Thin', split: 'Split' } },
-  nose: { label: 'Nose', of: { straight: 'Straight', broad: 'Broad', hooked: 'Hooked', button: 'Button' } },
-  mouth: { label: 'Mouth', of: { firm: 'Firm', smirk: 'Smirk', grin: 'Grin', snarl: 'Snarl', full: 'Full' } },
+  nose: { label: 'Nose', of: { straight: 'Straight', broad: 'Broad', hooked: 'Hooked', button: 'Small' } },
+  mouth: {
+    label: 'Mouth',
+    of: {
+      firm: 'Calm',
+      smile: 'Smile',
+      smirk: 'Smirk',
+      grin: 'Grin',
+      snarl: 'Fang',
+      laugh: 'Laugh',
+      cat: 'Cat',
+      cheeky: 'Cheeky',
+      pout: 'Pout',
+      full: 'Lips',
+    },
+  },
   beard: {
     label: 'Beard',
     of: { none: 'None', stubble: 'Stubble', goatee: 'Goatee', moustache: 'Moustache', chops: 'Chops', full: 'Full' },
@@ -30,6 +59,8 @@ export const PARTS = {
       paint: 'War paint',
       freckles: 'Freckles',
       lines: 'Age lines',
+      blush: 'Blush',
+      mole: 'Beauty mark',
     },
   },
   hairStyle: {
@@ -48,8 +79,27 @@ export const PARTS = {
       twin: 'Twin buns',
       long: 'Long',
       buzz: 'Buzz',
+      messy: 'Messy',
+      wolf: 'Wolf cut',
+      bob: 'Bob',
+      curly: 'Curly',
+      wavy: 'Wavy',
+      tails: 'Twin tails',
+      side: 'Side tail',
     },
   },
+  fringe: {
+    label: 'Fringe',
+    of: {
+      swept: 'Swept',
+      parted: 'Parted',
+      choppy: 'Choppy',
+      straight: 'Straight',
+      cross: 'Over the nose',
+      up: 'Up',
+    },
+  },
+  dyed: { label: 'Dye', of: { none: 'None', tips: 'Tips', streak: 'Streak', under: 'Underneath' } },
   headwear: { label: 'Head', of: { none: 'None', band: 'Headband', tied: 'Tied band' } },
   eyewear: { label: 'Glasses', of: { none: 'None', glasses: 'Glasses', shades: 'Shades' } },
   pattern: {
@@ -58,8 +108,9 @@ export const PARTS = {
   },
 };
 export const PALETTES = {
-  skin: { label: 'Skin', of: SKINS },
+  skin: { label: 'Skin', of: [...SKINS].sort((a, b) => bright(b) - bright(a)) },
   hair: { label: 'Colour', of: HAIRS },
+  dye: { label: 'Dye colour', of: HAIRS },
   eyes: { label: 'Colour', of: EYES },
   shirt: { label: 'Colour', of: CLOTH },
   second: { label: 'Second', of: CLOTH },
@@ -70,20 +121,23 @@ export const PALETTES = {
 export const PLAIN = {
   woman: false,
   build: 'athletic',
-  jaw: 'square',
+  jaw: 'sharp',
   gaze: 'fierce',
-  brows: 'heavy',
+  brows: 'sharp',
   nose: 'straight',
-  mouth: 'firm',
+  mouth: 'smile',
   beard: 'none',
   mark: 'none',
-  hairStyle: 'spiky',
+  hairStyle: 'messy',
+  fringe: 'choppy',
+  dyed: 'none',
   headwear: 'none',
   eyewear: 'none',
   pattern: 'plain',
   skin: SKINS[2],
   hair: HAIRS[1],
-  eyes: EYES[0],
+  dye: HAIRS[9],
+  eyes: EYES[1],
   shirt: CLOTH[0],
   second: CLOTH[11],
   shorts: CLOTH[11],
@@ -103,22 +157,24 @@ export function tidyLook(raw) {
   if (n >= 0 && n <= 99) out.number = n;
   return out;
 }
+// styles with no hair hanging over the brow, so the fringe makes no difference to them
+export const BARE = ['buzz', 'flattop', 'mohawk', 'slick', 'topknot', 'afro', 'braids'];
 export function randomLook(rng = Math.random) {
   const pick = list => list[Math.floor(rng() * list.length)],
     raw = { woman: rng() < 0.5, number: Math.floor(rng() * 99) + 1 };
   for (const [k, p] of Object.entries(PARTS)) raw[k] = pick(Object.keys(p.of));
   for (const [k, p] of Object.entries(PALETTES)) raw[k] = pick(p.of);
   if (raw.woman || rng() < 0.45) raw.beard = 'none';
-  for (const k of ['mark', 'headwear', 'eyewear']) if (rng() < 0.6) raw[k] = 'none';
+  for (const k of ['mark', 'headwear', 'eyewear', 'dyed']) if (rng() < 0.6) raw[k] = 'none';
+  if (rng() < 0.6) raw.beard = 'none';
   if (raw.second === raw.shirt) raw.second = CLOTH[11];
   return tidyLook(raw);
 }
 const shade = (n, k) =>
   [16, 8, 0].reduce((out, s) => out | (Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k))) << s), 0);
-export const bright = n => ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
 // From choices to what the body, the paint and the portrait need.
 export function dressed(look, { name = '', play = 'allrounder', racket = null } = {}) {
-  const l = { ...look };
+  const l = { ...PLAIN, ...look }; // looks saved before a choice existed go without it
   return {
     ...l,
     play,

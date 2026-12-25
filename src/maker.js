@@ -3,13 +3,14 @@ import { S, $, save, keep } from './state.js';
 import { dress } from './stage.js';
 import { Game } from './game.js';
 import { LEVELS } from './ai.js';
-import { PARTS, PALETTES, PLAIN, tidyLook, randomLook, dressed } from './looks.js';
+import { PARTS, PALETTES, PLAIN, BARE, tidyLook, randomLook, dressed } from './looks.js';
+import { portrait } from './portrait.js';
 import './maker.css';
 
 const TABS = {
-  Face: ['build', 'jaw', 'gaze', 'eyes', 'brows', 'nose', 'mouth', 'skin'],
-  Hair: ['hairStyle', 'hair', 'beard', 'headwear', 'band'],
-  Extras: ['mark', 'eyewear', 'number'],
+  Face: ['skin', 'gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'build'],
+  Hair: ['hairStyle', 'fringe', 'hair', 'dyed', 'dye'],
+  Extras: ['mark', 'eyewear', 'beard', 'headwear', 'band'],
   Kit: ['pattern', 'shirt', 'second', 'shorts', 'shoe', 'number'],
 };
 const hex = n => `#${n.toString(16).padStart(6, '0')}`,
@@ -43,8 +44,14 @@ function draw() {
     <div class="mk-list">${tab === 'Face' ? `<div class="mk-row"><span>Body</span><div><button data-w="" class="${look.woman ? '' : 'on'}">A</button><button data-w="1" class="${look.woman ? 'on' : ''}">B</button></div></div>` : ''}${TABS[
       tab
     ]
+      .filter(
+        id =>
+          (id !== 'dye' || look.dyed !== 'none') && (id !== 'fringe' || ![...BARE, 'curly'].includes(look.hairStyle)),
+      )
       .map(row)
-      .join('')}</div></div>`;
+      .join(
+        '',
+      )}</div></div><img class="mk-face" alt="" src="${portrait(dressed(look, { name: opts.name || 'You' }), tab === 'Kit' ? 'happy' : 'neutral')}">`;
   el.querySelector('.mk-list').scrollTop = top;
   S.focus = { body: tab === 'Kit' };
 }

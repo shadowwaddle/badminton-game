@@ -75,6 +75,14 @@ export function relief(tex, strength = 1.4) {
   return t;
 }
 
+// Drawn, not lit: skin and hair take the hall's light in two flat steps with a clean edge between them, the face most of all.
+const TOON =
+  `float flat_ = kindOf.b * .82 + (kindOf.r - kindOf.b) * .5 + kindOf.g * .62, lit = dot(outgoingLight, vec3(1.)) / max(dot(diffuseColor.rgb, vec3(1.)), .03);
+      vec3 steps = mix(mix(vec3(.62, .42, .5), vec3(.5, .42, .6), kindOf.g), vec3(1.), smoothstep(.5, .62, lit)); outgoingLight = mix(outgoingLight, diffuseColor.rgb * steps * TOONLIGHT, flat_);`.replace(
+    'TOONLIGHT',
+    'mix(vec3(.86), vec3(.86, .735, .67), kindOf.r)',
+  );
+
 // Players' cloth, skin and hair. Rough or glossy pixel by pixel; skin lets red light bleed round its edges; a cool rim separates everyone from the hall.
 export function cloth(map, { kind = 'cloth', bump = 1.4, mask = null, ...extra } = {}) {
   const body = kind === 'player'; // one sheet for the whole body: the mask says what is skin (red) and hair (green)
@@ -104,7 +112,7 @@ export function cloth(map, { kind = 'cloth', bump = 1.4, mask = null, ...extra }
       .replace(
         '#include <roughnessmap_fragment>',
         `float roughnessFactor = roughness;
-      ${map ? `vec2 cell = floor(vMapUv * ${body ? 'vec2(1024.)' : kind === 'cloth' ? 'vec2(420., 300.)' : 'vec2(300., 420.)'}); float fine = seen(vMapUv * ${body ? '1024.' : '400.'});` : 'vec2 cell = floor((vO.xy + vO.zx * 1.7) * 420.); float fine = seen((vO.xy + vO.zx * 1.7) * 420.);'} float speckle = hash(cell) - .5; ${body ? 'vec2 kindOf = texture2D(uMask, vMapUv).rg; roughnessFactor -= kindOf.r * .36 + kindOf.g * .3;' : ''} roughnessFactor = clamp(roughnessFactor + speckle * .26 * fine, .2, 1.); diffuseColor.rgb *= 1. + speckle * ${kind === 'cloth' ? '.11' : '.05'} * fine;`,
+      ${map ? `vec2 cell = floor(vMapUv * ${body ? 'vec2(1024.)' : kind === 'cloth' ? 'vec2(420., 300.)' : 'vec2(300., 420.)'}); float fine = seen(vMapUv * ${body ? '1024.' : '400.'});` : 'vec2 cell = floor((vO.xy + vO.zx * 1.7) * 420.); float fine = seen((vO.xy + vO.zx * 1.7) * 420.);'} float speckle = hash(cell) - .5; ${body ? 'vec3 kindOf = texture2D(uMask, vMapUv).rgb; roughnessFactor -= kindOf.r * .36 + kindOf.g * .3;' : ''} roughnessFactor = clamp(roughnessFactor + speckle * .26 * fine, .2, 1.); diffuseColor.rgb *= 1. + speckle * ${kind === 'cloth' ? '.11' : '.05'} * fine;`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -115,6 +123,7 @@ export function cloth(map, { kind = 'cloth', bump = 1.4, mask = null, ...extra }
       outgoingLight += diffuseColor.rgb * vec3(1., .22, .1) * pow(saturate(dot(-uKey, eye) * .6 + .4), 3.) * edge * .8 * isSkin;`
           : ''
       }
+      ${body ? TOON : ''}
       float rim = .04 + .96 * pow(edge, 4.); outgoingLight += vec3(.75, .92, 1.) * rim * ${kind === 'hair' ? '.07' : '.13'} * smoothstep(-.7, .5, normal.y + nl * .3); outgoingLight *= 1. - .14 * smoothstep(.4, .8, edge) * (1. - rim);
       #include <opaque_fragment>`,
       );
