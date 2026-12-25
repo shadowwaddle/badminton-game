@@ -77,6 +77,30 @@ const looks = [
   },
 ];
 export const chars = looks.map(l => new Character(scene, l));
+// Change what a player wears: the body is built in its colours, so it is built again. No colours: the usual kit.
+const worn = ['', ''];
+export function dress(i, kit = null) {
+  const key = kit ? JSON.stringify(kit) : '';
+  if (worn[i] === key) return;
+  worn[i] = key;
+  let look = looks[i];
+  if (kit) {
+    const { woman, ...colours } = kit,
+      body = looks[woman ? 1 : 0];
+    look = { ...body, ink: looks[i].ink, ...colours };
+    if (woman) look.skirt = colours.shorts;
+  }
+  const old = chars[i];
+  scene.remove(old.group);
+  old.group.traverse(o => {
+    o.geometry?.dispose();
+    for (const m of [o.material].flat()) {
+      m?.map?.dispose();
+      m?.dispose();
+    }
+  });
+  chars[i] = new Character(scene, look);
+}
 export const spot = new THREE.Mesh(
   new THREE.RingGeometry(0.26, 0.33, 24),
   new THREE.MeshBasicMaterial({ color: 0xcdf5ff, transparent: true, opacity: 0.85 }),

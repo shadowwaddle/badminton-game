@@ -118,9 +118,14 @@ export class Game {
     cpu = [false, true],
     rng = Math.random,
     stats = [],
+    levels = [], // a computer player of its own strength, in place of `level`
+    win = 2, // games needed to take the match
   }) {
-    Object.assign(this, { level, target, assist, cpu, rng });
-    this.players = names.map((n, i) => new Player(i, n, cpu[i] ? level.speed : 3.7, stats[i]));
+    Object.assign(this, { level, target, assist, cpu, rng, win });
+    this.players = names.map((n, i) => {
+      const own = levels[i] ?? level;
+      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i]), { level: own });
+    });
     this.now = 0;
     this.score = [0, 0];
     this.games = [0, 0];
@@ -150,6 +155,7 @@ export class Game {
     this.hitter = null;
     this.shots = 0;
     this.serveFlight = false;
+    this.sting = 1; // how much the last shot spoils the reply (stats.js)
     this.box = this.score[this.server] % 2 === 0 ? 1 : -1;
     for (const p of this.players) {
       const q = walked ? p : at[p.index],
@@ -214,7 +220,7 @@ export class Game {
     return { x: far, z: p.side * (p.stance === 'long' ? 3.35 : 3.8) };
   }
   reach(p) {
-    return this.now < p.lungeUntil ? (p.diving ? DIVE_REACH : LUNGE_REACH) : REACH;
+    return this.now < p.lungeUntil ? (p.diving ? DIVE_REACH : LUNGE_REACH) : p.y > 0 ? REACH * p.can.span : REACH;
   }
 
   // Which stroke a contact point calls for. Everyone is right-handed. at: where the player will be.
@@ -407,7 +413,7 @@ export class Game {
     if (!this.cpu[foe.index] || foe.y > 0) return; // a person is fooled by their own eyes, not by us
     foe.step = null;
     foe.freeAt = Math.max(foe.freeAt, this.now + 0.06 + 0.16 * hold);
-    if (this.rng() > hold * (1.05 - 0.5 * this.level.smart) + (turned ? 0.2 : 0)) return;
+    if (this.rng() > hold * (1.05 - 0.5 * foe.level.smart) + (turned ? 0.2 : 0)) return;
     const l = this.traj.land,
       dx = foe.x - l.x,
       dz = foe.z - l.z,
@@ -488,7 +494,7 @@ export class Game {
       d = Math.hypot(dx, dz);
     p.vy = 3.75 * p.can.spring;
     p.y = 0.001;
-    p.stamina -= 0.07 * p.can.tire;
+    p.stamina -= 0.07 * p.can.tire * p.can.legs;
     p.want = null;
     p.step = {
       kind: 'jump',
@@ -544,7 +550,7 @@ export class Game {
       g = this.aimed(p, dx / l, dz / l);
     p.vy = 3.55 * p.can.spring;
     p.y = 0.001;
-    p.stamina -= JUMP_COST * p.can.tire;
+    p.stamina -= JUMP_COST * p.can.tire * p.can.legs;
     p.want = null;
     p.step = { kind: 'jump', x: g.x, z: g.z, len: Math.min(JUMP * p.can.leap, g.d), t0: this.now, T: 0.55, k: 0.9 };
     this.emit('jump', { player: p.index });
@@ -738,7 +744,7 @@ export class Game {
     const rushed = clamp((pace - 9) / 17, 0, 1); // a fast shuttle is hard to control
     const back = p.y <= 0 && !p.step?.dash ? clamp((p.vz * p.side) / 2.2, 0, 1) : 0; // hitting while backing away: no weight behind it
     const caught = p.stance === 'long' && pace > 24 && Math.abs(pt.x - p.x) > 0.5 ? 0.82 : 1; // a smash wide of a front-to-back stance is awkward to block
-    const q =
+    const q0 =
       caught *
       timing *
       (1 - 0.28 * back) *
@@ -750,6 +756,8 @@ export class Game {
       STROKES[stroke].control *
       (1 - 0.28 * run) *
       (0.75 + 0.25 * p.stamina);
+    // a heavy smash is harder to send back, and a poor jumper is all over the place in the air. Both are 1 for standard players.
+    const q = Math.min(1, q0 * (p.y > 0 ? p.can.airTouch : 1) * this.sting);
     if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire);
     const depth = Math.abs(pt.z),
       high = pt.y > 1.9;
@@ -763,6 +771,7 @@ export class Game {
         speed:
           (depth < 2 ? 42 : lerp(60, 100, charge) * STROKES[stroke].power) *
           p.can.power *
+          (p.y > 0 ? p.can.air : 1) *
           (1 - 0.2 * back) *
           lerp(0.55, 1, q) *
           (0.8 + 0.2 * p.stamina),
@@ -796,6 +805,7 @@ export class Game {
         elev: height(punch ? 0.34 : high ? lerp(0.86, 0.72, charge) : lerp(1.06, 0.92, charge), err),
       };
       margin = 0.3;
+      z *= p.can.depth;
     }
     const straight = clamp(pt.x * 0.75, -1.9, 1.9);
     const x = aim.x ? lerp(straight, Math.sign(aim.x) * 2.35, Math.min(1, Math.abs(aim.x))) : straight;
@@ -831,6 +841,7 @@ export class Game {
     this.traj = trajectory({ x: from.x, y: from.y, z: from.z }, v, this.now);
     this.hitter = p.index;
     this.shots++;
+    this.sting = (/mash|kill/.test(name) ? p.can.sting : 1) * (p.y > 0 ? p.can.airSting : 1);
     this.last = { name, kmh: Math.round(speed * 3.6), q, err, held, player: p.index };
     for (const o of this.players) o.ai = null;
     const foe = this.players[other(p.index)];
@@ -1189,7 +1200,7 @@ export class Game {
     if ((hi >= this.target && Math.abs(a - b) >= 2) || hi >= cap) {
       this.games[w]++;
       const final = [...this.score];
-      if (this.games[w] === 2) {
+      if (this.games[w] === this.win) {
         this.phase = 'over';
         this.emit('match', { winner: w, score: final });
       } else {

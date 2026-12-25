@@ -16,7 +16,8 @@ function pick(rng, options) {
 }
 
 function choose(game, p, pt) {
-  const { rng, level } = game,
+  const { rng } = game,
+    { level } = p,
     foe = game.players[1 - p.index],
     depth = Math.abs(pt.z),
     foeDepth = Math.abs(foe.z);
@@ -50,7 +51,8 @@ function choose(game, p, pt) {
 }
 
 export function think(game, p) {
-  const { rng, level, now } = game,
+  const { rng, now } = game,
+    { level } = p,
     stay = null;
   if (game.phase === 'serve') {
     if (p.index !== game.server) return stay;
@@ -130,6 +132,11 @@ export function think(game, p) {
   if (i.pt.y > 2.1 && i.t - now < 0.4 && !p.ai.jumped && Math.abs(i.pt.z) > 2.5) {
     p.ai.jumped = true;
     if (p.stamina > 0.4 && rng() < level.attack * 0.7) game.jumpOut(p, i.x - p.x, i.z - p.z);
+  }
+  // A good jumper also goes up for one that could have been taken from the floor, to hit it harder.
+  if (p.can.hops > 1 && i.pt.y > 2 && i.t - now < 0.32 && !p.ai.hopped && Math.hypot(i.x - p.x, i.z - p.z) < 0.9) {
+    p.ai.hopped = true;
+    if (p.stamina > 0.4 && rng() < p.can.hops - 1) game.hop(p);
   }
   // Out of reach on foot: throw everything at it.
   if (i.late > 0.08 && i.late < 0.5 && i.t - now < 0.55 && !p.ai.dived) {

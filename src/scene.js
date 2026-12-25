@@ -30,13 +30,13 @@ export function buildHall(scene) {
     scene.add(m);
     return m;
   };
-  lay(
+  const floor = lay(
     new THREE.PlaneGeometry(ROOM.x * 2, ROOM.front - ROOM.back),
     floorSurface(floorTexture(), true),
     0,
     (ROOM.front + ROOM.back) / 2,
   );
-  lay(new THREE.PlaneGeometry(...MAT), floorSurface(matTexture(), false), 0.004);
+  const mat = lay(new THREE.PlaneGeometry(...MAT), floorSurface(matTexture(), false), 0.004);
   const shade = lay(
     new THREE.PlaneGeometry(12, 17),
     new THREE.ShadowMaterial({ color: 0x04201c, opacity: 0.4 }),
@@ -120,6 +120,12 @@ export function buildHall(scene) {
   scene.add(frame);
   let cheer = 0;
   return {
+    // A different hall: the mat and floor tinted, the stands more or less full. No argument: as it was built.
+    venue({ mat: tint = 0xffffff, floor: ground = 0xffffff, crowd: share = 1 } = {}) {
+      mat.material.color.set(tint);
+      floor.material.color.set(ground);
+      crowd.fill(share);
+    },
     cheer(v) {
       cheer = Math.max(cheer, v);
     },

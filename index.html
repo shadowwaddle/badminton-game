@@ -54,7 +54,10 @@
       <div class="opts" id="assist" role="group" aria-label="Swing timing">
         <button data-v="0">Manual timing</button><button data-v="1">Assisted timing</button>
       </div>
-      <button id="play">Play</button>
+      <div class="go">
+        <button id="play">Quick match</button>
+        <button id="careerBtn">Career</button>
+      </div>
       <ul class="fingers">
         <li><b>Left stick</b> moves. Let go and you drift back to the middle after your shot.</li>
         <li>
@@ -110,6 +113,7 @@
         <li><b>Hold for deception.</b> Set early, wait past green, and your rival has to guess.</li>
       </ul>
     </div>
+    <div id="career" hidden></div>
     <div id="turn">Turn your phone sideways to play</div>
     <script type="module" src="/src/main.js"></script>
   </body>

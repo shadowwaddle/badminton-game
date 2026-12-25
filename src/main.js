@@ -29,6 +29,7 @@ import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { FX } from './surface.js';
+import { initCareer } from './careerUi.js';
 
 const opts = save.settings;
 if (!LEVELS[opts.level]) opts.level = 'Club';
@@ -57,14 +58,22 @@ let frames = [],
   acc = 0;
 const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21 });
 S.game = demo();
+let foe = opts.level; // the other side's name
+const career = initCareer({ enter, menu: () => toMenu() });
 function begin() {
   unlock();
-  S.game = new Game({
+  const game = new Game({
     level: LEVELS[opts.level],
     target: +opts.points,
     assist: opts.assist === '1',
     names: ['You', opts.level],
   });
+  enter(game, 'You', opts.level);
+}
+// Put a match on screen.
+function enter(game, me, them) {
+  S.game = game;
+  foe = them;
   S.mode = 'play';
   first = true;
   S.paused = false;
@@ -76,7 +85,8 @@ function begin() {
   fresh.clear();
   $('menu').hidden = true;
   $('hud').hidden = false;
-  $('name1').textContent = opts.level;
+  $('name0').textContent = me;
+  $('name1').textContent = them;
   $('call').textContent = '';
   $('shot').textContent = '';
   $('card').className = '';
@@ -90,7 +100,11 @@ function toMenu() {
   frames = [];
   $('menu').hidden = false;
   $('hud').hidden = true;
+  career.leave();
 }
+// A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.
+const again = () => (career.active ? career.again() : begin()),
+  quit = () => (career.active ? career.quit() : toMenu());
 $('play').onclick = begin;
 document.body.classList.toggle('touch', touchy);
 const touch = new Touch($('pads'), {
@@ -118,10 +132,10 @@ $('pause').onclick = () => {
   if (S.game.phase !== 'over') pause(!S.paused);
 };
 $('again').onclick = () => {
-  if (S.game.phase === 'over') begin();
+  if (S.game.phase === 'over') again();
   else pause(false);
 };
-$('quit').onclick = toMenu;
+$('quit').onclick = quit;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && S.mode === 'play' && !S.paused && S.game.phase !== 'over') pause(true);
 });
@@ -153,12 +167,12 @@ addEventListener('keydown', e => {
   if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
   if (e.repeat || e.metaKey || e.ctrlKey) return;
   if (S.game.phase === 'over') {
-    if (e.code === 'Enter') begin();
-    if (e.code === 'Escape') toMenu();
+    if (e.code === 'Enter') again();
+    if (e.code === 'Escape') quit();
     return;
   }
   if (e.code === 'KeyP' || e.code === 'Escape') {
-    if (S.paused && e.code === 'Escape') return toMenu();
+    if (S.paused && e.code === 'Escape') return quit();
     pause(!S.paused);
     return;
   }
@@ -252,7 +266,10 @@ function frame(ms) {
     while (acc >= 1 / 120) {
       acc -= 1 / 120;
       S.game.step(1 / 120, inp);
-      for (const e of S.game.events.splice(0)) handle(e, { rival: opts.level, demo });
+      for (const e of S.game.events.splice(0)) {
+        handle(e, { rival: foe, demo });
+        career.event(e);
+      }
     }
     if (S.replayDue && S.game.now >= S.replayDue) {
       S.replayDue = 0;
@@ -404,6 +421,7 @@ function frame(ms) {
     else if (!S.callUntil && !S.paused) $('call').textContent = '';
     if (ms > S.meterUntil) $('card').className = '';
   }
+  career.frame();
   FX.time.value = (ms / 1000) % 3600;
   camera.updateMatrixWorld();
   FX.key.value.set(4, 13, 5.5).normalize().transformDirection(camera.matrixWorldInverse);
