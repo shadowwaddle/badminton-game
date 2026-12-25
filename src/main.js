@@ -432,6 +432,7 @@ requestAnimationFrame(frame);
 if (import.meta.env.DEV)
   window.feather = {
     chars,
+    hall,
     picture,
     camera,
     pace,

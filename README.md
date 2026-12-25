@@ -170,7 +170,10 @@ Still open:
 | `stats.js` | What each stat from 1 to 10 does to a player |
 | `career.js`, `careerUi.js` | Career rules; career screens |
 | `ai.js` | Computer opponents |
-| `character.js`, `body.js`, `shapes.js` | Player poses and bodies |
+| `src/character.js` | Every joint of a player, worked out each frame from the match |
+| `src/player.js`, `src/head.js`, `src/skin.js` | The body that follows those joints: shapes, face and hair, painted kit |
+| `src/themes.js` | The six arenas: school, club, college, academy, national, world |
+| `art/retro-players/` | The supplied models the players are based on |
 | `scene.js`, `room.js` | Court, hall, crowd |
 | `surface.js`, `picture.js` | Materials, reflections, glow, automatic quality |
 | `touch.js` | Thumb controls |

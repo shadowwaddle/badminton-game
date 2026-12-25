@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { COURT } from './physics.js';
 import { tint, merge, box, turned } from './shapes.js';
-import { ROOM, MAT, paint, floorTexture, matTexture, buildRoom, buildCrowd } from './room.js';
+import { ROOM, MAT, paint, floorTexture, matTexture, buildRoom, buildCrowd, setPlace } from './room.js';
 import { floorSurface, cloth } from './surface.js';
 import { MIRRORED } from './picture.js';
+import { THEMES } from './themes.js';
 
 export function buildHall(scene) {
   scene.background = new THREE.Color(0x4a565c);
@@ -21,8 +22,23 @@ export function buildHall(scene) {
   key.shadow.normalBias = 0.012;
   key.shadow.radius = 4.5;
   scene.add(key);
-  buildRoom(scene);
-  const crowd = buildCrowd(scene);
+  let place = 'club',
+    room,
+    crowd;
+  const build = kind => {
+    const look = setPlace(kind);
+    room = new THREE.Group();
+    scene.add(room);
+    buildRoom(room);
+    crowd = buildCrowd(room);
+    key.color.set(look.key[0]);
+    key.intensity = look.key[1];
+    sky.color.set(look.sky[0]);
+    sky.groundColor.set(look.sky[1]);
+    sky.intensity = look.sky[2];
+    return look;
+  };
+  build(place);
   const lay = (geo, mat, y, z = 0) => {
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = -Math.PI / 2;
@@ -120,11 +136,29 @@ export function buildHall(scene) {
   scene.add(frame);
   let cheer = 0;
   return {
-    // A different hall: the mat and floor tinted, the stands more or less full. No argument: as it was built.
-    venue({ mat: tint = 0xffffff, floor: ground = 0xffffff, crowd: share = 1 } = {}) {
-      mat.material.color.set(tint);
-      floor.material.color.set(ground);
-      crowd.fill(share);
+    // Go somewhere else: { kind, crowd }. The kinds are in themes.js. No argument: the club, as it was built.
+    venue({ kind = 'club', crowd: share } = {}) {
+      if (kind !== place) {
+        place = kind;
+        room.removeFromParent();
+        room.traverse(o => {
+          o.geometry?.dispose();
+          for (const m of [o.material].flat()) {
+            m?.map?.dispose();
+            m?.dispose();
+          }
+          o.dispose?.();
+        });
+        build(kind);
+        for (const [m, paint_] of [
+          [floor, floorTexture],
+          [mat, matTexture],
+        ]) {
+          m.material.map.dispose();
+          m.material.map = paint_();
+        }
+      }
+      crowd.fill(share ?? THEMES[kind]?.crowd ?? 1);
     },
     cheer(v) {
       cheer = Math.max(cheer, v);

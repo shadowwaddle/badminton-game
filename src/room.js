@@ -5,10 +5,19 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { merge, tint, turned, ball, place, box } from './shapes.js';
 import { detail, FX } from './surface.js';
 import { MIRRORED } from './picture.js';
+import { THEMES } from './themes.js';
+
+let T = THEMES.club; // the place being built
 
 export const ROOM = { x: 18, back: -14.5, front: 17, top: 13.4 },
   SIDE = 10.2; // SIDE: middle of the courts next door
 let seed = 7;
+export const setPlace = kind => {
+  T = THEMES[kind] ?? THEMES.club;
+  seed = 7;
+  FX.sun.value = T.sun ? 1 : 0;
+  return T;
+};
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const between = (a, b) => a + rnd() * (b - a),
   pick = a => a[(rnd() * a.length) | 0];
@@ -51,9 +60,10 @@ export function light(x, y, z, nx, ny, nz, out) {
     b += f * 0.545;
   }
   const near = Math.exp(-((x / 6.5) ** 2) - (z / 10) ** 2);
-  r *= 0.78 + near * 0.42;
-  g *= 0.78 + near * 0.41;
-  b *= 0.8 + near * 0.38; // the show court is lit brightest
+  const d = T.dark;
+  r *= d + near * (1.2 - d);
+  g *= d + near * (1.19 - d);
+  b *= d + 0.02 + near * (1.16 - d); // the show court is lit brightest
   let k = 1;
   if (Math.abs(ny) < 0.5) k *= corner(y);
   if (Math.abs(nx) < 0.5) k *= corner(ROOM.x - Math.abs(x));
@@ -99,36 +109,77 @@ function slab(w, h, d, x, y, z, tile = 2, tone, cut = 0.9, along) {
 }
 
 const TEX = {
-  wall: () =>
-    paint(
+  wall: () => {
+    const { kind, h: hue, s: sat, l: base } = T.wall;
+    return paint(
       256,
       256,
       (g, w, h) => {
-        g.fillStyle = hsl(178, 20, 27);
-        g.fillRect(0, 0, w, h);
-        for (let r = 0; r < 8; r++)
-          for (let c = -1; c < 4; c++) {
-            const x = c * 64 + (r % 2) * 32,
-              y = r * 32,
-              l = between(36, 41);
-            g.fillStyle = hsl(178, 22, l);
-            g.fillRect(x + 1, y + 1, 61.5, 29.5);
-            g.fillStyle = hsl(178, 20, l + 5);
-            g.fillRect(x + 1, y + 1, 61.5, 0.5);
-            g.fillStyle = hsl(178, 24, l - 6);
-            g.fillRect(x + 1, y + 30, 61.5, 0.5);
-            for (let k = 0; k < 130; k++) {
-              g.fillStyle = hsl(178, 21, l + between(-3.4, 3));
-              g.fillRect(x + 2 + ((rnd() * 118) | 0) / 2, y + 2 + ((rnd() * 54) | 0) / 2, between(1, 5) / 2, 0.5);
+        const grain = (x, y, bw, bh, l, n) => {
+          for (let k = 0; k < n; k++) {
+            g.fillStyle = hsl(hue, sat, l + between(-3.4, 3));
+            g.fillRect(x + ((rnd() * bw * 2) | 0) / 2, y + ((rnd() * bh * 2) | 0) / 2, between(1, 5) / 2, 0.5);
+          }
+        };
+        if (kind === 'drape') {
+          // heavy curtain: soft folds with a woven face
+          for (let x = 0; x < w; x += 0.5) {
+            const f = Math.sin((x / w) * Math.PI * 2 * 7) * 0.6 + Math.sin((x / w) * Math.PI * 2 * 3 + 1) * 0.4;
+            g.fillStyle = hsl(hue, sat, base * (1 + f * 0.34));
+            g.fillRect(x, 0, 0.5, h);
+          }
+          for (let k = 0; k < 9000; k++) {
+            g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,10,.12)';
+            g.fillRect(((rnd() * w * 2) | 0) / 2, ((rnd() * h * 2) | 0) / 2, 0.5, between(0.5, 2));
+          }
+          return;
+        }
+        if (kind === 'panel') {
+          // smooth wall panels with shadow gaps and fixings
+          for (let r = 0; r < 2; r++)
+            for (let c = 0; c < 2; c++) {
+              const x = c * 128,
+                y = r * 128,
+                l = base + between(-1.4, 1.4);
+              g.fillStyle = hsl(hue, sat, l);
+              g.fillRect(x, y, 128, 128);
+              grain(x, y, 126, 126, l, 1500);
+              g.fillStyle = hsl(hue, sat, l + 7);
+              g.fillRect(x + 1.5, y + 1.5, 125, 0.5);
+              g.fillStyle = hsl(hue, sat, l * 0.45);
+              g.fillRect(x, y, 128, 1.5);
+              g.fillRect(x, y, 1.5, 128);
+              for (const a of [7, 121]) for (const b of [7, 121]) g.fillRect(x + a, y + b, 1, 1);
             }
-            for (let k = 0; k < 5; k++) {
-              g.fillStyle = hsl(178, 24, l - 9);
-              g.fillRect(x + 3 + ((rnd() * 110) | 0) / 2, y + 3 + ((rnd() * 48) | 0) / 2, 1, 1);
+          return;
+        }
+        const brick = kind === 'brick',
+          bw = brick ? 32 : 64,
+          bh = brick ? 16 : 32,
+          gap = brick ? 1.5 : 2.5;
+        g.fillStyle = brick ? hsl(36, 14, 58) : hsl(hue, sat - 2, base - 11);
+        g.fillRect(0, 0, w, h);
+        for (let r = 0; r < h / bh; r++)
+          for (let c = -1; c < w / bw; c++) {
+            const x = c * bw + ((r % 2) * bw) / 2,
+              y = r * bh,
+              l = brick ? base + between(-8, 6) : between(base - 2, base + 3);
+            g.fillStyle = hsl(hue, sat, l);
+            g.fillRect(x + 1, y + 1, bw - gap, bh - gap);
+            g.fillStyle = hsl(hue, sat - 2, l + 5);
+            g.fillRect(x + 1, y + 1, bw - gap, 0.5);
+            g.fillStyle = hsl(hue, sat + 2, l - 6);
+            g.fillRect(x + 1, y + bh - gap + 0.5, bw - gap, 0.5);
+            grain(x + 2, y + 2, bw - 5, bh - 5, l, brick ? 34 : 130);
+            for (let k = 0; k < (brick ? 1 : 5); k++) {
+              g.fillStyle = hsl(hue, sat + 2, l - 9);
+              g.fillRect(x + 3 + ((rnd() * (bw - 9) * 2) | 0) / 2, y + 3 + ((rnd() * (bh - 8) * 2) | 0) / 2, 1, 1);
             }
           }
       },
       { hd: 2 },
-    ), // painted blockwork, pitted
+    );
+  },
   clad: () =>
     paint(
       128,
@@ -176,19 +227,19 @@ const TEX = {
       128,
       128,
       (g, w, h) => {
-        g.fillStyle = '#2f649c';
+        const [face, top, seam, thread] = T.pad;
+        g.fillStyle = face;
         g.fillRect(0, 0, w, h);
         for (let k = 0; k < 5000; k++) {
           g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,10,40,.08)';
           g.fillRect(((rnd() * w * 2) | 0) / 2, ((rnd() * h * 2) | 0) / 2, 0.5, 0.5);
         }
-        g.fillStyle = '#4a83bd';
+        g.fillStyle = top;
         g.fillRect(2, 1, w - 6, 1.5);
-        g.fillStyle = '#1b3e64';
+        g.fillStyle = seam;
         g.fillRect(w - 3, 0, 3, h);
-        g.fillStyle = '#26578a';
-        g.fillRect(0, 0, 1, h);
-        g.fillStyle = '#7da7d0';
+        g.fillRect(0, 0, 0.5, h);
+        g.fillStyle = thread;
         for (let y = 3; y < h; y += 4) {
           g.fillRect(4, y, 0.5, 2);
           g.fillRect(w - 7, y, 0.5, 2);
@@ -275,12 +326,13 @@ export function floorTexture() {
       for (let x = 0; x < w; x += PW)
         for (let y = -between(0, 90); y < h;) {
           const len = between(40, 110),
-            l = between(66, 73),
-            hue = between(32, 37);
-          g.fillStyle = hsl(hue, 40, l);
+            l = between(T.floor.l - 4, T.floor.l + 3),
+            hue = between(T.floor.h - 2, T.floor.h + 3),
+            sat = T.floor.s;
+          g.fillStyle = hsl(hue, sat, l);
           g.fillRect(x, y, PW, len);
           for (let k = 0; k < 5; k++) {
-            g.fillStyle = hsl(hue, 38, l + between(-6, 2));
+            g.fillStyle = hsl(hue, sat - 2, l + between(-6, 2));
             g.fillRect(x + ((rnd() * PW * 2) | 0) / 2, y + rnd() * len * 0.8, 0.5, between(6, 30));
           }
           g.fillStyle = 'rgba(80,44,16,.4)';
@@ -289,8 +341,23 @@ export function floorTexture() {
           g.fillRect(x, y, PW, 0.5);
           y += len;
         }
-      for (const s of [-1, 1]) {
-        g.fillStyle = '#34756a';
+      if (T.floor.gym) {
+        // the basketball court underneath everything else
+        g.strokeStyle = T.floor.gym;
+        g.lineWidth = 0.05 * S;
+        g.strokeRect(X(-7.6), Z(-13.6), 15.2 * S, 28 * S);
+        for (const [z, a] of [
+          [-12, 0],
+          [12.8, Math.PI],
+        ]) {
+          g.beginPath();
+          g.arc(X(0), Z(z), 6.75 * S, a, a + Math.PI);
+          g.stroke();
+          g.strokeRect(X(-2.45), a ? Z(8.6) : Z(-13.6), 4.9 * S, 5.8 * S);
+        }
+      }
+      for (const s of T.next ? [-1, 1] : []) {
+        g.fillStyle = T.next;
         g.fillRect(X(s * SIDE - 3.9), Z(-7.7), 7.8 * S, 15.4 * S);
         marks(g, X, Z, S, s * SIDE, '#dfe9e2');
       }
@@ -313,12 +380,29 @@ export function matTexture() {
     keep = seed;
   const draw = () => {
     seed = keep;
-    g.fillStyle = '#2f7462';
+    const M = T.mat;
+    g.fillStyle = M.out;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#3b8d74';
+    g.fillStyle = M.in;
     g.fillRect(X(-3.05), Z(-6.7), 6.1 * S, 13.4 * S);
-    g.fillStyle = 'rgba(0,30,24,.2)';
-    for (const x of [-2, 0, 2]) g.fillRect(X(x) + 7, 0, 1, h);
+    if (M.wood)
+      // no mat: varnished boards, stained inside the lines
+      for (let x = 0; x < w; x += 5)
+        for (let y = -between(0, 120); y < h;) {
+          const len = between(70, 190);
+          g.fillStyle = rnd() < 0.5 ? `rgba(255,225,170,${between(0, 0.16)})` : `rgba(70,30,5,${between(0, 0.18)})`;
+          g.fillRect(x, y, 5, len);
+          for (let k = 0; k < 4; k++) {
+            g.fillStyle = `rgba(80,38,10,${between(0.05, 0.16)})`;
+            g.fillRect(x + ((rnd() * 15) | 0) / 3, y + rnd() * len * 0.8, 0.34, between(10, 50));
+          }
+          g.fillStyle = 'rgba(60,28,8,.42)';
+          g.fillRect(x, y, 0.34, len);
+          g.fillRect(x, y, 5, 0.34);
+          y += len;
+        }
+    g.fillStyle = 'rgba(0,20,24,.2)';
+    if (!M.wood) for (const x of [-2, 0, 2]) g.fillRect(X(x) + 7, 0, 1, h);
     for (let k = 0; k < 620; k++) {
       const s = rnd() < 0.5 ? -1 : 1,
         hot = pick([
@@ -341,8 +425,8 @@ export function matTexture() {
       }
     }
     g.globalAlpha = 0.85;
-    letters(g, 'FEATHER OPEN', w / 2, Z(-7.36), 44, '#d9efe2');
-    letters(g, 'FEATHER OPEN', w / 2, Z(7.36), 44, '#d9efe2');
+    letters(g, M.text, w / 2, Z(-7.36), 44, M.ink);
+    letters(g, M.text, w / 2, Z(7.36), 44, M.ink);
     g.globalAlpha = 1;
     bake(g, w, h, -mw / 2, mw / 2, -ml / 2, ml / 2, 1.02);
     t.needsUpdate = true;
@@ -352,8 +436,7 @@ export function matTexture() {
   return t;
 }
 
-export const TIERS = 6,
-  tier = r => [12.1 + 1.0 * r - 0.0, 0.42 * (r + 1)]; // where each row of side seating is, and how high
+const tier = r => [T.from + r, T.rise * (r + 1)]; // where each row of side seating is, and how high
 export function buildRoom(scene) {
   const B = { wall: [], clad: [], pad: [], plain: [] },
     { x: RX, back, front, top } = ROOM,
@@ -366,19 +449,19 @@ export function buildRoom(scene) {
   B.pad.push(slab(RX * 2, 1.7, 0.16, 0, 0.85, back + 0.08, 1.7));
   B.wall.push(slab(RX * 2, 6.2, 0.2, 0, 4.8, back - 0.1, 2.6));
   solid(RX * 2, 0.12, 0.2, 0, 7.92, back + 0.02, 0xe9edec);
-  B.clad.push(slab(RX * 2, top - 7.9, 0.2, 0, (top + 7.9) / 2 + 0.4, back - 0.1, 1.6, 0xbfc9cc));
+  B.clad.push(slab(RX * 2, top - 7.9, 0.2, 0, (top + 7.9) / 2 + 0.4, back - 0.1, 1.6, T.clad));
   for (const s of [-1, 1]) {
     B.wall.push(slab(0.2, 7.9, L, s * (RX + 0.1), 3.95, mid, 2.6));
-    B.clad.push(slab(0.2, top - 7.9, L, s * (RX + 0.1), (top + 7.9) / 2, mid, 1.6, 0xbfc9cc));
+    B.clad.push(slab(0.2, top - 7.9, L, s * (RX + 0.1), (top + 7.9) / 2, mid, 1.6, T.clad));
   }
   B.wall.push(slab(RX * 2, 7.9, 0.2, 0, 3.95, front + 0.1, 2.6));
-  B.clad.push(slab(RX * 2, top - 7.9, 0.2, 0, (top + 7.9) / 2, front + 0.1, 1.6, 0xbfc9cc));
+  B.clad.push(slab(RX * 2, top - 7.9, 0.2, 0, (top + 7.9) / 2, front + 0.1, 1.6, T.clad));
   // Roof: dark deck on white steel trusses
-  solid(RX * 2, 0.2, L, 0, top + 0.1, mid, 0x4a565c, 2.4);
+  solid(RX * 2, 0.2, L, 0, top + 0.1, mid, T.roof, 2.4);
   for (let z = -12; z < front; z += 5) {
-    for (const y of [12.1, 13.2]) solid(RX * 2, 0.13, 0.13, 0, y, z, 0xe3e8e8, 2.4);
+    for (const y of [12.1, 13.2]) solid(RX * 2, 0.13, 0.13, 0, y, z, T.truss[0], 2.4);
     for (let i = 0; i < 24; i++) {
-      const g = box(0.07, 1.45, 0.07, 0xd5dcdd)
+      const g = box(0.07, 1.45, 0.07, T.truss[1])
         .rotateZ((i % 2 ? 1 : -1) * 0.76)
         .translate(-RX + 0.75 + i * 1.5, 12.65, z);
       shape(g);
@@ -392,7 +475,7 @@ export function buildRoom(scene) {
       for (const e of [-0.8, 0.8]) solid(0.02, 1.4, 0.02, x, 11.45, z + e, 0x9aa5a8);
     }
   // High strip windows
-  for (let i = -3; i <= 3; i++)
+  for (let i = -3; i <= (T.sun ? 3 : -4); i++)
     signs.push(
       sprite(
         3.9,
@@ -417,29 +500,45 @@ export function buildRoom(scene) {
         0.8,
       ),
     );
-  // Show-court end: banner, big scoreboard frame, clubs' banners, exits
+  // Show-court end: banner or big screen, flags, exits
+  const [bg, edge, ink, title] = T.banner;
   signs.push(
     sprite(
-      7.4,
-      1.15,
+      T.screen ? 9.6 : 7.4,
+      T.screen ? 2.5 : 1.15,
       0,
-      6.75,
+      T.screen ? 6.1 : 6.75,
       back + 0.03,
       0,
       (g, w, h) => {
-        g.fillStyle = '#f2f4ef';
+        g.fillStyle = bg;
         g.fillRect(0, 0, w, h);
-        g.fillStyle = '#d8433f';
+        if (T.screen) {
+          for (let k = 0; k < 7; k++) {
+            g.fillStyle = `rgba(20,190,180,${0.05 + k * 0.022})`;
+            g.beginPath();
+            g.moveTo(w * (0.08 + k * 0.13), h);
+            g.lineTo(w * (0.2 + k * 0.13), h);
+            g.lineTo(w * (0.42 + k * 0.13), 0);
+            g.lineTo(w * (0.3 + k * 0.13), 0);
+            g.fill();
+          }
+          letters(g, title, w / 2, h * 0.4, 66, ink);
+          letters(g, 'FEATHER  LIVE', w / 2, h * 0.76, 24, '#74f0dc');
+          g.fillStyle = 'rgba(0,0,0,.28)';
+          for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 0.67);
+        } else letters(g, title, w / 2, h / 2 - 2, 42, ink);
+        g.fillStyle = edge;
         g.fillRect(0, h - 7, w, 7);
         g.fillRect(0, 0, 10, h);
         g.fillRect(w - 10, 0, 10, h);
-        letters(g, 'FEATHER OPEN  BADMINTON', w / 2, h / 2 - 2, 42, '#17343d');
       },
       48,
-      0.72,
+      T.screen ? 0.8 : 0.72 * T.signs,
     ),
   );
-  ['#c8463f', '#d8a438', '#3a6fa8', '#e8e4d8', '#4d9a6a', '#7a5a9a'].forEach((c, i) => {
+  T.flags.forEach(([c, word], i) => {
+    const pale = parseInt(c.slice(1, 3), 16) > 220;
     const x = (i < 3 ? -1 : 1) * (5.4 + (i % 3) * 1.75);
     signs.push(
       sprite(
@@ -454,7 +553,7 @@ export function buildRoom(scene) {
           g.fillRect(0, 0, w, h);
           g.fillStyle = 'rgba(0,0,0,.13)';
           for (let k = 8; k < w; k += 15) g.fillRect(k, 0, 4, h);
-          g.fillStyle = i === 3 ? '#2a4a78' : '#f6f3ea';
+          g.fillStyle = pale ? '#2a4a78' : '#f6f3ea';
           g.beginPath();
           g.moveTo(w * 0.24, h * 0.3);
           g.lineTo(w * 0.76, h * 0.3);
@@ -464,17 +563,10 @@ export function buildRoom(scene) {
           g.beginPath();
           g.arc(w / 2, h * 0.55, w * 0.1, 0, 7);
           g.fill();
-          letters(
-            g,
-            ['NORTH', 'RIVER', 'HILL', 'EAST', 'PARK', 'BAY'][i],
-            w / 2,
-            h * 0.76,
-            19,
-            i === 3 ? '#2a4a78' : '#f6f3ea',
-          );
+          letters(g, word, w / 2, h * 0.76, 19, pale ? '#2a4a78' : '#f6f3ea');
         },
         40,
-        0.62,
+        0.62 * T.signs,
       ),
     );
   });
@@ -500,7 +592,7 @@ export function buildRoom(scene) {
           }
         },
         44,
-        0.7,
+        0.7 * T.signs,
       ),
     );
     signs.push(
@@ -522,17 +614,24 @@ export function buildRoom(scene) {
   }
   // Tiered seats along both sides: grey steps, moulded blue seats
   for (const s of [-1, 1])
-    for (let r = 0; r < TIERS; r++) {
+    for (let r = 0; r < T.rows; r++) {
       const [x, y] = tier(r),
         z0 = -12.6,
         z1 = 6.4;
-      solid(1.0, y, z1 - z0, s * (x + 2.1), y / 2, (z0 + z1) / 2, r % 2 ? 0x7e8a90 : 0x88949a, 1.6);
+      solid(1.0, y, z1 - z0, s * (x + 2.1), y / 2, (z0 + z1) / 2, T.step[r % 2], 1.6);
       solid(0.05, 0.035, z1 - z0, s * (x + 1.62), y + 0.01, (z0 + z1) / 2, 0xd8b23c, 1.6);
+      if (!T.seat) {
+        // a bleacher: one long varnished plank to sit on
+        for (const e of [0, 0.17])
+          solid(0.15, 0.05, z1 - z0, s * (x + 2.02 + e), y + 0.38, (z0 + z1) / 2, 0xd0a468, 1.6);
+        for (let z = z0 + 0.6; z < z1; z += 2.1) solid(0.3, 0.36, 0.06, s * (x + 2.1), y + 0.18, z, 0x6a5136);
+        continue;
+      }
       for (let z = z0 + 0.4; z < z1; z += 0.62)
         if (Math.abs(((z + 13) % 6.6) - 5.9) > 0.42) {
           const g = merge([
-            box(0.42, 0.05, 0.46, 0x2b63a0, 0, 0.4, 0),
-            box(0.05, 0.4, 0.46, 0x3470b0, s * 0.22, 0.62, 0),
+            box(0.42, 0.05, 0.46, T.seat[0], 0, 0.4, 0),
+            box(0.05, 0.4, 0.46, T.seat[1], s * 0.22, 0.62, 0),
             box(0.06, 0.4, 0.06, 0x545f66, 0, 0.2, 0),
           ]);
           shape(g.translate(s * (x + 2.2), y, z));
@@ -549,12 +648,7 @@ export function buildRoom(scene) {
         z,
         ry,
         (g, w, h) => {
-          const [bg, fg, s] = [
-            ['#143a4a', '#f1f6f2', 'FEATHER OPEN'],
-            ['#d8433f', '#fff6ea', 'PLAY THE NEXT ONE'],
-            ['#f2f4ef', '#17343d', 'LIGHT ON YOUR FEET'],
-            ['#e0a93a', '#33240f', 'FEATHER SHUTTLES'],
-          ][k % 4];
+          const [bg, fg, s] = T.boards[k % 4];
           g.fillStyle = bg;
           g.fillRect(0, 0, w, h);
           g.fillStyle = 'rgba(0,0,0,.25)';
@@ -563,7 +657,7 @@ export function buildRoom(scene) {
           letters(g, s, w / 2, h / 2 + 1, 27, fg);
         },
         44,
-        0.78,
+        T.lit,
       ),
     );
     const g = slab(len, 0.6, 0.12, 0, 0, 0, 1, 0x26343a, 2);
@@ -574,8 +668,23 @@ export function buildRoom(scene) {
   for (const s of [-1, 1])
     for (let i = 0; i < 5; i++)
       board(2.95, s * 6.05, -8.1 + i * 3 + (i > 2 ? 1.2 : 0), (-s * Math.PI) / 2, i * 3 + (s > 0 ? 1 : 0));
+  if (T.hoops)
+    // folded away to the sides, clear of the shuttle
+    for (const s of [-1, 1]) {
+      const x = s * 8.6;
+      solid(1.8, 1.05, 0.05, x, 3.5, back + 1.3, 0xf0eee6);
+      solid(0.6, 0.45, 0.06, x, 3.35, back + 1.32, 0xd8cdbb);
+      solid(0.08, 0.08, 1.3, x, 3.7, back + 0.65, 0x5a5f66);
+      shape(
+        tint(new THREE.TorusGeometry(0.23, 0.018, 8, 24), 0xd8582c)
+          .rotateX(Math.PI / 2)
+          .translate(x, 3.05, back + 1.6),
+      );
+      shape(tint(new THREE.CylinderGeometry(0.22, 0.13, 0.42, 10, 3, true), 0xe8e6de).translate(x, 2.83, back + 1.6));
+    }
   // The courts next door
-  for (const s of [-1, 1])
+  const beside = T.next ? [-1, 1] : [];
+  for (const s of beside)
     for (const e of [-1, 1]) {
       shape(
         turned(
@@ -590,7 +699,7 @@ export function buildRoom(scene) {
         ).translate(s * SIDE + e * 3.1, 0, 0),
       );
     }
-  for (const s of [-1, 1]) solid(6.1, 0.07, 0.03, s * SIDE, 1.49, 0, 0xffffff);
+  for (const s of beside) solid(6.1, 0.07, 0.03, s * SIDE, 1.49, 0, 0xffffff);
   // Umpire's chair: white steel ladder, blue seat, a little desk
   for (const x of [-4.95, -4.28]) for (const z of [-0.3, 0.3]) solid(0.05, 1.5, 0.05, x, 0.75, z, 0xeef1f0);
   for (const y of [0.35, 0.72, 1.1]) solid(0.05, 0.05, 0.6, -4.28, y, 0, 0xeef1f0);
@@ -711,7 +820,7 @@ export function buildRoom(scene) {
     { soft: true },
   );
   cord.repeat.set(14, 2);
-  for (const s of [-1, 1]) {
+  for (const s of beside) {
     const n = new THREE.Mesh(
       new THREE.PlaneGeometry(6.1, 0.72),
       new THREE.MeshBasicMaterial({ map: cord, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
@@ -735,7 +844,7 @@ function shafts(scene) {
     ].forEach(([dx, y], i) => p.setXYZ(i, x + dx, y, 0));
     for (let z = -12; z < 6; z += 3) parts.push(g.clone().translate(0, 0, z));
   }
-  for (let i = -3; i <= 3; i++)
+  for (let i = -3; i <= (T.sun ? 3 : -4); i++)
     for (const e of [-1, 0, 1]) {
       const g = new THREE.PlaneGeometry(1, 1, 1, 1),
         p = g.attributes.position,
@@ -778,7 +887,7 @@ export function buildCrowd(scene) {
     sit = (x, y, z, ry, stand = 0, kit) =>
       seats.push([x, y, z, ry + (kit ? 0 : between(-0.25, 0.25)), between(0.95, 1.04), stand, kit]);
   for (const s of [-1, 1])
-    for (let r = 0; r < TIERS; r++) {
+    for (let r = 0; r < T.rows; r++) {
       const [x, y] = tier(r);
       for (let z = -12.2; z < 6.4; z += 0.62)
         if (Math.abs(((z + 13) % 6.6) - 5.9) > 0.42 && rnd() > 0.3)
@@ -786,10 +895,10 @@ export function buildCrowd(scene) {
     }
   for (const [x, z, ry] of CHAIRS) sit(x, 0, z, ry, 0, 0x1f3f66);
   sit(-4.66, 1.07, 0, Math.PI / 2, 0, 0x1f3f66); // officials in navy
-  sit(-SIDE - 1.4, 0, -4.2, 0.2, 1);
-  sit(-SIDE + 1.2, 0, 2.6, Math.PI, 1);
-  sit(SIDE + 1.1, 0, -3.8, 0, 1);
-  sit(SIDE - 1.3, 0, 3.1, Math.PI, 1); // knocking up next door
+  if (T.next) sit(-SIDE - 1.4, 0, -4.2, 0.2, 1);
+  sit(-(T.next ? SIDE - 1.2 : 7.4), 0, T.next ? 2.6 : -9.6, T.next ? Math.PI : 0.6, 1);
+  if (T.next) sit(SIDE + 1.1, 0, -3.8, 0, 1);
+  sit(T.next ? SIDE - 1.3 : 7.4, 0, T.next ? 3.1 : -9.6, T.next ? Math.PI : -0.6, 1); // knocking up next door
   const time = { value: 0 },
     joy = { value: 0 },
     white = 0xffffff,

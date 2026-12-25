@@ -7,6 +7,7 @@ export const FX = {
   mirror: { value: null },
   mirrorAt: { value: new THREE.Matrix4() },
   mirrorOn: { value: 0 },
+  sun: { value: 1 }, // sunlight through high windows
 };
 const NOISE = `
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -149,11 +150,11 @@ export function floorSurface(map, wood) {
   const m = new THREE.MeshBasicMaterial({ map });
   m.onBeforeCompile = q => {
     world(q);
-    Object.assign(q.uniforms, { uTime: FX.time, uMirror: FX.mirror, uAt: FX.mirrorAt, uOn: FX.mirrorOn });
+    Object.assign(q.uniforms, { uTime: FX.time, uMirror: FX.mirror, uAt: FX.mirrorAt, uOn: FX.mirrorOn, uSun: FX.sun });
     q.fragmentShader = q.fragmentShader
       .replace(
         '// extras',
-        `uniform float uTime, uOn; uniform sampler2D uMirror; uniform mat4 uAt;
+        `uniform float uTime, uOn, uSun; uniform sampler2D uMirror; uniform mat4 uAt;
       float height(vec2 p) { return ${wood ? 'vnoise(p * vec2(.9, .05)) * .6 + vnoise(p * vec2(.31, .013) + 40.) * .4' : 'vnoise(p * .5) * .55 + hash(floor(p)) * .45'}; }
       float caustic(vec2 uv, float t) { vec2 p = mod(uv * 6.2832, 6.2832) - 250., i = p; float c = 1.; for (int n = 0; n < 4; n++) { float k = t * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(k - i.x) + sin(k + i.y), sin(k - i.y) + cos(k + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + k) * 200.), p.y / (cos(i.y + k) * 200.))); } c = 1.17 - pow(c / 4., 1.4); return pow(abs(c), 8.); }`,
       )
@@ -166,7 +167,7 @@ export function floorSurface(map, wood) {
       vec3 r = vec3(ray.x + tilt.x * .12, up, ray.z + tilt.y * .12); vec2 hit = vW.xz + r.xz * (10.6 / max(up, .02)); float a = abs(hit.x) - 5.1, b = abs(hit.x) - 14.9, lamps = (exp(-a * a * .5) + exp(-b * b * .5)) * smoothstep(-17., -11., hit.y);
       outgoingLight += vec3(.92, .98, 1.) * lamps * (1. - uOn) * (1. - rough) * ${wood ? '.13' : '.07'} * (.4 + pow(1. - up, 3.));
       if (uOn > .5) { vec4 c = uAt * vec4(vW, 1.); vec2 uv = c.xy / c.w + tilt * .012; float soft_ = 1.2 + rough * 3.4, step_ = rough * .012; vec3 s = min(textureLod(uMirror, uv, soft_).rgb, vec3(3.)) * .4 + min(textureLod(uMirror, uv + vec2(step_ * .5, step_), soft_).rgb, vec3(3.)) * .3 + min(textureLod(uMirror, uv - vec2(step_ * .5, step_), soft_).rgb, vec3(3.)) * .3; outgoingLight = mix(outgoingLight, s, clamp((fres * 1.1 + .045) * (1.25 - rough), 0., ${wood ? '.55' : '.32'})); }
-      float pane = smoothstep(1.75, 1.55, abs(mod(vW.x + (vW.z + 14.) * .35 + 2.3, 4.6) - 2.3)) * smoothstep(-10., -9.6, vW.z) * smoothstep(-6.6, -7., vW.z) * smoothstep(4.1, 4.6, abs(vW.x));
+      float pane = uSun * smoothstep(1.75, 1.55, abs(mod(vW.x + (vW.z + 14.) * .35 + 2.3, 4.6) - 2.3)) * smoothstep(-10., -9.6, vW.z) * smoothstep(-6.6, -7., vW.z) * smoothstep(4.1, 4.6, abs(vW.x));
       if (pane > .001) outgoingLight += vec3(1., .93, .78) * pane * (.05 + caustic(floor(vW.xz * 40.) / 40. * .55, uTime * .35) * .34);
       #include <opaque_fragment>`,
       );
