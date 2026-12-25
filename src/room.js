@@ -875,6 +875,7 @@ export function buildCrowd(scene) {
     Y = new THREE.Vector3(0, 1, 0),
     col = new THREE.Color(),
     o = [0, 0, 0];
+  const crowdMeshes = [];
   for (const up of [0, 1]) {
     const list = seats.filter(s => s[5] === up);
     parts(up).forEach((geo, k) => {
@@ -891,7 +892,19 @@ export function buildCrowd(scene) {
         mesh.setColorAt(i, col);
       });
       scene.add(mesh);
+      crowdMeshes.push({ mesh, list, full: mesh.instanceMatrix.array.slice() });
     });
   }
-  return { time, joy };
+  // Fill only this share of the seats. Officials and players next door (the ones with a kit or on their feet) always stay.
+  const fill = share => {
+    for (const { mesh, list, full } of crowdMeshes) {
+      const a = mesh.instanceMatrix.array;
+      a.set(full);
+      list.forEach(([, , , , , up, kit], i) => {
+        if (!up && !kit && (i * 0.618) % 1 >= share) a.fill(0, i * 16, i * 16 + 12);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+  return { time, joy, fill };
 }

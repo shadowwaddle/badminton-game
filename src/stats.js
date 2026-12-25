@@ -14,12 +14,24 @@ export const evenStats = (n = STANDARD) => Object.fromEntries(Object.keys(STATS)
 
 // [at 1, at 10], as a multiple of standard
 const RANGE = {
-  speed: { speed: [0.8, 1.12] }, // running and lunging
+  speed: { speed: [0.83, 1.11] }, // running and lunging
   footwork: { start: [0.85, 1.1], retreat: [0.86, 1.05], turn: [1.5, 0.75] }, // first step, going backwards, time lost turning round
-  jump: { spring: [0.88, 1.08], leap: [0.78, 1.15] }, // take-off, distance covered in the air
-  smash: { power: [0.78, 1.12] },
+  // take-off, distance covered in the air, what a jump costs, the pace, reach and accuracy of a shot met off the floor, and how
+  // readily the computer goes up (hops; only above standard)
+  jump: {
+    spring: [0.86, 1.1],
+    leap: [0.75, 1.18],
+    legs: [1.5, 0.7],
+    air: [0.75, 1.25],
+    span: [0.85, 1.15],
+    airTouch: [0.5, 1],
+    airSting: [1.15, 0.48],
+    hops: [1, 1.8],
+  },
+  // smash pace, how hard a smash is to send back, and how deep a clear or lift can be sent
+  smash: { power: [0.7, 1.2], sting: [1.25, 0.65], depth: [0.84, 1.02] },
   control: { loose: [1.6, 0.7] }, // how far shots stray
-  timing: { ease: [0.75, 1.3] }, // width of the perfect moment
+  timing: { ease: [0.68, 1.32] }, // width of the perfect moment
   stamina: { tire: [1.5, 0.75] }, // cost of every effort
 };
 export function abilities(stats = {}) {
