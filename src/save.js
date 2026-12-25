@@ -18,6 +18,7 @@ const fresh = () => ({
   },
   quality: null,
   career: null,
+  lab: null, // the editor's own career
 });
 // UPGRADES[n] turns a version n save into version n + 1. Add one whenever the shape changes; never edit an old one.
 const UPGRADES = {

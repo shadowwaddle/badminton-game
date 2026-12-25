@@ -4,6 +4,7 @@ export * from './cups.js';
 export * from './match.js';
 export * from './drills.js';
 export * from './legacy.js';
+export * as editor from './editor.js';
 export { CHAPTERS, PATHS, TITLES, chapterFor } from './data/chapters.js';
 export { EVENTS, EVENT } from './data/events.js';
 export { KITS, SKINS, HAIRS, HAIR_STYLES, STYLES, RIVALS, FOLK, COACHES, EXTRAS, extraLook } from './data/people.js';

@@ -6,6 +6,7 @@ import { unlock } from '../../audio.js';
 import { Game } from '../../game.js';
 import * as career from '../index.js';
 import * as views from './views.js';
+import * as lab from './editor.js';
 import { lookOf } from './html.js';
 import '../career.css';
 
@@ -14,11 +15,12 @@ const short = name => name.split(' ')[0];
 // enter: put a game on screen. menu: back to the main menu.
 export function initCareer({ enter, menu }) {
   const el = $('career');
-  let c = career.restore(save.career),
+  let slot = 'career', // or 'lab', the editor's own career: the two never mix
+    c = career.restore(save.career),
     live = null, // the match or drill on screen
     open = false, // career screens are up
-    over = null; // a screen on top of the story: 'draw' or 'reset'
-  const ui = { tab: 'Stats', pick: null, stat: null, said: '', draft: null };
+    over = null; // a screen on top of the story: 'draw', 'reset' or 'edit'
+  const ui = { tab: 'Stats', pick: null, stat: null, said: '', draft: null, place: null };
 
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(0.8, 1, 40),
@@ -34,7 +36,7 @@ export function initCareer({ enter, menu }) {
   $('hud').append(goal);
 
   const store = () => {
-    save.career = c;
+    save[slot] = c;
     keep();
   };
   function dressUp(foe = 'nico', venue) {
@@ -59,7 +61,8 @@ export function initCareer({ enter, menu }) {
         play: 'allrounder',
       };
       [name, html] = ['new', views.create(ui)];
-    } else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
+    } else if (over === 'edit' && slot === 'lab') [name, html] = ['edit', lab.panel(c, ui, !!save.career)];
+    else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
     else if (over === 'draw' && c.cup) [name, html] = ['draw', views.bracket(c, c.cup)];
     else if (item.t === 'plan') [name, html] = ['hub', views.hub(c, ui)];
     else if (item.t === 'match') {
@@ -80,9 +83,9 @@ export function initCareer({ enter, menu }) {
       scrolls = same
         ? [...el.querySelectorAll('[class]')].filter(x => x.scrollTop).map(x => [x.className, x.scrollTop])
         : [];
-    el.innerHTML = html;
+    el.innerHTML = slot === 'lab' && c ? lab.rail(c, over) + html : html;
     el.dataset.screen = name;
-    el.className = `cr-${name}`;
+    el.className = `cr-${name}${slot === 'lab' && c ? ' cr-lab' : ''}`;
     el.hidden = false;
     for (const [cls, top] of scrolls) {
       const x = [...el.querySelectorAll('[class]')].find(n => n.className === cls);
@@ -193,6 +196,23 @@ export function initCareer({ enter, menu }) {
       }
     },
     play: () => (play(), false),
+    ...lab.actions({
+      ui,
+      get: () => c,
+      copy() {
+        c = career.restore(JSON.parse(JSON.stringify(save.career))) ?? c;
+      },
+      fresh() {
+        c = career.newCareer({ name: 'Tester' });
+      },
+      show(what) {
+        over = what;
+        ui.pick = ui.stat = null;
+        ui.said = '';
+        store();
+        dressUp();
+      },
+    }),
   };
   const readName = () => ($('cr-name') ? (ui.draft.name = $('cr-name').value) : null);
   el.addEventListener('click', e => {
@@ -202,6 +222,7 @@ export function initCareer({ enter, menu }) {
   });
   el.addEventListener('input', e => {
     if (e.target.id === 'cr-name') ui.draft.name = e.target.value;
+    if (slot === 'lab' && e.target.dataset.edit) lab.slide(c, e.target);
   });
 
   function begin(game, them, extra) {
@@ -232,8 +253,25 @@ export function initCareer({ enter, menu }) {
     live.due = performance.now() + wait;
   }
 
-  $('careerBtn').onclick = () => {
+  function openSlot(name) {
+    slot = name;
+    c = career.restore(save[slot]);
     over = null;
+    ui.pick = ui.stat = ui.draft = ui.place = null;
+    ui.said = '';
+    ui.tab = 'Stats';
+  }
+  $('careerBtn').onclick = () => {
+    openSlot('career');
+    visit();
+  };
+  // The editor is there while developing, and anywhere with ?edit at the end of the address.
+  $('labBtn').hidden = !(import.meta.env.DEV || new URLSearchParams(location.search).has('edit'));
+  $('labBtn').onclick = () => {
+    openSlot('lab');
+    c ??= career.restore(JSON.parse(JSON.stringify(save.career))) ?? career.newCareer({ name: 'Tester' });
+    over = 'edit';
+    store();
     visit();
   };
 

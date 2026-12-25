@@ -1,0 +1,118 @@
+// The career editor: go anywhere, be anyone. It works on a career of its own, so nothing here can reach the real one. No graphics.
+import { STATS } from '../stats.js';
+import * as core from './core.js';
+import { matchSetup, finishMatch, newTally } from './match.js';
+import { COACHES, STYLES } from './data/people.js';
+import { PATHS, chapterFor } from './data/chapters.js';
+import { ENDINGS } from './data/messages.js';
+
+// what can be set, with its smallest and largest value
+export const METERS = {
+  coins: ['Coins', 0, 2000],
+  energy: ['Energy', 0, 100],
+  form: ['Form', 0, 100],
+  strain: ['Strain', 0, 100],
+  rep: ['Reputation', 0, 100],
+  grades: ['Grades', 0, 100],
+  family: ['Family', 0, 100],
+  friend: ['Jo', 0, 100],
+  nico: ['Nico', -100, 100],
+};
+export const PLACES = [
+  { id: '1', ch: 1, label: '1 Freshman' },
+  { id: '2', ch: 2, label: '2 Senior' },
+  { id: '3college', ch: 3, path: 'college', label: '3 College' },
+  { id: '3academy', ch: 3, path: 'academy', label: '3 Academy' },
+  { id: '3pro', ch: 3, path: 'pro', label: '3 Pro' },
+  { id: '4', ch: 4, label: '4 Circuit' },
+  { id: '5', ch: 5, label: '5 World tour' },
+];
+export const placeOf = c => PLACES.find(p => p.ch === c.ch && (!p.path || p.path === c.path)).id;
+
+const whole = (v, a, b) => Math.round(core.clamp(+v || 0, a, b));
+export function set(c, key, value) {
+  if (key in STATS) {
+    c.stats[key] = whole(value, 1, 10);
+    c.xp[key] = 0;
+  } else if (key in METERS) c[key] = whole(value, METERS[key][1], METERS[key][2]);
+  else if (key === 'trust') c.trust[c.coach] = whole(value, 0, 100);
+  else if (key === 'coach' && COACHES[value]) {
+    c.coach = value;
+    c.trust[value] ??= 10;
+  } else if (key === 'play' && STYLES[value]) c.play = value;
+}
+export const setAll = (c, n) => Object.keys(STATS).forEach(k => set(c, k, n));
+// about as good as the people you meet there
+export const usual = place => {
+  const p = PLACES.find(x => x.id === place);
+  return whole(chapterFor(p.ch, p.path ?? 'academy').power, 1, 10);
+};
+
+// To the start of any week of any chapter. You arrive as you are: stats, coins and the rest do not change on the way.
+export function goTo(c, place, week = 0) {
+  const p = PLACES.find(x => x.id === place);
+  if (!p) return;
+  const kept = Object.fromEntries(Object.keys(METERS).map(k => [k, c[k]]));
+  c.queue = [];
+  c.seen = {}; // so that stories can be read again
+  c.oneoff = {};
+  c.ending = null;
+  c.injured = 0;
+  if (p.path || (p.ch > 3 && !c.path)) c.path = p.path ?? 'academy';
+  if (p.ch < 3) c.path = null;
+  for (const id of Object.keys(PATHS)) delete c.flags[`path_${id}`];
+  if (c.path) c.flags[`path_${c.path}`] = true;
+  c.ch = p.ch;
+  core.enterChapter(c);
+  if (week > 0) {
+    c.queue = [];
+    c.week = Math.min(week, core.chapter(c).weeks.length - 1) - 1;
+    core.current(c);
+    Object.assign(c, kept, { injured: 0, used: 0, did: [] });
+  }
+}
+export function goToEnding(c, id) {
+  if (!ENDINGS[id]) return;
+  c.ending = id;
+  c.queue = [{ t: 'ending' }];
+}
+export function goToCrossroads(c) {
+  goTo(c, '2');
+  c.week = core.chapter(c).weeks.length;
+  c.queue = [{ t: 'crossroads' }];
+}
+
+const PAGES = ['title', 'recap', 'crossroads', 'ending'];
+export const canSkip = c => !['crossroads', 'ending'].includes(core.current(c).t);
+// Straight to next week, or past the page on screen.
+export function skipWeek(c) {
+  if (!canSkip(c)) return;
+  if (PAGES.includes(core.current(c).t)) core.advance(c);
+  else {
+    c.queue = [];
+    core.current(c);
+  }
+}
+// Forward to the next match still to be played in this chapter. False if there is none left.
+export function toMatch(c) {
+  if (!canSkip(c) || core.current(c).t === 'recap') return false;
+  const weeks = core.chapter(c).weeks;
+  if (!c.queue.some(x => x.t === 'match')) {
+    const next = weeks.findIndex((w, i) => i > c.week && w.play);
+    if (next < 0) return false;
+    c.queue = [];
+    c.week = next - 1;
+    core.current(c);
+  }
+  while (c.queue[0].t !== 'match') c.queue.shift();
+  return true;
+}
+// Settle the match on screen without playing it.
+export function settle(c, won) {
+  if (core.current(c).t !== 'match') return false;
+  const setup = matchSetup(c),
+    top = setup.target,
+    low = Math.floor(top * 0.6);
+  finishMatch(c, setup, { won, score: won ? [top, low] : [low, top], tally: newTally() });
+  return true;
+}

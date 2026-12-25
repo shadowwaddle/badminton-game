@@ -173,6 +173,10 @@ Still open:
 - Do abilities stay? Decide after the phase 3 test
 - Should this code stay public? Decide before release. Free hosting on GitHub Pages depends on it
 
+## Career editor
+
+The menu has an **Editor** button while developing, and anywhere with `?edit` at the end of the address. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and way of moving, and wins or loses a match without playing it. It has its own save, so a real career is never changed.
+
 ## How the code is laid out
 
 | Files in `src/`                           | Job                                                                                                                                      |

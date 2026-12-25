@@ -70,7 +70,7 @@ export function newCareer({ name = 'You', kit = 'blue', woman = false, skin, hai
     scouted: false,
     ending: null,
   };
-  startChapter(c);
+  enterChapter(c);
   send(c, 'start');
   return c;
 }
@@ -329,7 +329,7 @@ export function decide(c, id, i) {
 
 // ---- moving through time
 
-function startChapter(c) {
+export function enterChapter(c) {
   const ch = chapter(c);
   c.week = -1;
   c.cup = c.tie = null;
@@ -428,7 +428,7 @@ export function jumpTo(c, ch, rep) {
   }
   c.ch = ch;
   if (ch > 3) c.path = 'academy';
-  startChapter(c);
+  enterChapter(c);
 }
 
 // The thing on screen now.
@@ -448,7 +448,7 @@ export function advance(c) {
     if (c.ch === 2) c.queue.push({ t: 'crossroads' });
     else if (c.ch < 5) {
       c.ch++;
-      startChapter(c);
+      enterChapter(c);
     } else c.queue.push({ t: 'ending' });
   }
   return current(c);
@@ -466,6 +466,6 @@ export function takePath(c, path) {
   c.flags[`path_${path}`] = true;
   c.ch = 3;
   c.coins += path === 'pro' ? 60 : 0;
-  startChapter(c);
+  enterChapter(c);
   return true;
 }
