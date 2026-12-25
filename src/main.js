@@ -309,6 +309,7 @@ function frame(ms) {
       q.x = p.x + p.vx * acc;
       q.z = p.z + p.vz * acc;
       if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc);
+      q.play = chars[i].k.play; // the way they move, from the stroke bank
       return makePose(q, now, memo[i], dt);
     });
     if (!S.paused) {

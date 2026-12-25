@@ -58,6 +58,7 @@ const looks = [
     number: '8',
     hairStyle: 'spiky',
     headband: null,
+    play: 'allrounder',
   },
   {
     skin: 0xdda277,
@@ -76,6 +77,7 @@ const looks = [
     number: '21',
     woman: true,
     hairStyle: 'ponytail',
+    play: 'runner',
   },
 ];
 export const chars = looks.map(l => new Character(scene, l));

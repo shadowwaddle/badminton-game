@@ -164,25 +164,25 @@ Still open:
 
 ## How the code is laid out
 
-| Files in `src/`                       | Job                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics                          |
-| `stats.js`                            | What each stat from 1 to 10 does to a player                                          |
-| `career.js`, `careerUi.js`            | Career rules; career screens                                                          |
-| `ai.js`                               | Computer opponents                                                                    |
-| `character.js`, `shapes.js`           | Every joint of a player, worked out each frame from the match                         |
-| `player.js`, `head.js`, `skin.js`     | The body that follows those joints: shapes, face and hair, painted kit                |
-| `themes.js`                           | The six arenas: school, club, college, academy, national, world                       |
-| `art/retro-players/`                  | The supplied models the players are based on                                          |
-| `scene.js`, `room.js`                 | Court, hall, crowd                                                                    |
-| `surface.js`, `picture.js`            | Materials, reflections, glow, automatic quality                                       |
-| `touch.js`                            | Thumb controls                                                                        |
-| `audio.js`                            | Sound, all generated in code                                                          |
-| `effects.js`, `juice.js`              | What you see, hear and feel when something happens, and its settings. Juice goes here |
-| `juice-logic.js`                      | The sums behind the effects (streaks, volume, match point), tested without graphics   |
-| `camera.js`, `stage.js`               | Camera; renderer, hall and picture quality                                            |
-| `save.js`, `state.js`                 | Saved progress; what the current match is doing                                       |
-| `main.js`                             | Ties it together: match loop, menu, keyboard                                          |
+| Files in `src/`                           | Job                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `game.js`, `physics.js`, `between.js`     | Rules, movement, shuttle flight, between points. No graphics                          |
+| `stats.js`                                | What each stat from 1 to 10 does to a player                                          |
+| `career.js`, `careerUi.js`                | Career rules; career screens                                                          |
+| `ai.js`                                   | Computer opponents                                                                    |
+| `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                      |
+| `player.js`, `head.js`, `skin.js`         | The body that follows those joints: shapes, face and hair, painted kit                |
+| `themes.js`                               | The six arenas: school, club, college, academy, national, world                       |
+| `art/retro-players/`                      | The supplied models the players are based on                                          |
+| `scene.js`, `room.js`                     | Court, hall, crowd                                                                    |
+| `surface.js`, `picture.js`                | Materials, reflections, glow, automatic quality                                       |
+| `touch.js`                                | Thumb controls                                                                        |
+| `audio.js`                                | Sound, all generated in code                                                          |
+| `effects.js`, `juice.js`                  | What you see, hear and feel when something happens, and its settings. Juice goes here |
+| `juice-logic.js`                          | The sums behind the effects (streaks, volume, match point), tested without graphics   |
+| `camera.js`, `stage.js`                   | Camera; renderer, hall and picture quality                                            |
+| `save.js`, `state.js`                     | Saved progress; what the current match is doing                                       |
+| `main.js`                                 | Ties it together: match loop, menu, keyboard                                          |
 
 Rules stay separate from graphics. That is what lets the tests, the simulations and online play work, so please keep it that way.
 

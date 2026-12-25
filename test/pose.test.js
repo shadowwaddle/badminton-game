@@ -4,6 +4,7 @@ import { Game } from '../src/game.js';
 import { LEVELS } from '../src/ai.js';
 import { makePose } from '../src/character.js';
 import { seeded } from '../tools/simulate.js';
+import { PLAYS, BANK, strokeOf } from '../src/strokes.js';
 
 test('a frame with a strange length never breaks a body', () => {
   const g = new Game({ level: LEVELS.Club, cpu: [true, true], rng: seeded(4) }),
@@ -18,5 +19,66 @@ test('a frame with a strange length never breaks a body', () => {
       for (const joint of [...pose.elbows, ...pose.knees, pose.hip])
         assert.ok(Number.isFinite(joint.x + joint.y + joint.z));
     });
+  }
+});
+
+// Plays a stretch of a rally in one style and looks at every frame a screen would show.
+function watch(play, seed, seconds) {
+  const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(seed), target: 21 }),
+    memo = [{}, {}],
+    was = [],
+    out = { misses: [], jumps: 0, frames: 0, hits: 0 };
+  for (let i = 0; i < 120 * seconds; i++) {
+    g.step(1 / 120);
+    g.events.length = 0;
+    if (i % 2) continue;
+    g.players.forEach((p, k) => {
+      const q = Object.create(p);
+      q.play = play;
+      const pose = makePose(q, g, memo[k], 1 / 60),
+        hand = pose.hands[1],
+        sw = p.swing,
+        t = sw ? g.now - sw.at : 9;
+      if (sw?.pt && !sw.serve && Math.abs(t - 0.015) < 0.009) {
+        const tip = hand.clone().addScaledVector(pose.racket, 0.55);
+        out.misses.push(tip.distanceTo(sw.pt));
+      }
+      if (was[k] && g.phase === 'rally' && Math.abs(t) > 0.12) {
+        out.frames++;
+        if (was[k].hand.distanceTo(hand) > 0.24 || was[k].dir.angleTo(pose.racket) > 0.75) out.jumps++;
+      }
+      was[k] = { hand: hand.clone(), dir: pose.racket.clone() };
+    });
+  }
+  return out;
+}
+
+test('in every style the strings meet the shuttle, and nothing jerks between shots', () => {
+  for (const play of PLAYS) {
+    const w = watch(play, 9, 150),
+      sorted = w.misses.sort((a, b) => a - b);
+    assert.ok(sorted.length > 10, `${play}: ${sorted.length} hits`);
+    assert.ok(
+      sorted[(sorted.length * 0.9) | 0] < 0.12,
+      `${play}: racket ${sorted[(sorted.length * 0.9) | 0]} m from the shuttle`,
+    );
+    assert.ok(w.jumps / w.frames < 0.005, `${play}: ${w.jumps} jerks in ${w.frames} frames`);
+  }
+});
+
+test('the stroke bank is complete, and the styles really differ', () => {
+  for (const name of Object.keys(BANK)) {
+    const ends = new Set();
+    for (const play of PLAYS)
+      for (const turn of [0, 0.3, 0.6, 0.9]) {
+        const s = strokeOf(name, play, turn);
+        for (const k of ['prep', 'load', 'lag', 'out', 'end']) {
+          assert.equal(s[k].length, 3);
+          assert.ok(s[k].flat().every(Number.isFinite), `${name} ${play} ${k}`);
+          assert.ok(Math.hypot(...s[k][0]) < 0.58, `${name} ${play} ${k}: further than an arm`);
+        }
+        if (!turn) ends.add(JSON.stringify([s.load, s.end, s.hold]));
+      }
+    assert.ok(ends.size >= 4, `${name} looks the same in too many styles`);
   }
 });
