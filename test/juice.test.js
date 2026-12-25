@@ -39,6 +39,7 @@ test('match point needs a game in hand and one point to win it', () => {
   assert.equal(J.matchPoint([10, 10], [1, 1], 11), -1);
   assert.equal(J.matchPoint([14, 14], [1, 0], 11), 0);
   assert.equal(J.matchPoint([20, 18], [1, 0], 21), 0);
+  assert.equal(J.matchPoint([6, 2], [0, 0], 7, 1), 0); // a career match is a single game
 });
 
 test('a sound version never comes twice running', () => {

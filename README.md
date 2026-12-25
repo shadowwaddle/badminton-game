@@ -82,16 +82,17 @@ Start weak, win, get paid, improve, meet better players. Works with no connectio
 | Timing | Size of the "perfect" window |
 | Stamina | How long all of it lasts |
 
-- [ ] Stats from 1 to 10. New players start low; 6 is today's feel
-- [ ] Coins for winning, plus bonuses for long rallies, perfect timing and beating stronger players. Losing still pays a little
-- [ ] Rising prices, so specialising and being an all-rounder are both real choices
-- [ ] Ladder: school hall → club → county → national → world tour, with a new venue at each step
-- [ ] Named rivals with a style (the smasher, the wall, the trickster), not just higher numbers
-- [ ] Training drills that pay coins: smash targets, footwork, timing
+- [x] Stats from 1 to 10. New players start low; 6 is today's feel
+- [x] Coins for winning, plus bonuses for long rallies, perfect timing and beating stronger players. Losing still pays a little
+- [x] Rising prices, so specialising and being an all-rounder are both real choices
+- [x] Ladder: school hall → club → county → national → world tour, with a new venue at each step
+- [x] Named rivals with a style (the smasher, the wall, the trickster), not just higher numbers
+- [x] Smash drill that pays coins
+- [ ] Footwork and timing drills
 - [ ] Rackets, shoes and kit: mostly looks, with small trade-offs
 - [ ] Daily challenge
 
-Known from the first simulations (best against worst in one stat, share of points won): speed 65%, control 65%, footwork 61%, stamina 57%, timing 54%, but **smash 51% and jump 46%**. Those two have to become worth buying.
+Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`). A middling computer player wins 66 to 72% of matches at every stage and plays about seven per stage (`node tools/ladder.js`). A person is not the computer, so real playtests decide the rest.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
@@ -167,6 +168,7 @@ Still open:
 | --- | --- |
 | `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics |
 | `stats.js` | What each stat from 1 to 10 does to a player |
+| `career.js`, `careerUi.js` | Career rules; career screens |
 | `ai.js` | Computer opponents |
 | `character.js`, `body.js`, `shapes.js` | Player poses and bodies |
 | `scene.js`, `room.js` | Court, hall, crowd |

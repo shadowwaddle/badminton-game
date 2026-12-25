@@ -14,11 +14,11 @@ export const pingPitch = streak => {
 export const smashPower = kmh => clamp01((kmh - 180) / 150);
 export const crowdLevel = shots => clamp01((shots - 2) / 22);
 // Who is one point from the match: 0, 1 or -1 for nobody.
-export function matchPoint(score, games, target) {
+export function matchPoint(score, games, target, win = 2) {
   const cap = target === 21 ? 30 : 15;
   return [0, 1].findIndex(i => {
     const next = score[i] + 1;
-    return games[i] === 1 && ((next >= target && next - score[1 - i] >= 2) || next >= cap);
+    return games[i] === win - 1 && ((next >= target && next - score[1 - i] >= 2) || next >= cap);
   });
 }
 // One of n versions of a sound, never the same one twice running.

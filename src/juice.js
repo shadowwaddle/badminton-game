@@ -432,7 +432,7 @@ export function react(e) {
       buzz([60, 60, 60, 60, 120]);
     }
   } else if (e.type === 'next') {
-    if (matchPoint(g.score, g.games, g.target) >= 0) callout('Match point');
+    if (matchPoint(g.score, g.games, g.target, g.win) >= 0) callout('Match point');
   }
 }
 const you = () => S.game.players[0];
@@ -487,7 +487,8 @@ export function update(real, dt, ms) {
 
   // The crowd: louder and livelier the longer the rally, hushed with a heartbeat at match point.
   const rally = playing && S.game.phase === 'rally',
-    tense = playing && S.game.phase !== 'over' && matchPoint(S.game.score, S.game.games, S.game.target) >= 0,
+    tense =
+      playing && S.game.phase !== 'over' && matchPoint(S.game.score, S.game.games, S.game.target, S.game.win) >= 0,
     heat = rally ? crowdLevel(S.game.shots) : 0;
   if (tense !== isMatchPoint) {
     isMatchPoint = tense;
@@ -577,7 +578,7 @@ const opener = (id, before) => {
   };
   before(b);
 };
-opener('settingsOpen', b => $('play').after(b));
+opener('settingsOpen', b => $('play').parentElement.after(b));
 opener('settingsPause', b => $('quit').before(b));
 apply();
 

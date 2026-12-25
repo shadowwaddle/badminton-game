@@ -1,21 +1,25 @@
 /* Career: the same dark panels, coral edge and pixel type as the match display. */
-.go {
+.modes {
   display: flex;
   gap: 8px;
   margin: 12px 0 18px;
 }
-.go button {
+.modes button {
   flex: 1;
-}
-.go #play {
   margin: 0;
+  padding: 10px 6px;
+  font-size: 26px;
+  white-space: nowrap;
+}
+.modes #play {
+  margin: 0;
+  font-size: 26px;
 }
 #careerBtn {
-  background: #272c5c;
-  box-shadow: inset 0 -3px 0 var(--coral);
+  background: #2f7f66;
 }
 @media (max-height: 500px) {
-  .go {
+  .modes {
     margin: 6px 0 10px;
   }
 }

@@ -94,6 +94,7 @@ function enter(game, me, them) {
 }
 function toMenu() {
   S.mode = 'menu';
+  S.paused = false;
   S.game = demo();
   S.replay = null;
   S.replayDue = 0;
@@ -251,7 +252,7 @@ let lastRaw = performance.now(),
   first = true;
 function frame(ms) {
   requestAnimationFrame(frame);
-  const real = Math.min(0.05, (ms - last) / 1000);
+  const real = Math.max(0, Math.min(0.05, (ms - last) / 1000)); // the first frame can be stamped before the page finished loading
   last = ms;
   touch.tick();
   if (S.mode === 'play' && !S.paused && !document.hidden) watchPace((ms - lastRaw) / 1000);

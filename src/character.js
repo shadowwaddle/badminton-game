@@ -72,6 +72,7 @@ function placeFeet(m, dt, homes, vel, moving, run = 0) {
 }
 
 export function makePose(p, game, m, dt) {
+  dt = Math.max(0, dt); // never backwards: one bad frame would stay in the pose for good
   const now = game.now,
     s = p.side,
     fwd0 = V(0, 0, -s),
