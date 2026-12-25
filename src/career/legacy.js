@@ -10,7 +10,10 @@ export function endingFor(c) {
   if (f.gold) return 'gold';
   if (f.world_champ) return 'double';
   if (c.nico >= 60) return 'pair';
-  if (c.family + c.friend >= 110 && (c.flags.helped_sam || c.flags.mentor || (c.trust[c.coach] ?? 0) >= 70)) return 'coach';
+  // you gave time to people: someone you taught, or a coach who became a friend
+  const taught = f.helped_sam || f.mentor,
+    close = c.family + c.friend;
+  if ((taught && close >= 60) || (close >= 110 && (c.trust[c.coach] ?? 0) >= 70)) return 'coach';
   return games >= 3 || f.silver || f.team_medal ? 'tour' : 'quiet';
 }
 export function legacy(c) {

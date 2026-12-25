@@ -167,7 +167,7 @@ export function tally(t, e, game) {
       t.run = Math.max(t.run, t.streak);
       if (e.clean && t.last) {
         t.clean++;
-        if (/smash|kill/i.test(t.last.name)) t.smash++;
+        if (/smash/i.test(t.last.name)) t.smash++;
         if (t.last.z < 2.2 || /net/i.test(t.last.name)) t.net++;
       } else if (t.last && t.last.z < 2.2) t.net++;
     } else {
@@ -214,7 +214,11 @@ export function finishMatch(c, setup, { won, score, tally: t }) {
   const nth = core.clamp(c.ch, 1, 5);
   c.rep = core.clamp(c.rep + (won ? 1 + (RIVALS[foe.id] ? 2 : 0) : 0));
   if (won) addPoints(c, 8 + nth * 2);
-  if (spec.flagOnWin && spec.kind === 'match' && won) c.flags[spec.flagOnWin] = true;
+  if (spec.flagOnWin && spec.kind === 'match' && won) {
+    c.flags[spec.flagOnWin] = true;
+    c.rep = core.clamp(c.rep + 4);
+    notes.push('You are on the varsity team. Reputation +4.');
+  }
 
   const vars = { score: `${score[0]}-${score[1]}`, cup: where };
   let cupDone = false,

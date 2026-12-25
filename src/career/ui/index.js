@@ -1,0 +1,315 @@
+// The glue between a career and the screen: shows what the career is waiting for, acts on the buttons, and runs matches and drills.
+import * as THREE from 'three';
+import { S, $, save, keep, touchy } from '../../state.js';
+import { scene, hall, dress } from '../../stage.js';
+import { unlock } from '../../audio.js';
+import { Game } from '../../game.js';
+import * as career from '../index.js';
+import * as views from './views.js';
+import { lookOf } from './html.js';
+import '../career.css';
+
+const short = name => name.split(' ')[0];
+
+// enter: put a game on screen. menu: back to the main menu.
+export function initCareer({ enter, menu }) {
+  const el = $('career');
+  let c = career.restore(save.career),
+    live = null, // the match or drill on screen
+    open = false, // career screens are up
+    over = null; // a screen on top of the story: 'draw' or 'reset'
+  const ui = { tab: 'Stats', pick: null, stat: null, said: '', draft: null };
+
+  const marker = new THREE.Mesh(
+    new THREE.RingGeometry(0.8, 1, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0.9, depthWrite: false }),
+  );
+  marker.rotation.x = -Math.PI / 2;
+  marker.visible = false;
+  marker.renderOrder = 3;
+  scene.add(marker);
+  const goal = document.createElement('div');
+  goal.id = 'cr-goal';
+  goal.hidden = true;
+  $('hud').append(goal);
+
+  const store = () => {
+    save.career = c;
+    keep();
+  };
+  function dressUp(foe = 'nico', venue) {
+    dress(0, career.playerLook(c));
+    dress(1, lookOf(c, foe));
+    hall.venue(venue ?? career.chapter(c).venue);
+  }
+
+  function render() {
+    open = true;
+    const item = c ? career.current(c) : null;
+    if (item) store();
+    let name, html;
+    if (!c) {
+      ui.draft ??= { name: '', kit: 'blue', woman: false, skin: career.SKINS[2], hair: career.HAIRS[1], hairStyle: 'short' };
+      [name, html] = ['new', views.create(ui)];
+    } else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
+    else if (over === 'draw' && c.cup) [name, html] = ['draw', views.bracket(c, c.cup)];
+    else if (item.t === 'plan') [name, html] = ['hub', views.hub(c, ui)];
+    else if (item.t === 'match') {
+      const setup = career.matchSetup(c);
+      store(); // someone met once is remembered
+      dressUp(setup.id, setup.venue);
+      [name, html] = ['match', views.prematch(c, setup)];
+    } else
+      [name, html] = {
+        title: () => ['card', views.title(c)],
+        event: () => ['event', views.event(c, item)],
+        result: () => ['result', views.result(c, item.data)],
+        recap: () => ['card', views.recap(c)],
+        crossroads: () => ['cross', views.crossroads(c)],
+        ending: () => ['card', views.ending(c)],
+      }[item.t]();
+    const same = el.dataset.screen === name,
+      scrolls = same ? [...el.querySelectorAll('[class]')].filter(x => x.scrollTop).map(x => [x.className, x.scrollTop]) : [];
+    el.innerHTML = html;
+    el.dataset.screen = name;
+    el.className = `cr-${name}`;
+    el.hidden = false;
+    for (const [cls, top] of scrolls) {
+      const x = [...el.querySelectorAll('[class]')].find(n => n.className === cls);
+      if (x) x.scrollTop = top;
+    }
+    if (!same) el.scrollTop = 0;
+    $('menu').hidden = true;
+  }
+  // Out of a match (or from the main menu) to the career screens.
+  function visit() {
+    menu();
+    if (c) dressUp();
+    render();
+  }
+  function next() {
+    career.advance(c);
+    ui.pick = ui.stat = null;
+    ui.said = '';
+    ui.tab = 'Stats';
+    store();
+    render();
+  }
+
+  function doActivity(id, opt) {
+    const said = career.act(c, id, opt);
+    ui.pick = ui.stat = null;
+    ui.said = said ?? '';
+    store();
+    render();
+  }
+
+  const DO = {
+    set(b) {
+      readName();
+      const { key, value } = b.dataset;
+      ui.draft[key] = key === 'kit' ? value : key === 'woman' ? !!value : +value;
+      if (key === 'woman') ui.draft.hairStyle = value ? 'ponytail' : 'short';
+    },
+    cycle() {
+      readName();
+      const all = career.HAIR_STYLES;
+      ui.draft.hairStyle = all[(all.indexOf(ui.draft.hairStyle) + 1) % all.length];
+    },
+    start() {
+      readName();
+      c = career.newCareer({ ...ui.draft, name: ui.draft.name || 'You' });
+      ui.draft = null;
+      store();
+      dressUp();
+    },
+    menu: () => (menu(), false),
+    next: () => (next(), false),
+    close: () => void (over = null),
+    draw: () => void (over = 'draw'),
+    reset: () => void (over = 'reset'),
+    wipe() {
+      c = null;
+      over = null;
+      store();
+    },
+    tab(b) {
+      ui.tab = b.dataset.key;
+      // read once they have been looked at
+      if (ui.tab !== 'Phone') for (const m of c.feed) m.new = false;
+    },
+    help(b) {
+      ui.said = `${b.dataset.key}: ${views.HELP[b.dataset.key]}`;
+      ui.pick = ui.stat = null;
+    },
+    act(b) {
+      const id = b.dataset.key;
+      if (id === 'train' || id === 'lesson') ui.pick = id;
+      else return (doActivity(id), false);
+    },
+    back() {
+      if (ui.stat) ui.stat = null;
+      else ui.pick = null;
+    },
+    stat(b) {
+      const stat = b.dataset.key;
+      if (ui.pick === 'train' && career.DRILL_FOR[stat]) ui.stat = stat;
+      else return (doActivity(ui.pick, { stat }), false);
+    },
+    skip: () => (doActivity('train', { stat: ui.stat }), false),
+    drill: () => (drill(), false),
+    buy(b) {
+      if (career.buy(c, b.dataset.key)) store();
+    },
+    hire(b) {
+      if (career.hire(c, b.dataset.key)) {
+        ui.said = `${career.coach(c).name}: "${career.coach(c).hello}"`;
+        store();
+      }
+    },
+    choose(b) {
+      career.decide(c, career.current(c).id, +b.dataset.i);
+      store();
+    },
+    path(b) {
+      if (career.takePath(c, b.dataset.key)) {
+        store();
+        dressUp();
+      }
+    },
+    play: () => (play(), false),
+  };
+  const readName = () => ($('cr-name') ? (ui.draft.name = $('cr-name').value) : null);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button[data-do]');
+    if (!b || b.disabled) return;
+    if (DO[b.dataset.do](b) !== false) render();
+  });
+  el.addEventListener('input', e => {
+    if (e.target.id === 'cr-name') ui.draft.name = e.target.value;
+  });
+
+  function begin(game, them, extra) {
+    unlock();
+    el.hidden = true;
+    open = false;
+    over = null;
+    enter(game, short(c.name), them);
+    live = extra;
+    live.game = game;
+    $('hud').classList.toggle('drill', !!extra.drill);
+  }
+  function play() {
+    const setup = career.matchSetup(c),
+      game = new Game({ ...setup.options, assist: save.settings.assist === '1' });
+    begin(game, setup.foe.short, { setup, tally: career.newTally() });
+    dressUp(setup.id, setup.venue);
+  }
+  function drill() {
+    const stat = ui.stat,
+      d = new career.Drill(career.DRILL_FOR[stat], career.effective(c).stats, { name: c.name });
+    d.game.assist = save.settings.assist === '1';
+    begin(d.game, 'Feeder', { drill: d, stat });
+    dressUp(c.coach);
+  }
+  function endScreen(show, wait) {
+    live.show = show;
+    live.due = performance.now() + wait;
+  }
+
+  $('careerBtn').onclick = () => {
+    over = null;
+    visit();
+  };
+
+  return {
+    get active() {
+      return !!live || open;
+    },
+    // every event of the match on screen
+    event(e) {
+      if (!live || live.show) return;
+      if (live.drill) {
+        live.drill.event(e);
+        S.replayDue = 0;
+        return;
+      }
+      career.tally(live.tally, e, live.game);
+      if (e.type === 'match') {
+        // paid for now: closing the page from here loses nothing
+        career.finishMatch(c, live.setup, { won: e.winner === 0, score: e.score, tally: live.tally });
+        store();
+        endScreen(visit, 1800);
+      }
+    },
+    // once a frame, after everything else has written to the screen
+    frame() {
+      if (!live) {
+        goal.hidden = true;
+        return;
+      }
+      const d = live.drill;
+      goal.hidden = !!d;
+      if (d) {
+        const done = d.tick();
+        S.replayDue = 0;
+        marker.visible = !d.done;
+        marker.scale.setScalar(d.spec.radius);
+        marker.position.set(d.target.x, 0.028, d.target.z);
+        const count = `${d.spec.title} ${d.fed}/${d.spec.feeds} · ${d.hits} good`;
+        if ($('rally').textContent !== count) $('rally').textContent = count;
+        if (!S.paused) {
+          const tip = d.note || (d.fed === 1 && d.game.shots < 2 ? `<small>${d.spec.tip[touchy ? 0 : 1]}</small>` : '');
+          if ($('call').innerHTML !== tip) $('call').innerHTML = tip;
+        }
+        if (done && !live.show) {
+          const { stat } = live,
+            score = d.score,
+            hits = `${d.hits} of ${d.spec.feeds}`;
+          const said = career.act(c, 'train', { stat, drill: score });
+          ui.pick = ui.stat = null;
+          ui.said = `${d.spec.title}: ${hits} good. ${said ?? ''}`;
+          store();
+          endScreen(visit, 900);
+        }
+      } else {
+        const g = live.setup.goal,
+          n = career.goalProgress(g, live.tally),
+          text = `${g.label} <b>${n}/${g.n}</b>`;
+        if (goal.innerHTML !== text) goal.innerHTML = text;
+        goal.className = (g.kind === 'tidy' ? n > g.n : n >= g.n) ? (g.kind === 'tidy' ? 'lost' : 'met') : '';
+      }
+      if (live.show) {
+        $('choices').hidden = true;
+        if (performance.now() >= live.due) this.again();
+      }
+    },
+    // "play again" pressed when a career match has ended
+    again() {
+      const show = live?.show;
+      if (!show) return;
+      live = null;
+      marker.visible = false;
+      S.replay = null;
+      S.replayDue = 0;
+      $('hud').hidden = true;
+      show();
+    },
+    // left a match part way: no result
+    quit() {
+      visit();
+    },
+    // the main menu is taking over
+    leave() {
+      live = null;
+      open = false;
+      el.hidden = true;
+      marker.visible = false;
+      goal.hidden = true;
+      $('hud').classList.remove('drill');
+      dress(0);
+      dress(1);
+      hall.venue();
+    },
+  };
+}

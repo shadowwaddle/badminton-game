@@ -94,6 +94,7 @@ export const LEGACY = [
   ['mentor', 'Talked a junior out of quitting.'],
   ['dropped_volt', 'Gave up the fizzy-drink money.'],
   ['flag_bearer', 'Carried the flag at the Concord Games.'],
+  ['wristband', 'Played the Games in another man\'s damp wristband.'],
   ['kept_frog', 'Kept the rubber frog.'],
   ['peace', 'Told Nico the truth the night before the end.'],
   ['boring', 'Learned to do something boring at nine-all.'],

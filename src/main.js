@@ -29,7 +29,7 @@ import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { FX } from './surface.js';
-import { initCareer } from './careerUi.js';
+import { initCareer } from './career/ui/index.js';
 
 const opts = save.settings;
 if (!LEVELS[opts.level]) opts.level = 'Club';

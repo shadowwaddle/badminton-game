@@ -75,6 +75,10 @@ export const EVENTS = [
   ev('selection', [5], 'official', 'The Concord Games. You are in the national squad. There is also a vote for who carries the flag in, if you want your name in it.', [
     ['Put your name in', 'You practise holding a broom upright in the hotel corridor.', { r: 8, e: -10, flag: 'flag_bearer' }],
     ['Stay off your feet', 'You watch the opening on a screen with your legs up.', { e: 20, k: -15 }],
+  ], set({ need: { rank: 4 } })),
+  ev('reserve', [5], 'official', 'Your ranking says reserve. Then a squad-mate turns an ankle on a hotel stair. You are in. Try to look sorry.', [
+    ['Visit him first', 'He gives you his lucky wristband. It is damp.', { f: 8, r: 4, e: -6, flag: 'wristband' }],
+    ['Get on court', 'Three hours before anyone else is up. You will take the place properly.', { e: -14, xp: { speed: 0.5, control: 0.5 } }],
   ], set()),
   ev('games_eve', [5], 'nico', 'Whatever happens tomorrow. ... No. I had a whole thing. It has gone. Just: it was good that it was you.', [
     ['"It was good it was you."', 'He nods for too long and walks into a door.', { n: 20, f: 8, flag: 'peace' }],
@@ -244,6 +248,7 @@ export const EVENTS = [
   ev('van', [3, 4], 'tomas', 'My van goes to the next event. It mostly goes. Split the fuel and you get the seat with a belt.', [
     ['Ride with him', 'It breaks down once. You learn his whole childhood.', { c: -10, e: -8, fr: 4, flag: 'tomas_pal', f: 5 }],
     ['Take the train', 'Quiet, punctual, dear.', { c: -35, e: 8 }],
+    ['Skip that one', 'He sends a photo of the van on a hard shoulder. Vindicated.', { e: 10, r: -2 }],
   ], { need: { coins: 35 } }),
   ev('tomas_pair', [4, 5], 'tomas', 'I have done my shoulder. No smashing till spring. Who am I without smashing?', [
     ['Teach him a drop', 'He is appalling at it and very happy.', { e: -10, xp: { control: 0.4 }, f: 6, flag: 'tomas_drop' }],

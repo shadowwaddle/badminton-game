@@ -4,7 +4,7 @@ import { CHAPTERS, PATHS, chapterFor, TABLE_RIVALS } from './data/chapters.js';
 import { EVENTS, EVENT } from './data/events.js';
 import { COACHES, KITS, RIVALS, FOLK, SKINS, HAIRS, HAIR_STYLES } from './data/people.js';
 import { MESSAGES } from './data/messages.js';
-import { makeCup, makeTie, makeTable, tickTable } from './cups.js';
+import { makeCup, makeTie, makeTable, tickTable, standings } from './cups.js';
 
 export const START = { speed: 3, footwork: 3, jump: 2, smash: 2, control: 2, timing: 3, stamina: 3 };
 // PRICES[n - 1] buys a stat from n to n + 1
@@ -12,6 +12,8 @@ export const PRICES = [45, 60, 80, 110, 145, 190, 250, 330, 430];
 // NEED[n - 1] is how much training takes a stat from n to n + 1
 const NEED = [1.6, 1.6, 1.9, 2.3, 2.8, 3.5, 4.5, 6, 8];
 export const SLOTS = 2;
+export const RANK_REP = 8,
+  RANK_COINS = 60;
 export const INJURY_WEEKS = 2;
 
 export const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
@@ -263,9 +265,11 @@ export function eligible(c, e) {
   if (n.path && c.path !== n.path) return false;
   if (n.rep && c.rep < n.rep) return false;
   if (n.coins && c.coins < n.coins) return false;
+  if (n.rank && rankOf(c) > n.rank) return false;
   if (n.under && !Object.entries(n.under).every(([k, v]) => c[k] < v)) return false;
   return true;
 }
+export const rankOf = c => standings(c).findIndex(r => r.id === 'you') + 1;
 function drawEvent(c) {
   const can = EVENTS.filter(e => e.pool && eligible(c, e));
   if (!can.length) return null;
@@ -280,7 +284,8 @@ export function canChoose(c, e, i) {
 // Applies a choice. Returns what happened and what changed, for the screen.
 export function decide(c, id, i) {
   const e = EVENT[id];
-  if (!e || !canChoose(c, e, i)) return null;
+  const item = c.queue[0];
+  if (!e || !canChoose(c, e, i) || item?.done) return null;
   const [, outcome, fx] = e.choices[i],
     changes = [];
   c.seen[id] = i + 1;
@@ -313,7 +318,9 @@ export function decide(c, id, i) {
     c.trust[fx.coach] ??= 30;
     changes.push([`Coach: ${COACHES[fx.coach].name}`, 1]);
   }
-  return { outcome, changes };
+  const result = { outcome, changes };
+  if (item?.id === id) item.done = result; // saved, so reloading cannot choose twice
+  return result;
 }
 
 // ---- moving through time
@@ -366,7 +373,6 @@ function startWeek(c) {
     else if (c.strain > 35 && rand(c) < (c.strain - 35) / 110) {
       c.injured = INJURY_WEEKS;
       c.strain = 25;
-      c.flags.been_hurt = true;
       send(c, 'injury');
     }
     if (c.energy < 30) send(c, 'tired');
@@ -375,7 +381,8 @@ function startWeek(c) {
   const play = w.play;
   if (play?.kind === 'cup') c.cup = makeCup(c, play);
   if (play?.kind === 'tie') c.tie = makeTie(c, play);
-  const event = w.event && eligible(c, EVENT[w.event]) ? w.event : drawEvent(c);
+  // a week may name one story, or several of which the first that fits is told
+  const event = [w.event ?? []].flat().find(id => eligible(c, EVENT[id])) ?? drawEvent(c);
   if (event) c.queue.push({ t: 'event', id: event });
   // a second story some training weeks, so that each chapter has more to it than matches
   if (!play && !w.event && rand(c) < 0.5) {
@@ -387,7 +394,7 @@ function startWeek(c) {
 }
 
 function endChapter(c) {
-  const rank = [...c.table].sort((a, b) => b.pts - a.pts).findIndex(r => r.id === 'you') + 1;
+  const rank = rankOf(c);
   c.record.push({
     ch: c.ch,
     played: c.played - c.wins0.played,
@@ -395,6 +402,11 @@ function endChapter(c) {
     titles: c.titles.slice(c.wins0.titles),
     rank,
   });
+  // finishing near the top of the table is noticed
+  if (rank <= 3) {
+    c.rep = clamp(c.rep + RANK_REP);
+    c.coins += RANK_COINS;
+  }
   c.queue.push({ t: 'recap' });
 }
 

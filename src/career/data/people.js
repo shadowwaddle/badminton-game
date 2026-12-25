@@ -352,7 +352,7 @@ export function extraLook(i) {
     woman,
     SKINS[(i * 5 + 1) % SKINS.length],
     HAIRS[(i * 3) % 5],
-    HAIR_STYLES[(i * 7 + (woman ? 2 : 0)) % 6],
+    (woman ? ['ponytail', 'bun', 'long', 'short'] : ['short', 'spiky', 'buzz', 'short'])[(i * 3) % 4],
     shirts[i % shirts.length],
     0x23252e,
     { headband: i % 4 === 1 ? 0xf2c14d : null, glasses: i % 7 === 3, number: String(2 + ((i * 11) % 90)) },

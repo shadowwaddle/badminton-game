@@ -178,7 +178,7 @@ if (process.argv[1] === me) {
       };
     const seeds = n => Array.from({ length: n }, (_, i) => i + 1);
     if (mode === 'builds') {
-      const n = +(arg ?? 8);
+      const n = +(arg ?? 3);
       for (const build of Object.keys(BUILDS)) report(build, await all(seeds(n).map(seed => ({ seed, opt: { build } }))));
     } else {
       const n = +(mode ?? 5);

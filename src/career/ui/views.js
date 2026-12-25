@@ -1,0 +1,314 @@
+// The screens, as HTML. Nothing here changes the career: buttons carry data-do, and index.js acts on them.
+import * as career from '../index.js';
+import { STATS } from '../../stats.js';
+import { esc, hex, face, lookOf, nameOf, btn, meter, fill } from './html.js';
+
+export function create(ui) {
+  const d = ui.draft,
+    look = career.playerLook(career.newCareer({ ...d, seed: 1 })),
+    swatch = (key, value, colour, label) =>
+      `<button data-do="set" data-key="${key}" data-value="${value}" class="cr-swatch ${d[key] === value ? 'on' : ''}" style="--kit:${hex(colour)}" aria-label="${label}"></button>`;
+  return `<div class="cr-panel cr-create">
+    <div class="cr-me">${face(look, 'happy', 'big')}<input id="cr-name" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Your name" value="${esc(d.name)}"></div>
+    <div class="cr-form">
+      <h2>New career</h2>
+      <p>Eight years, from a school hall to the Concord Games.</p>
+      <div class="cr-pick"><span>Body</span>${btn('set', 'A', d.woman ? '' : 'on', 'data-key="woman" data-value=""')}${btn('set', 'B', d.woman ? 'on' : '', 'data-key="woman" data-value="1"')}
+        ${btn('cycle', `Hair: ${d.hairStyle}`)}</div>
+      <div class="cr-pick"><span>Skin</span>${career.SKINS.map((v, i) => swatch('skin', v, v, `Skin ${i + 1}`)).join('')}</div>
+      <div class="cr-pick"><span>Hair</span>${career.HAIRS.map((v, i) => swatch('hair', v, v, `Hair ${i + 1}`)).join('')}</div>
+      <div class="cr-pick"><span>Kit</span>${Object.entries(career.KITS)
+        .map(([id, k]) => swatch('kit', id, k.shirt, k.label))
+        .join('')}</div>
+      <div class="cr-row">${btn('menu', 'Back')}${btn('start', 'Start', 'cr-main')}</div>
+    </div></div>`;
+}
+
+export function title(c) {
+  const ch = career.chapter(c),
+    k = career.coach(c);
+  return `<div class="cr-card">
+    <small>Chapter ${ch.n} of 5 · Year ${ch.year} · Age ${ch.age}</small>
+    <h1>${career.TITLES[ch.n]}</h1>
+    <h3>${ch.place}</h3>
+    <p>${ch.blurb}</p>
+    <div class="cr-cast">${face(career.playerLook(c))}<span>Coach: ${k.name}</span>${face(k.look, 'neutral')}</div>
+    <div class="cr-row">${btn('menu', 'Menu')}${btn('next', 'Begin', 'cr-main')}</div></div>`;
+}
+
+const chips = changes =>
+  changes
+    .map(([label, v]) => {
+      const training = label.includes('training') || label.includes(' up to ') || label.startsWith('Coach:'),
+        good = label === 'Strain' ? v < 0 : v > 0;
+      return `<b class="cr-chip ${good || training ? 'good' : 'bad'}">${esc(label)}${training ? '' : ` ${v > 0 ? '+' : ''}${v}`}</b>`;
+    })
+    .join('');
+export function event(c, item) {
+  const e = career.EVENT[item.id],
+    who = career.speaker(c, e.who),
+    done = item.done,
+    net = done ? done.changes.reduce((s, [l, v]) => s + (l === 'Strain' ? -v : Math.sign(v)), 0) : 0,
+    mood = done ? (net > 0 ? 'happy' : net < 0 ? 'sad' : 'neutral') : e.who === 'nico' && c.nico < -25 ? 'angry' : 'neutral';
+  return `<div class="cr-talk">
+    <figure>${face(who.look, mood, 'big')}<figcaption>${who.name}</figcaption></figure>
+    <div class="cr-panel cr-speech">
+      ${
+        done
+          ? `<p class="cr-out">${fill(c, done.outcome)}</p><div class="cr-chips">${chips(done.changes)}</div>
+             <div class="cr-row">${btn('next', 'Carry on', 'cr-main')}</div>`
+          : `<p>${fill(c, e.text)}</p><div class="cr-choices">${e.choices
+              .map(([label], i) => btn('choose', fill(c, label), '', `data-i="${i}" ${career.canChoose(c, e, i) ? '' : 'disabled'}`))
+              .join('')}</div>`
+      }
+    </div></div>`;
+}
+
+// what each number is for, in a few words
+const HELP = {
+  Energy: 'Under 35 your legs are slower in matches. Training under 40 counts less and risks injury.',
+  Form: 'Above 50 lifts every stat in a match, below 50 lowers it, by up to half a point.',
+  Coins: 'Pay for lessons, physio and stat points.',
+  Rep: 'Opens coaches, sponsors and the academy. Wins and titles raise it.',
+  Grades: 'Below 35 costs you a slot for extra study. A college scholarship needs 55.',
+  Strain: 'Above 35 you may get injured. Rest or see the physio.',
+  Family: 'At 70 they slip you 8 coins a week. Under 30 your form suffers.',
+  Jo: 'At 75 Jo films your opponents for you. Under 30 your form suffers.',
+};
+export { HELP };
+function status(c) {
+  const list = [
+    ['Energy', c.energy, c.energy < 35],
+    ['Form', c.form, c.form < 40],
+    ['Strain', c.strain, c.strain > 35],
+    ['Rep', c.rep],
+    career.chapter(c).school && ['Grades', c.grades, c.grades < 45],
+    ['Family', c.family, c.family < 30],
+    ['Jo', c.friend, c.friend < 30],
+  ].filter(Boolean);
+  return `<div class="cr-status">${list
+    .map(([k, v, warn]) => btn('help', `${k} <b>${Math.round(v)}</b>`, warn ? 'warn' : '', `data-key="${k}"`))
+    .join('')}</div>`;
+}
+
+function calendar(c) {
+  const weeks = career.chapter(c).weeks;
+  return `<ol class="cr-cal">${weeks
+    .map(
+      (w, i) =>
+        `<li class="${i < c.week ? 'done' : i === c.week ? 'now' : ''} ${w.play?.kind ?? ''}" title="${w.play?.name ?? 'Training'}"><span>${w.month}</span><b>${w.play ? { cup: 'Cup', tie: 'Tie', match: 'Match' }[w.play.kind] : '·'}</b></li>`,
+    )
+    .join('')}</ol>`;
+}
+
+function activities(c, ui) {
+  if (ui.pick) {
+    const k = career.coach(c),
+      stat = ui.stat;
+    if (stat)
+      return `<h3>${STATS[stat]}</h3><p>Practise it on court for a bigger gain, or train without playing.</p>
+        <div class="cr-row">${btn('drill', `${career.DRILLS[career.DRILL_FOR[stat]].title} drill`, 'cr-main')}${btn('skip', 'Train without playing')}</div>
+        <div class="cr-row">${btn('back', 'Back')}</div>`;
+    return `<h3>${ui.pick === 'train' ? 'Train what?' : `Lesson with ${k.name}: ${career.lessonPrice(c)} coins`}</h3>
+      <div class="cr-focus">${Object.entries(STATS)
+        .map(([id, label]) =>
+          btn(
+            'stat',
+            `${label}${k.spec.includes(id) ? ' ★' : ''}<small>${c.stats[id]}${c.stats[id] < 10 ? ` · ${Math.round(c.xp[id] * 100)}%` : ''}</small>`,
+            '',
+            `data-key="${id}" ${c.stats[id] >= 10 ? 'disabled' : ''}`,
+          ),
+        )
+        .join('')}${btn('back', 'Back')}</div>
+      <p>★ your coach's speciality: counts 25% more.</p>`;
+  }
+  const play = career.nextPlay(c),
+    full = c.used >= career.SLOTS;
+  return `<h3>This week <span>${c.used}/${career.SLOTS}</span></h3>
+    <div class="cr-acts">${career
+      .available(c)
+      .map(a => {
+        const e = a.energy > 0 ? `+${a.energy}` : `${a.energy}`;
+        return btn(
+          'act',
+          `${a.label}<small>${a.why && a.why !== 'Week is full' ? a.why : `${e} energy${a.cost ? ` · ${a.cost}c` : a.id === 'work' ? ` · +${career.workPay(c)}c` : ''}`}</small>`,
+          '',
+          `data-key="${a.id}" ${a.why ? 'disabled' : ''} title="${a.note}"`,
+        );
+      })
+      .join('')}</div>
+    <p class="cr-said">${esc(ui.said || (full ? 'That is your week.' : play ? `Coming up: ${play.name}. Two things first.` : 'Pick two things to do.'))}</p>
+    <div class="cr-row">${btn('next', play ? `To the ${play.kind === 'cup' ? 'draw' : 'match'}` : full ? 'End the week' : 'Skip the rest', full || play ? 'cr-main' : '')}</div>`;
+}
+
+const TABS = ['Stats', 'Coach', 'Rivals', 'Phone', 'Table'];
+function side(c, ui) {
+  const unread = c.feed.filter(m => m.new).length;
+  return `<nav class="cr-tabs">${TABS.map(t =>
+    btn('tab', t === 'Phone' && unread ? `${t} <b>${unread > 9 ? '9+' : unread}</b>` : t, ui.tab === t ? 'on' : '', `data-key="${t}"`),
+  ).join('')}</nav><div class="cr-body">${PANELS[ui.tab](c)}</div>`;
+}
+const PANELS = {
+  Stats: c =>
+    Object.entries(STATS)
+      .map(([k, label]) => {
+        const n = c.stats[k],
+          cost = career.price(n);
+        return `<div class="cr-stat"><span>${label}</span><div>${meter(n)}<i class="cr-xp" style="--p:${c.xp[k]}"></i></div><b>${n}</b>
+        ${btn('buy', cost === null ? 'Max' : `+ ${cost}`, 'cr-buy', `data-key="${k}" aria-label="Buy ${label}" ${cost === null || c.coins < cost ? 'disabled' : ''}`)}</div>`;
+      })
+      .join('') + '<p class="cr-note">Buy a whole point with coins, or fill the thin bar by training.</p>',
+  Coach: c =>
+    Object.entries(career.COACHES)
+      .map(([id, k]) => {
+        const block = career.coachBlock(c, id),
+          mine = c.coach === id,
+          trust = c.trust[id] ?? 0;
+        if (block && !mine && id === 'bao' && !c.flags.bao) return '';
+        return `<div class="cr-person ${mine ? 'mine' : ''}">${face(k.look, mine && trust >= 60 ? 'happy' : 'neutral')}
+          <div><h4>${k.name} <small>${k.title}</small></h4>
+          <p>"${k.creed}"</p>
+          <p class="cr-note">Teaches ${k.spec.map(s => STATS[s].toLowerCase()).join(', ')} · lesson ${Math.round(k.price * (c.ch >= 4 ? 1.3 : 1))}c</p>
+          <p class="cr-note">${mine ? `Trust ${trust}. At 60: ${k.perk.label}${trust >= 60 ? ' (yours)' : ', and sharper advice'}.` : `At 60 trust: ${k.perk.label}.`}</p></div>
+          ${mine ? '<em>Yours</em>' : btn('hire', block ?? 'Switch', 'cr-hire', `data-key="${id}" ${block ? 'disabled' : ''}`)}</div>`;
+      })
+      .join(''),
+  Rivals: c =>
+    Object.entries(career.RIVALS)
+      .filter(([id]) => id === 'nico' || c.h2h[id] || career.chapter(c).weeks.some(w => w.play?.foe === id || w.play?.seeds?.includes(id)))
+      .map(([id, r]) => {
+        const h = c.h2h[id],
+          mood = id === 'nico' ? (c.nico < -30 ? 'angry' : c.nico > 30 ? 'happy' : 'neutral') : 'neutral';
+        return `<div class="cr-person">${face(r.look, mood)}<div><h4>${r.name} <small>${career.STYLES[r.style].label}</small></h4>
+          <p>${r.blurb}</p><p class="cr-note">${h ? `You ${h.w}, ${r.short} ${h.l}. Last: ${h.last.score.join('-')} at the ${h.last.where}.` : 'Not met on court yet.'}${
+            id === 'nico' ? ` He is ${c.nico < -30 ? 'cold' : c.nico < 25 ? 'wary' : c.nico < 60 ? 'warming' : 'a friend'}.` : ''
+          }</p></div></div>`;
+      })
+      .join(''),
+  Phone: c =>
+    c.feed.length
+      ? c.feed
+          .map(
+            m =>
+              `<div class="cr-msg ${m.new ? 'new' : ''}">${face(lookOf(c, m.from))}<div><h4>${nameOf(c, m.from)}</h4><p>${esc(m.text)}</p></div></div>`,
+          )
+          .join('')
+      : '<p class="cr-note">No messages.</p>',
+  Table: c =>
+    `<h4>${career.chapter(c).table}</h4><ol class="cr-table">${career
+      .standings(c)
+      .map(r => `<li class="${r.id === 'you' ? 'me' : ''}"><span>${esc(nameOf(c, r.id))}</span><b>${r.pts}</b></li>`)
+      .join('')}</ol><p class="cr-note">End the chapter in the top 3: +${career.RANK_REP} reputation and ${career.RANK_COINS} coins.</p>`,
+};
+
+export function hub(c, ui) {
+  const ch = career.chapter(c);
+  return `<header>${btn('menu', 'Menu')}
+      <div class="cr-title"><h2>${career.TITLES[ch.n]}</h2><span>${esc(c.name)} · ${ch.weeks[c.week].month}, age ${ch.age + (ch.n === 5 && c.week > 6 ? 1 : 0)}</span></div>
+      <b class="cr-coins">${c.coins} coins</b></header>
+    ${calendar(c)}
+    ${status(c)}
+    <section class="cr-panel cr-week">${activities(c, ui)}</section>
+    <section class="cr-panel cr-side">${side(c, ui)}</section>`;
+}
+
+export function bracket(c, cup) {
+  const cell = (m, id, i) =>
+    `<li class="${id === 'you' ? 'me' : ''} ${m?.winner && m.winner !== id ? 'out' : ''}"><span>${id ? esc(nameOf(c, id)) : '—'}</span><b>${m?.score?.[i] ?? ''}</b></li>`;
+  const columns = [];
+  for (let r = 0, n = cup.size / 2; n >= 1; r++, n /= 2) {
+    const round = cup.rounds[r];
+    columns.push(
+      `<div class="cr-round"><h4>${career.roundName(cup.size, r)}</h4>${Array.from({ length: n }, (_, k) => {
+        const m = round?.[k];
+        return `<ul>${cell(m, m?.a, 0)}${cell(m, m?.b, 1)}</ul>`;
+      }).join('')}</div>`,
+    );
+  }
+  return `<div class="cr-panel cr-draw"><header><h2>${cup.name}</h2><span>${cup.champion ? `Champion: ${esc(nameOf(c, cup.champion))}` : `Winner takes ${cup.prize} coins`}</span>${btn('close', 'Back', 'cr-main')}</header>
+    <div class="cr-rounds cr-s${cup.size}">${columns.join('')}</div></div>`;
+}
+
+export function prematch(c, s) {
+  const foe = s.foe,
+    r = career.RIVALS[foe.id],
+    h = c.h2h[foe.id],
+    line = career.banter(c, foe.id),
+    seen = s.mine.seen;
+  const rows = Object.entries(STATS)
+    .map(
+      ([k, label]) =>
+        `<li><b>${s.mine.stats[k].toFixed(1).replace('.0', '')}</b><div class="cr-left">${meter(s.mine.stats[k])}</div><span>${label}</span><div>${seen ? meter(foe.stats[k], 'foe') : '<i class="cr-bar unknown"></i>'}</div><b>${seen ? foe.stats[k].toFixed(1).replace('.0', '') : '?'}</b></li>`,
+    )
+    .join('');
+  return `<header>${btn('menu', 'Menu')}<div class="cr-title"><h2>${s.title}</h2><span>${s.round || (c.tie ? `${c.tie.us} v ${c.tie.them}` : career.chapter(c).place)}</span></div>
+      <span class="cr-format">${s.win > 1 ? 'Best of 3' : 'One game'} to ${s.target}</span></header>
+    <section class="cr-panel cr-vs">
+      <div class="cr-row cr-heads">
+        <figure>${face(career.playerLook(c), 'neutral', 'big')}<figcaption>${esc(c.name)}</figcaption></figure>
+        <div class="cr-h2h"><b>${h ? `${h.w} - ${h.l}` : 'VS'}</b><small>${h ? 'head to head' : 'first meeting'}</small></div>
+        <figure>${face(foe.look, r && foe.id === 'nico' && c.nico < -25 ? 'angry' : 'neutral', 'big')}<figcaption>${esc(foe.name)}</figcaption></figure>
+      </div>
+      <p><em>${career.STYLES[foe.style].label}.</em> ${career.STYLES[foe.style].note}</p>
+      ${line ? `<p class="cr-quote">"${esc(line)}"</p>` : ''}
+    </section>
+    <section class="cr-panel cr-plan">
+      <p class="cr-goal"><em>Coach's goal</em> ${s.goal.label} <b>+${s.goal.coins}c</b></p>
+      <p class="cr-advice">${face(career.coach(c).look)}<span>"${career.advice(c, foe)}"</span></p>
+      <ul class="cr-compare">${rows}</ul>
+      <p class="cr-note">${s.mine.why.join(' · ') || 'Nothing affecting your game today.'}${seen ? '' : ' · Scout in the week to see their numbers.'}</p>
+      <div class="cr-row">${c.cup ? btn('draw', 'Draw') : ''}${btn('play', 'Play', 'cr-main')}</div>
+    </section>`;
+}
+
+export function result(c, d) {
+  const foe = nameOf(c, d.foe),
+    mood = d.won ? 'sad' : 'happy';
+  return `<div class="cr-panel cr-result">
+    <div class="cr-score">${face(career.playerLook(c), d.won ? 'happy' : 'sad')}
+      <div><h2>${d.champion ? 'Champion!' : d.won ? 'You win' : `${esc(foe.split(' ')[0])} wins`}</h2><b>${d.score[0]} – ${d.score[1]}</b><small>${d.where}${d.round ? `, ${d.round.toLowerCase()}` : ''}</small></div>
+      ${face(lookOf(c, d.foe), mood)}</div>
+    ${d.notes.map(n => `<p>${esc(n)}</p>`).join('')}
+    <p class="${d.met ? 'cr-met' : 'cr-note'}">${d.met ? 'Goal met' : 'Goal missed'}: ${d.goal}</p>
+    <ul class="cr-lines">${d.lines.map((l, i) => `<li style="--i:${i}"><span>${esc(l.label)}</span><b>+${l.coins}</b></li>`).join('')}<li class="cr-total"><span>Coins</span><b>${d.total}</b></li></ul>
+    <div class="cr-row">${d.cup ? btn('draw', 'Draw') : ''}${btn('next', 'Continue', 'cr-main')}</div></div>`;
+}
+
+export function recap(c) {
+  const r = c.record.at(-1),
+    nico = c.h2h.nico;
+  return `<div class="cr-card"><small>End of chapter ${r.ch}</small><h1>${career.TITLES[r.ch]}</h1>
+    <p>Won ${r.won} of ${r.played} matches. Ranked ${r.rank} of 9${r.rank <= 3 ? `: +${career.RANK_REP} reputation, +${career.RANK_COINS} coins` : ''}.</p>
+    <p>${r.titles.length ? `Titles: ${r.titles.map(t => t.name).join(', ')}.` : 'No titles yet. The story is not over.'}</p>
+    <div class="cr-cast">${face(career.RIVALS.nico.look, c.nico > 30 ? 'happy' : c.nico < -30 ? 'angry' : 'neutral')}<span>${
+      nico ? `Against Nico: ${nico.w} won, ${nico.l} lost.` : 'Nico is still waiting for you.'
+    }</span></div>
+    <div class="cr-row">${btn('menu', 'Menu')}${btn('next', 'Carry on', 'cr-main')}</div></div>`;
+}
+
+export function crossroads(c) {
+  return `<header>${btn('menu', 'Menu')}<div class="cr-title"><h2>Crossroads</h2><span>School is over. Which way?</span></div></header>
+    <div class="cr-ways">${Object.entries(career.PATHS)
+      .map(([id, p]) => {
+        const why = career.pathBlock(c, id);
+        return `<section class="cr-panel"><h3>${p.title}</h3><small>${p.who}</small>${face(
+          career.COACHES[{ college: 'hartwell', academy: 'sallai', pro: 'mori' }[id]].look,
+        )}<ul>${p.terms.map(t => `<li>${t}</li>`).join('')}</ul>${btn('path', why ?? 'Choose', why ? '' : 'cr-main', `data-key="${id}" ${why ? 'disabled' : ''}`)}</section>`;
+      })
+      .join('')}</div>`;
+}
+
+export function ending(c) {
+  const l = career.legacy(c);
+  return `<div class="cr-card cr-end"><small>Your career</small><h1>${l.title}</h1><p>${l.text}</p>
+    <div class="cr-cast">${face(career.playerLook(c), 'happy')}<span>${esc(c.name)} · won ${l.won} of ${l.played} · ${l.titles.length} titles · ${l.goals} coach's goals · last coach ${l.coach}</span></div>
+    ${l.titles.length ? `<h3>Titles</h3><ul>${l.titles.map(t => `<li>${t.name}: beat ${esc(t.beat)} ${t.score.join('-')}</li>`).join('')}</ul>` : ''}
+    <h3>Rivals</h3><ul>${l.rivals.map(r => `<li>${r.name}: ${r.w} won, ${r.l} lost</li>`).join('')}</ul>
+    <p>Nico: ${l.nico}</p>
+    ${l.moments.length ? `<h3>Remembered</h3><ul>${l.moments.map(m => `<li>${m}</li>`).join('')}</ul>` : ''}
+    <div class="cr-row">${btn('menu', 'Menu')}${btn('reset', 'New career', 'cr-main')}</div></div>`;
+}
+
+export const confirmReset = c =>
+  `<div class="cr-card"><h1>Start over?</h1><p>${esc(c.name)}'s career will be gone for good.</p>
+  <div class="cr-row">${btn('close', 'Keep my career', 'cr-main')}${btn('wipe', 'Delete it')}</div></div>`;
