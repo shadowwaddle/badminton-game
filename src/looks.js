@@ -95,7 +95,7 @@ export const PLAIN = {
 export function tidyLook(raw) {
   const out = { ...PLAIN },
     from = raw && typeof raw === 'object' ? raw : {};
-  out.woman = !!from.woman;
+  out.woman = from.woman === true;
   for (const [k, p] of Object.entries(PARTS))
     if (typeof from[k] === 'string' && Object.hasOwn(p.of, from[k])) out[k] = from[k];
   for (const [k, p] of Object.entries(PALETTES)) if (p.of.includes(from[k])) out[k] = from[k];

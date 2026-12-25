@@ -65,6 +65,13 @@ export function openMaker(start, { done, cancel, named = true }) {
   show();
   draw();
 }
+// Something more important came up: put the maker away without an answer.
+export function shutMaker() {
+  if (!el || el.hidden) return;
+  el.hidden = true;
+  S.focus = null;
+  if (S.game && !S.game.live) S.game = before;
+}
 function close(result) {
   el.hidden = true;
   S.focus = null;

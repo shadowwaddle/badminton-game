@@ -1006,3 +1006,21 @@
 .cr-item > i {
   filter: drop-shadow(0 0 1px #f3eee0) drop-shadow(0 0 1px #f3eee0);
 }
+/* five ways to go: the match first and widest, the rest below it */
+.modes {
+  flex-wrap: wrap;
+}
+.modes #play {
+  flex: 1 1 100%;
+}
+/* everything on one screen on a small phone */
+@media (max-height: 500px) {
+  #menu .sub {
+    display: none;
+  }
+  .modes button,
+  .modes #play {
+    padding: 5px 6px;
+    font-size: 23px;
+  }
+}

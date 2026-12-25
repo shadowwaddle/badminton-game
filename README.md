@@ -137,18 +137,21 @@ Equip two. Charge them with perfect timing and long rallies, so they reward good
 
 The prototype can start any time after phase 0. It is the riskiest part, so find the problems early.
 
-**Suggested approach:** each phone runs its own player, so movement never feels delayed. When someone hits, the phone sends the whole flight of the shuttle. The flight takes long enough to hide most of the network delay. The two phones share a clock and connect directly where they can, through a relay where they cannot.
+**How it works:** each phone runs the whole game with its own player on the near side, so movement never feels delayed. The other player is a puppet, drawn a fraction of a second in the past. Whoever hits sends the whole flight, and the shuttle's own time bends a little so that it meets both rackets. The host calls the points; the player a shuttle flies to says whether they reached it. The phones share a clock and connect directly (WebRTC). The free public [PeerJS](https://peerjs.com) server only introduces them.
 
-- [ ] Let the view and controls work from either side of the net (player 0 is assumed to be the human today)
-- [ ] Two players in two browser windows, with fake delay and dropped messages
-- [ ] Play a friend with a link or room code
-- [ ] Disconnects, rejoining, app sent to the background
-- [ ] Rematch and quick emotes (no open chat, which would need moderation)
+- [x] Let the view and controls work from either side of the net (everything received is turned half a turn, so player 0 is always you)
+- [x] Two players in two browser windows, with fake delay and dropped messages
+- [x] Play a friend with a link or room code
+- [x] Disconnects, rejoining, app sent to the background (25 seconds to come back, then the rally is replayed)
+- [x] Rematch and quick emotes (no open chat, which would need moderation)
+- [ ] Try it between two real phones: same Wi-Fi, two homes, mobile data
+- [ ] A relay for networks that block direct connections. Without one, some pairs of phones cannot connect. It costs money: `ice` in `online/peer.js` is the place for it
 - [ ] Quick match with strangers, if friends-only turns out not to be enough
 
-It is an **exhibition**: both players pick any character and any stats before the match. No ranks, no rewards, nothing carried to or from career.
+It is an **exhibition**: evenly matched players, no ranks, no rewards, nothing carried to or from career.
 
-- [ ] Character and stat picker, with ready-made characters (the smasher, the wall, the trickster) and an "even match" button
+- [x] Five ready-made styles (all-rounder, smasher, wall, trickster, runner). Each has the same total of 42, every stat from 5 to 7
+- [x] You play as your own player from the character maker, with a name and a face
 
 **Done when:** two people on different mobile networks can finish a match that feels fair to both.
 
@@ -171,7 +174,7 @@ Needs a paid Apple developer account and a Google Play account. Check both store
 
 ## Decisions
 
-Made: free for now; career offline only; 1v1 is an exhibition with free choice of character and stats.
+Made: free for now; career offline only; 1v1 is an exhibition with free choice of character and one of five even styles.
 
 Still open:
 
@@ -191,6 +194,7 @@ The menu has an **Editor** button while developing, and anywhere with `?edit` at
 | `career/`                                 | Career: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens |
 | `looks.js`, `maker.js`                    | Every choice of face, hair and kit; the character maker                                                                                  |
 | `face.js`                                 | The comic face, drawn once for the head on court and the portraits                                                                       |
+| `online/`                                 | Playing a friend: `netgame.js` the match, `wire.js` messages and clock, `session.js` lobby, `peer.js` connection, `ui.js` screens        |
 | `portrait.js`                             | The drawn faces                                                                                                                          |
 | `ai.js`                                   | Computer opponents                                                                                                                       |
 | `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                         |
