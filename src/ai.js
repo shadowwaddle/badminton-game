@@ -139,7 +139,7 @@ export function think(game, p) {
   p.ai ??= {
     reactAt: game.traj.pts[0].t + level.react * (0.8 + rng() * 0.4),
     err: gauss(rng) * level.timing,
-    hold: rng() < level.smart * 0.3 ? 0.12 + rng() * 0.16 : 0,
+    hold: rng() < (level.holds ?? level.smart * 0.3) ? 0.12 + rng() * 0.16 : 0,
     leave:
       (Math.abs(game.traj.land.x) > 2.59 + 0.12 || Math.abs(game.traj.land.z) > 6.7 + 0.12) &&
       rng() < 0.35 + level.smart * 0.6,

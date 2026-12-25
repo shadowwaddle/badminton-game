@@ -56,11 +56,11 @@ const other = p => 1 - p;
 const height = (elev, err) => elev + (err < 0 ? 0.2 * clamp(-err / 0.11, 0, 1) : -0.42 * clamp(err / 0.12, 0, 1));
 
 class Player {
-  constructor(index, name, speed, stats) {
+  constructor(index, name, speed, stats, traits) {
     this.index = index;
     this.side = index === 0 ? 1 : -1; // side of the net, sign of z
     this.name = name;
-    this.can = abilities(stats); // see stats.js
+    this.can = abilities(stats, traits); // see stats.js
     this.speed = speed * this.can.speed;
     this.perfect = PERFECT * this.can.ease;
     this.window = WINDOW * this.can.ease;
@@ -118,13 +118,14 @@ export class Game {
     cpu = [false, true],
     rng = Math.random,
     stats = [],
+    traits = [], // up to three each: see traits.js
     levels = [], // a computer player of its own strength, in place of `level`
     win = 2, // games needed to take the match
   }) {
     Object.assign(this, { level, target, assist, cpu, rng, win });
     this.players = names.map((n, i) => {
       const own = levels[i] ?? level;
-      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i]), { level: own });
+      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i], traits[i]), { level: own });
     });
     this.now = 0;
     this.score = [0, 0];
@@ -162,7 +163,7 @@ export class Game {
         face = walked ? p.face : 0;
       p.reset(q.x, q.z);
       p.face = face;
-      p.stamina = Math.min(1, p.stamina + 0.12);
+      p.stamina = Math.min(1, p.stamina + 0.12 * p.can.breath);
     } // a breather between points
   }
 
@@ -348,9 +349,9 @@ export class Game {
         at: this.now,
         key,
         charge,
-        err: Math.max(0, held - HOLD),
+        err: Math.max(0, held - HOLD * p.can.linger),
         aim: { ...p.aim },
-        held: Math.min(held, HOLD),
+        held: Math.min(held, HOLD * p.can.linger),
         turned,
       };
       p.swing = { from: p.keyAt, at: this.now, pt: here, stroke: this.stroke(p, here) };
@@ -412,7 +413,7 @@ export class Game {
   fool(foe, hold, turned) {
     if (!this.cpu[foe.index] || foe.y > 0) return; // a person is fooled by their own eyes, not by us
     foe.step = null;
-    foe.freeAt = Math.max(foe.freeAt, this.now + 0.06 + 0.16 * hold);
+    foe.freeAt = Math.max(foe.freeAt, this.now + 0.06 + 0.16 * Math.min(1, hold));
     if (this.rng() > hold * (1.05 - 0.5 * foe.level.smart) + (turned ? 0.2 : 0)) return;
     const l = this.traj.land,
       dx = foe.x - l.x,
@@ -540,7 +541,7 @@ export class Game {
     };
     p.want = null;
     if (p.push) p.push.used = true;
-    p.stamina = Math.max(0, p.stamina - 0.02 * p.can.tire);
+    p.stamina = Math.max(0, p.stamina - 0.02 * p.can.tire * p.can.spurt);
     this.emit('step', { player: p.index, burst: true });
     return true;
   }
@@ -580,7 +581,7 @@ export class Game {
         ix: g.x,
         iz: g.z,
       };
-      p.stamina -= 0.03 * p.can.tire;
+      p.stamina -= 0.03 * p.can.tire * p.can.spurt;
       p.want = null;
       this.emit('step', { player: p.index });
       return true;
@@ -607,7 +608,7 @@ export class Game {
           iz: g.z,
           dash: true,
         };
-        p.stamina -= 0.04 * p.can.tire;
+        p.stamina -= 0.04 * p.can.tire * p.can.spurt;
         this.emit('dash', { player: p.index });
       }
       return true;
@@ -641,7 +642,7 @@ export class Game {
     p.diving = dive;
     p.lungeDir = { x: g.x, z: g.z };
     p.lungeUntil = this.now + T + (dive ? 0.3 : 0.16);
-    p.stamina = Math.max(0, p.stamina - cost * p.can.tire);
+    p.stamina = Math.max(0, p.stamina - cost * p.can.tire * p.can.spurt);
     this.emit(dive ? 'dive' : 'lunge', { player: p.index });
     return true;
   }
@@ -696,7 +697,7 @@ export class Game {
         iz: cmd.z,
         burst,
       };
-      p.stamina = Math.max(0, p.stamina - 0.019 * len * p.can.tire);
+      p.stamina = Math.max(0, p.stamina - 0.019 * len * p.can.tire * (burst ? p.can.spurt : 1));
       this.emit('step', { player: p.index, burst });
     }
     p.want = null;
@@ -749,7 +750,7 @@ export class Game {
       timing *
       (1 - 0.28 * back) *
       (1 - 0.6 * rushed) *
-      (1 - 0.5 * stretch) *
+      (1 - 0.5 * stretch * p.can.reachy) *
       (p.diving && this.now < p.lungeUntil ? 0.62 : 1) *
       (1 - 0.3 * held) *
       (1 - 0.3 * behind) *
@@ -758,7 +759,7 @@ export class Game {
       (0.75 + 0.25 * p.stamina);
     // a heavy smash is harder to send back, and a poor jumper is all over the place in the air. Both are 1 for standard players.
     const q = Math.min(1, q0 * (p.y > 0 ? p.can.airTouch : 1) * this.sting);
-    if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire);
+    if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire * p.can.swing);
     const depth = Math.abs(pt.z),
       high = pt.y > 1.9;
     let name, z, style, margin;
@@ -767,7 +768,7 @@ export class Game {
       name = depth < 2 ? 'Net kill' : stick ? 'Stick smash' : stroke === 'jump forehand' ? 'Jump smash' : 'Smash';
       style = {
         kind: 'smash',
-        deepest: depth >= 2 && charge < 0.5 ? 4.6 : 6.1,
+        deepest: (depth >= 2 && charge < 0.5 ? 4.6 : 6.1) * (p.y > 0 ? p.can.steep : 1),
         speed:
           (depth < 2 ? 42 : lerp(60, 100, charge) * STROKES[stroke].power) *
           p.can.power *
@@ -776,7 +777,7 @@ export class Game {
           lerp(0.55, 1, q) *
           (0.8 + 0.2 * p.stamina),
       };
-      z = (stick ? 3.2 : 4.3) + aim.y * 1.1;
+      z = ((stick ? 3.2 : 4.3) + aim.y * 1.1) * (p.y > 0 ? p.can.steep : 1);
       margin = 0.06;
     } else if (key === 'smash') {
       // too low to hit down, so punch it flat and deep behind them
@@ -802,7 +803,7 @@ export class Game {
         aim.y * 0.4;
       style = {
         kind: 'loft',
-        elev: height(punch ? 0.34 : high ? lerp(0.86, 0.72, charge) : lerp(1.06, 0.92, charge), err),
+        elev: height(punch ? 0.34 : high ? lerp(0.86, 0.72, charge) : lerp(1.06, 0.92, charge), err) * p.can.lob,
       };
       margin = 0.3;
       z *= p.can.depth;
@@ -820,14 +821,15 @@ export class Game {
     const label = STROKES[stroke].label;
     if (label && name !== 'Net kill') name = `${label} ${name.toLowerCase()}`;
     // Off balance the shuttle goes roughly, not exactly, where it was meant to.
-    const wild = (p.diving && this.now < p.lungeUntil ? 0.8 : stretch * 0.6) * p.can.loose;
+    const wild = (p.diving && this.now < p.lungeUntil ? 0.8 : stretch * 0.6 * p.can.reachy) * p.can.loose;
     const to = {
       x: x + pulled + gauss(this.rng) * wild * 0.75,
       z: -p.side * Math.max(0.5, z + gauss(this.rng) * wild * 0.7),
     };
     if (held) name = `Held ${name.toLowerCase()}`;
     this.launch(p, pt, to, style, q, name, margin + (1 - q) * 0.4, err, held);
-    if (held) this.fool(this.players[other(p.index)], clamp((held - PERFECT) / (HOLD - PERFECT), 0, 1), turned);
+    if (held)
+      this.fool(this.players[other(p.index)], clamp((held - PERFECT) / (HOLD - PERFECT), 0, 1) * p.can.guile, turned);
   }
 
   launch(p, from, target, style, q, name, margin, err, held = 0) {
@@ -983,7 +985,7 @@ export class Game {
       const quick = !mine && now - struck < LOADED,
         kick = this.pushOff(p, sx, sz);
       p.boost = { at: now, amp: quick ? 0.55 : 0.15, kick };
-      p.stamina = Math.max(0, p.stamina - 0.012 * p.can.tire);
+      p.stamina = Math.max(0, p.stamina - 0.012 * p.can.tire * p.can.spurt);
       if (quick && kick >= 0.92) this.emit('quick', { player: p.index });
       this.emit('step', { player: p.index, burst: true });
       p.paced = 0;
@@ -1082,7 +1084,7 @@ export class Game {
         p.paced = 0;
         this.emit('step', { player: p.index, soft: v < 2.2 });
       }
-    } else if (!p.step) p.stamina = Math.min(1, p.stamina + 0.065 * dt); // breath comes back only while the feet are still
+    } else if (!p.step) p.stamina = Math.min(1, p.stamina + 0.065 * p.can.breath * dt); // breath comes back only while the feet are still
   }
   feet(p, cmd, dt) {
     const was = p.step;
@@ -1101,7 +1103,7 @@ export class Game {
       p.y += p.vy * dt;
       if (p.y <= 0) {
         p.y = 0;
-        p.busyUntil = Math.max(p.busyUntil, this.now + 0.1);
+        p.busyUntil = Math.max(p.busyUntil, this.now + 0.1 * p.can.settle);
         this.emit('landed', { player: p.index });
       }
     }
@@ -1112,7 +1114,7 @@ export class Game {
     }
     if (this.phase === 'point' && !p.step) {
       if (p.y <= 0 && this.now >= p.lungeUntil && this.now >= p.freeAt) {
-        p.stamina = Math.min(1, p.stamina + 0.065 * dt);
+        p.stamina = Math.min(1, p.stamina + 0.065 * p.can.breath * dt);
         return;
       }
       p.vx = p.vz = 0;
@@ -1149,7 +1151,7 @@ export class Game {
         if (s.kind === 'step') {
           if (cmd && p.y <= 0) this.startStep(p, cmd);
         } // flow straight into the next one
-        else p.freeAt = this.now + { jump: 0.1, lunge: 0.13, dive: 0.65 }[s.kind];
+        else p.freeAt = this.now + { jump: 0.1 * p.can.settle, lunge: 0.13, dive: 0.65 }[s.kind];
       } else {
         const v = (s.len / s.T) * (1 + s.k / 2 - s.k * u);
         p.vx = s.x * v;

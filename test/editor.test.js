@@ -35,6 +35,7 @@ test('a career can be won or lost from end to end with the shortcuts alone', () 
     let n = 0;
     for (; career.current(c).t !== 'ending' && n < 400; n++) {
       if (career.current(c).t === 'crossroads') career.takePath(c, 'pro');
+      else if (career.current(c).t === 'trait') career.takeTrait(c, career.offered(c)[0]);
       else if (career.current(c).t === 'match') assert.ok(editor.settle(c, won));
       else if (!editor.toMatch(c)) editor.skipWeek(c);
     }

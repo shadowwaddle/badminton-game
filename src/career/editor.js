@@ -2,7 +2,9 @@
 import { STATS } from '../stats.js';
 import * as core from './core.js';
 import { matchSetup, finishMatch, newTally } from './match.js';
-import { COACHES, STYLES } from './data/people.js';
+import { TRAITS, MOST } from '../traits.js';
+import { offer } from './traits.js';
+import { COACHES } from './data/people.js';
 import { PATHS, chapterFor } from './data/chapters.js';
 import { ENDINGS } from './data/messages.js';
 
@@ -39,7 +41,9 @@ export function set(c, key, value) {
   else if (key === 'coach' && COACHES[value]) {
     c.coach = value;
     c.trust[value] ??= 10;
-  } else if (key === 'play' && STYLES[value]) c.play = value;
+  } else if (key === 'trait' && TRAITS[value])
+    // on or off; a fourth pushes out the first
+    c.traits = c.traits.includes(value) ? c.traits.filter(t => t !== value) : [...c.traits, value].slice(-MOST);
 }
 export const setAll = (c, n) => Object.keys(STATS).forEach(k => set(c, k, n));
 // about as good as the people you meet there
@@ -83,9 +87,14 @@ export function goToCrossroads(c) {
   c.week = core.chapter(c).weeks.length;
   c.queue = [{ t: 'crossroads' }];
 }
+// The choice of a trait, from the stats you have now. With three already, the last one is given back first.
+export function goToTrait(c) {
+  c.traits = c.traits.slice(0, MOST - 1);
+  if (c.queue[0]?.t !== 'trait') c.queue.unshift(offer(false));
+}
 
 const PAGES = ['title', 'recap', 'crossroads', 'ending'];
-export const canSkip = c => !['crossroads', 'ending'].includes(core.current(c).t);
+export const canSkip = c => !['crossroads', 'ending', 'trait'].includes(core.current(c).t);
 // Straight to next week, or past the page on screen.
 export function skipWeek(c) {
   if (!canSkip(c)) return;

@@ -42,7 +42,7 @@ test('a low stat is weaker, never slower to answer the controls', () => {
   // nothing in here is a delay: paces, sizes and costs only
   assert.deepEqual(
     Object.keys(abilities(evenStats(1))).sort(),
-    'air airSting airTouch depth ease hops leap legs loose power retreat span speed spring start sting tire turn'.split(
+    'air airSting airTouch breath depth ease guile hops leap legs linger lob loose power reachy retreat settle span speed spring spurt start steep sting swing tire turn'.split(
       ' ',
     ),
   );
@@ -242,6 +242,9 @@ test('an old save lands in the chapter at its level, with name, kit, stats and c
       c = career.restore(save.career);
     assert.equal(save.version, VERSION);
     assert.deepEqual([c.name, c.look.shirt, c.stats, c.coins, c.ch], ['Old', CLOTH[4], stats, 330, ch]);
+    // it picks the traits it has earned first
+    const earned = [0, 1, 2, 2, 3][stage];
+    for (let n = 0; n < earned; n++) assert.ok(career.takeTrait(c, career.offered(c)[0]), `${n + 1} of ${earned}`);
     assert.equal(career.current(c).t, screen);
     if (screen === 'crossroads') assert.ok(career.takePath(c, 'pro'));
   });

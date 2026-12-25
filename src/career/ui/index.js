@@ -22,7 +22,7 @@ export function initCareer({ enter, menu }) {
     live = null, // the match or drill on screen
     open = false, // career screens are up
     over = null; // a screen on top of the story: 'draw', 'reset' or 'edit'
-  const ui = { tab: 'Stats', pick: null, stat: null, said: '', draft: null, place: null };
+  const ui = { tab: 'Stats', drop: null, swap: null, pick: null, stat: null, said: '', draft: null, place: null };
 
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(0.8, 1, 40),
@@ -54,11 +54,12 @@ export function initCareer({ enter, menu }) {
     let name, html;
     if (!c) {
       const m = me();
-      ui.draft ??= { name: m?.name ?? '', look: m?.look ?? randomLook(), play: m?.play ?? 'allrounder' };
+      ui.draft ??= { name: m?.name ?? '', look: m?.look ?? randomLook() };
       [name, html] = ['new', views.create(ui)];
     } else if (over === 'edit' && slot === 'lab') [name, html] = ['edit', lab.panel(c, ui, !!save.career)];
     else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
     else if (over === 'draw' && c.cup) [name, html] = ['draw', views.bracket(c, c.cup)];
+    else if (over === 'swap' && career.canSwap(c)) [name, html] = ['cross', views.swap(c, ui)];
     else if (item.t === 'plan') [name, html] = ['hub', views.hub(c, ui)];
     else if (item.t === 'match') {
       const setup = career.matchSetup(c);
@@ -71,6 +72,7 @@ export function initCareer({ enter, menu }) {
         event: () => ['event', views.event(c, item)],
         result: () => ['result', views.result(c, item.data)],
         recap: () => ['card', views.recap(c)],
+        trait: () => ['cross', views.trait(c, item)],
         crossroads: () => ['cross', views.crossroads(c)],
         ending: () => ['card', views.ending(c)],
       }[item.t]();
@@ -116,7 +118,7 @@ export function initCareer({ enter, menu }) {
     // new careers, and a new look whenever you like
     design() {
       if (!c) readName();
-      const from = c ? { name: c.name, look: c.look, play: c.play } : ui.draft;
+      const from = c ? { name: c.name, look: c.look } : ui.draft;
       el.hidden = true;
       openMaker(from, {
         named: !c,
@@ -135,10 +137,29 @@ export function initCareer({ enter, menu }) {
       });
       return false;
     },
-    moves() {
-      readName();
-      const all = Object.keys(career.STYLES);
-      ui.draft.play = all[(all.indexOf(ui.draft.play) + 1) % all.length];
+    trait(b) {
+      if (!career.takeTrait(c, b.dataset.key)) return;
+      ui.said = `${career.TRAITS[b.dataset.key].name}. Remember it when you choose your shots.`;
+      store();
+      dressUp();
+    },
+    drop(b) {
+      const stat = b.dataset.key;
+      if (ui.drop !== stat) return void (ui.drop = stat); // asks once more
+      ui.drop = null;
+      if (career.drop(c, stat)) store();
+    },
+    swap() {
+      over = 'swap';
+      ui.swap = null;
+    },
+    giveUp: b => void (ui.swap = b.dataset.key),
+    swapFor(b) {
+      if (career.swapTrait(c, ui.swap, b.dataset.key)) {
+        store();
+        dressUp();
+      }
+      over = ui.swap = null;
     },
     start() {
       readName();
@@ -160,6 +181,7 @@ export function initCareer({ enter, menu }) {
     },
     tab(b) {
       ui.tab = b.dataset.key;
+      ui.drop = null;
       // read once they have been looked at
       if (ui.tab !== 'Phone') for (const m of c.feed) m.new = false;
     },
@@ -177,11 +199,9 @@ export function initCareer({ enter, menu }) {
       else ui.pick = null;
     },
     stat(b) {
-      const stat = b.dataset.key;
-      if (ui.pick === 'train' && career.DRILL_FOR[stat]) ui.stat = stat;
-      else return (doActivity(ui.pick, { stat }), false);
+      ui.stat = b.dataset.key;
     },
-    skip: () => (doActivity('train', { stat: ui.stat }), false),
+    skip: () => (doActivity(ui.pick, { stat: ui.stat }), false),
     drill: () => (drill(), false),
     buy(b) {
       if (career.buy(c, b.dataset.key)) store();
@@ -281,7 +301,7 @@ export function initCareer({ enter, menu }) {
   }
   function drill() {
     const stat = ui.stat,
-      d = new career.Drill(career.DRILL_FOR[stat], career.effective(c).stats, { name: c.name });
+      d = new career.Drill(career.DRILL_FOR[stat], career.effective(c).stats, { name: c.name, traits: c.traits });
     d.game.assist = save.settings.assist === '1';
     begin(d.game, 'Feeder', { drill: d, stat });
     dressUp(c.coach);

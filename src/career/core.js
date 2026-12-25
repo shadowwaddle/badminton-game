@@ -2,9 +2,10 @@
 import { STATS } from '../stats.js';
 import { CHAPTERS, PATHS, chapterFor, TABLE_RIVALS } from './data/chapters.js';
 import { EVENTS, EVENT } from './data/events.js';
-import { COACHES, RIVALS, FOLK, STYLES } from './data/people.js';
+import { COACHES, RIVALS, FOLK } from './data/people.js';
 import { tidyLook, dressed } from '../looks.js';
 import { train } from './growth.js';
+import { CHECKPOINTS, offer, playOf } from './traits.js';
 import { newBag, newDeals, inHand, item, deals, allowance, settleDeals } from './gear.js';
 import { newExtras, kitOn, paintOn, gymBoost, physioWeek } from './extras.js';
 import { MESSAGES } from './data/messages.js';
@@ -29,12 +30,14 @@ export function rand(c) {
 }
 export const choose = (c, list) => list[Math.floor(rand(c) * list.length)];
 
-export function newCareer({ name = 'You', look, play, seed } = {}) {
+export function newCareer({ name = 'You', look, seed } = {}) {
   const c = {
     v: 2,
     name: name.trim().slice(0, 12) || 'You',
     look: tidyLook(look),
-    play: STYLES[play] ? play : 'allrounder', // how they move; looks only
+    play: 'allrounder', // how they move, until the first trait; looks only
+    traits: [],
+    swapped: false,
     seed: seed ?? (Math.random() * 2 ** 31) | 0,
     stats: { ...START },
     xp: Object.fromEntries(Object.keys(STATS).map(k => [k, 0])),
@@ -94,7 +97,7 @@ export const speaker = (c, id) =>
 export const playerLook = c => ({
   ...dressed(
     { ...c.look, ...kitOn(c) },
-    { name: c.name.split(' ')[0], play: c.play, racket: paintOn(c) ?? item('racket', inHand(c)).paint },
+    { name: c.name.split(' ')[0], play: playOf(c), racket: paintOn(c) ?? item('racket', inHand(c)).paint },
   ),
   logo: deals(c).find(d => d.kind === 'shirt')?.logo ?? null,
 });
@@ -435,13 +438,16 @@ export function current(c) {
 
 // Done with the thing on screen.
 export function advance(c) {
-  if (c.queue[0]?.t === 'match') return current(c); // a match is played, not skipped
+  if (['match', 'trait'].includes(c.queue[0]?.t)) return current(c); // a match is played and a trait chosen, not skipped
   const item = c.queue.shift();
   if (item?.t === 'recap') {
     if (c.record.at(-1).next === 'again') {
       c.again++;
       enterChapter(c);
-    } else if (c.ch === 2) c.queue.push({ t: 'crossroads' });
+      return current(c);
+    }
+    if (CHECKPOINTS.includes(c.ch)) c.queue.push(offer(c.record.at(-1).next === 'wildcard'));
+    if (c.ch === 2) c.queue.push({ t: 'crossroads' });
     else if (c.ch < 5) {
       c.ch++;
       c.again = 0;

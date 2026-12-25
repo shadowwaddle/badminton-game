@@ -1,6 +1,8 @@
 // How it all turned out, and reading a save back. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
+import { offer, missed } from './traits.js';
+import { tidyTraits } from '../traits.js';
 import { tidyExtras } from './extras.js';
 import { newBag, newDeals } from './gear.js';
 import { CLOTH, SKINS, HAIRS, tidyLook } from '../looks.js';
@@ -72,6 +74,13 @@ export function fromOld(old) {
   const stage = old.champion ? 4 : Math.max(0, Math.min(4, old.stage | 0));
   // school hall, club, county (the choice after school), national, world tour
   if (stage) core.jumpTo(c, [1, 2, 'crossroads', 4, 5][stage], stage * 9);
+  return catchUp(c);
+}
+
+// A career from before there were traits picks the ones it has earned, one after the other.
+function catchUp(c) {
+  c.traits = [];
+  c.queue.unshift(...Array.from({ length: missed(c) }, () => offer(false)));
   return c;
 }
 
@@ -89,5 +98,8 @@ export function restore(data) {
   c.seasons ??= c.record.length;
   for (const r of c.record) r.next ??= 'on';
   c.look = c.look ? tidyLook(c.look) : lookFrom(c);
+  c.swapped = !!c.swapped;
+  if (!c.traits) catchUp(c);
+  c.traits = tidyTraits(c.traits);
   return c;
 }

@@ -34,14 +34,23 @@ const ORDER = ['speed', 'control', 'smash', 'footwork', 'stamina', 'timing', 'ju
 // BUILDS say how the weeks and the coins are spent
 export const BUILDS = {
   sensible: {},
-  smashOnly: { only: 'smash' },
-  speedOnly: { only: 'speed' },
-  controlOnly: { only: 'control' },
+  // two or three stats before all others, and the traits that go with them
+  hitter: { first: ['smash', 'jump', 'stamina'] },
+  mover: { first: ['speed', 'footwork', 'stamina'] },
+  touch: { first: ['control', 'timing', 'smash'] },
+  thief: { first: ['speed', 'control', 'timing'] },
+  wall: { first: ['footwork', 'control', 'stamina'] },
+  flyer: { first: ['jump', 'speed', 'smash'] },
+  smashOnly: { first: ['smash'] },
   noTraining: { train: false },
 };
 function focus(c, build) {
-  if (build.only && c.stats[build.only] < 10) return build.only;
-  return [...ORDER].sort((a, b) => c.stats[a] + c.xp[a] - c.stats[b] - c.xp[b])[0];
+  const open = ORDER.filter(k => career.pace(c, k));
+  if (!open.length) return ORDER[0];
+  const first = (build.first ?? []).filter(k => open.includes(k));
+  // about three sessions in four go to the favourites
+  if (first.length && c.week % 4) return first.sort((a, b) => c.stats[a] - c.stats[b])[0];
+  return open.sort((a, b) => c.stats[a] + c.xp[a] - c.stats[b] - c.xp[b])[0];
 }
 function plan(c, build, rng) {
   const can = id => career.available(c).some(a => a.id === id && !a.why),
@@ -54,13 +63,14 @@ function plan(c, build, rng) {
     if (career.chapter(c).school && c.grades < 58 && go('study')) continue;
     if (c.friend < 35 && go('friends')) continue;
     if (c.family < 35 && go('family')) continue;
-    if (build.train !== false) {
+    if (build.train !== false && career.room(c)) {
       if (c.coins > career.lessonPrice(c) + 40 && go('lesson', { stat })) continue;
       if (c.coins < 25 && go('work')) continue;
       if (match && c.used === 1 && c.energy < 75 && rng() < 0.5 && go('scout')) continue;
       if (go('train', { stat, drill: rng() < 0.5 ? 0.5 : null })) continue;
     }
-    if (go('family') || go('friends') || go('rest')) continue;
+    const idle = ['family', 'friends', 'rest', career.chapter(c).school ? 'study' : 'work'];
+    if (go(idle[Math.floor(rng() * 4)]) || go('rest') || go('friends')) continue;
     break;
   }
   // coins to spare go on a point of the weakest stat
@@ -92,6 +102,9 @@ export function run(seed, { path = null, build = 'sensible', play = playMatch, l
       // take on a better coach when one will have you
       for (const id of ['bao', 'sallai', 'mori'])
         if (c.coach === 'ruth' && career.chapter(c).n > 1 && career.hire(c, id)) break;
+    } else if (item.t === 'trait') {
+      career.takeTrait(c, career.offered(c, item.few ? 2 : 3)[0]);
+      continue;
     } else if (item.t === 'match') {
       const setup = career.matchSetup(c),
         result = play(setup, rng),
@@ -130,6 +143,7 @@ if (process.argv[1] === me) {
         stats: career.average(r.c.stats),
         path: r.c.path,
         titles: r.c.titles.length,
+        traits: r.c.traits,
       });
     });
     process.on('disconnect', () => process.exit());
@@ -179,6 +193,7 @@ if (process.argv[1] === me) {
         }
         const count = k => runs.reduce((o, r) => ((o[r[k]] = (o[r[k]] ?? 0) + 1), o), {});
         console.log(
+          runs[0].traits.join(' + '),
           `matches ${(runs.reduce((a, r) => a + r.played, 0) / runs.length).toFixed(1)}`,
           `titles ${(runs.reduce((a, r) => a + r.titles, 0) / runs.length).toFixed(1)}`,
           JSON.stringify(count('ending')),
@@ -186,9 +201,10 @@ if (process.argv[1] === me) {
       };
     const seeds = n => Array.from({ length: n }, (_, i) => i + 1);
     if (mode === 'builds') {
-      const n = +(arg ?? 3);
-      for (const build of Object.keys(BUILDS))
-        report(build, await all(seeds(n).map(seed => ({ seed, opt: { build } }))));
+      const n = +(arg ?? 3),
+        kinds = Object.keys(BUILDS),
+        runs = await all(kinds.flatMap(build => seeds(n).map(seed => ({ seed, opt: { build } }))));
+      kinds.forEach((build, i) => report(build, runs.slice(i * n, (i + 1) * n)));
     } else {
       const n = +(mode ?? 5);
       for (const path of arg ? [arg] : ['college', 'academy', 'pro']) {

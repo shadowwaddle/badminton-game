@@ -1,3 +1,4 @@
+import { TRAITS } from './traits.js';
 // What makes one player better than another. Each stat runs from 1 to 10; 6 is the standard player, who plays exactly as the constants in game.js say.
 // A weak player is slower, wilder and tires sooner, but always answers the controls just as fast.
 export const STATS = {
@@ -34,8 +35,11 @@ const RANGE = {
   timing: { ease: [0.68, 1.32] }, // width of the perfect moment
   stamina: { tire: [1.5, 0.75] }, // cost of every effort
 };
-export function abilities(stats = {}) {
-  const out = {};
+// what only traits change: energy for bursts and for smashes, control kept at full stretch, how soon a jump smash comes down, the pause after
+// landing, how long a shot can be held and how often that fools them, how high clears go, and how fast breath comes back
+const PLAIN = { spurt: 1, swing: 1, reachy: 1, steep: 1, settle: 1, linger: 1, guile: 1, lob: 1, breath: 1 };
+export function abilities(stats = {}, traits = []) {
+  const out = { ...PLAIN };
   for (const [stat, effects] of Object.entries(RANGE)) {
     const n = Math.max(1, Math.min(10, stats[stat] ?? STANDARD));
     for (const [k, [low, high]] of Object.entries(effects))
@@ -44,5 +48,6 @@ export function abilities(stats = {}) {
           ? 1 + ((low - 1) * (STANDARD - n)) / (STANDARD - 1)
           : 1 + ((high - 1) * (n - STANDARD)) / (10 - STANDARD);
   }
+  for (const t of traits) for (const [k, v] of Object.entries(TRAITS[t].does)) out[k] *= v;
   return out;
 }

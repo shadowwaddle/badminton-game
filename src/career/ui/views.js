@@ -11,8 +11,8 @@ export function create(ui) {
     <div class="cr-form">
       <h2>New career</h2>
       <p>Eight years, from a school hall to the Concord Games. You start with a borrowed racket and nobody watching.</p>
+      <p class="cr-note">You cannot be great at everything. Choose what to build, and earn three traits on the way.</p>
       ${btn('design', 'Design your player', 'cr-main')}
-      ${btn('moves', `Way of moving: ${career.STYLES[d.play].label}`)}
       <div class="cr-row">${btn('menu', 'Back')}${btn('start', 'Start', 'cr-main')}</div>
     </div></div>`;
 }
@@ -105,28 +105,109 @@ function calendar(c) {
     .join('')}</ol>`;
 }
 
+// what changes, as a list: "Full smash 288 → 302 km/h", green for better and red for worse
+const list = rows =>
+  `<ul class="cr-changes">${rows
+    .map(r => `<li class="${r.good ? 'good' : 'bad'}"><span>${r.label}</span><b>${r.from} → ${r.to}</b></li>`)
+    .join('')}</ul>`;
+const { numbers } = career;
+const mainNow = (c, k) => numbers.number(numbers.MAIN[k], c.stats, c.traits),
+  mainNext = (c, k) => numbers.nextPoint(c, k)[0]?.to ?? '';
+const points = c => {
+  const left = career.room(c);
+  return `<p class="cr-points"><b>${career.spent(c)} / ${career.budget(c)}</b> points this chapter · ${
+    left ? `<em>${left} left</em>` : '<em>all spent</em>. Give one up to move it.'
+  }</p>`;
+};
+export function trait(c, item) {
+  const n = c.traits.length + 1;
+  return `<header>${btn('menu', 'Menu')}<div class="cr-title"><h2>Choose a trait</h2><span>${n} of ${career.MOST}, from your ${item.few ? 'two best stats, after a wildcard' : 'three best stats'}. Yours for good.</span></div></header>
+    <div class="cr-ways cr-traits">${career
+      .offered(c, item.few ? 2 : 3)
+      .map(id => traitCard(c, id, btn('trait', `Become ${an(career.TRAITS[id].name)}`, 'cr-main', `data-key="${id}"`)))
+      .join('')}</div>`;
+}
+const an = name => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+const traitCard = (c, id, button, instead) => {
+  const t = career.TRAITS[id];
+  return `<section class="cr-panel"><h3>${t.name}</h3><small>${STATS[t.stat]} ${c.stats[t.stat]} · ${t.tag}</small>${list(numbers.withTrait(c, id, instead))}${button}</section>`;
+};
+// give one trait back for another, once
+export function swap(c, ui) {
+  if (!ui.swap)
+    return `<header>${btn('close', 'Back')}<div class="cr-title"><h2>Swap a trait</h2><span>Once in a career. Which one goes?</span></div></header>
+    <div class="cr-ways cr-traits">${c.traits
+      .map(id => {
+        const [good, bad] = career.says(id);
+        return `<section class="cr-panel"><h3>${career.TRAITS[id].name}</h3><ul class="cr-changes"><li class="good"><span>${good}</span></li><li class="bad"><span>${bad}</span></li></ul>${btn('giveUp', 'This one goes', '', `data-key="${id}"`)}</section>`;
+      })
+      .join('')}</div>`;
+  return `<header>${btn('close', 'Back')}<div class="cr-title"><h2>In place of ${career.TRAITS[ui.swap].name}</h2><span>What changes from how you play today</span></div></header>
+    <div class="cr-ways cr-traits">${career
+      .offered(c)
+      .map(id =>
+        traitCard(
+          c,
+          id,
+          btn('swapFor', `Become ${an(career.TRAITS[id].name)}`, 'cr-main', `data-key="${id}"`),
+          ui.swap,
+        ),
+      )
+      .join('')}</div>`;
+}
+const NEXT_TRAIT = { 0: 'the end of chapter 1', 1: 'the end of chapter 2', 2: 'the end of chapter 4' };
+const myTraits = c =>
+  `<h3>Traits <small>${c.traits.length} of ${career.MOST}</small></h3>${c.traits
+    .map(id => {
+      const [good, bad] = career.says(id);
+      return `<div class="cr-item mine"><div><h4>${career.TRAITS[id].name}</h4><p class="cr-good">${good}</p><p class="cr-bad">${bad}</p></div></div>`;
+    })
+    .join('')}${
+    c.traits.length < career.MOST
+      ? `<p class="cr-note">The next one comes at ${NEXT_TRAIT[c.traits.length]}. Your three highest stats decide what you are offered: now ${career
+          .offered(c)
+          .map(id => `<em>${career.TRAITS[id].name}</em>`)
+          .join(', ')}.</p>`
+      : ''
+  }${career.canSwap(c) ? btn('swap', 'Swap one, once in your career', 'cr-wide') : c.ch >= 4 && c.swapped ? '<p class="cr-note">You have made your one swap.</p>' : ''}`;
+
 const pull = p =>
-  !p ? 'at the limit' : p > 1.05 ? 'learns fast' : p > 0.6 ? 'steady' : p > 0.3 ? 'slow' : 'barely moves';
+  !p
+    ? 'at your limit'
+    : p > 1.05
+      ? 'learning fast'
+      : p > 0.6
+        ? 'learning steadily'
+        : p > 0.3
+          ? 'learning slowly: ahead for your age'
+          : 'far ahead for your age, and barely learning';
 function activities(c, ui) {
   if (ui.pick) {
     const k = career.coach(c),
       stat = ui.stat;
-    if (stat)
-      return `<h3>${STATS[stat]}</h3><p>Practise it on court for a bigger gain, or train without playing.</p>
-        <div class="cr-row">${btn('drill', `${career.DRILLS[career.DRILL_FOR[stat]].title} drill`, 'cr-main')}${btn('skip', 'Train without playing')}</div>
-        <div class="cr-row">${btn('back', 'Back')}</div>`;
+    if (stat) {
+      const drill = ui.pick === 'train' && career.DRILL_FOR[stat],
+        left = career.room(c) - 1,
+        each = (ui.pick === 'lesson' ? career.LESSON : career.TRAIN) * career.pace(c, stat),
+        more = Math.max(1, Math.ceil((1 - c.xp[stat]) / each));
+      return `<h3>${STATS[stat]} ${c.stats[stat]} → ${c.stats[stat] + 1} <span>${Math.round(c.xp[stat] * 100)}% there</span></h3>
+        ${list(numbers.nextPoint(c, stat))}
+        <p class="cr-note">About ${more} ${ui.pick === 'lesson' ? 'lesson' : 'session'}${more > 1 ? 's' : ''} away. It takes 1 of your ${left + 1} free points and leaves ${left} for everything else.</p>
+        <div class="cr-row">${btn('back', 'Back')}${drill ? btn('drill', 'Play the drill', 'cr-main') + btn('skip', 'Just train') : btn('skip', ui.pick === 'lesson' ? `Lesson: ${career.lessonPrice(c)}c` : 'Train', 'cr-main')}</div>`;
+    }
     return `<h3>${ui.pick === 'train' ? 'Train what?' : `Lesson with ${k.name}: ${career.lessonPrice(c)} coins`}</h3>
       <div class="cr-focus">${Object.entries(STATS)
         .map(([id, label]) =>
           btn(
             'stat',
-            `${label}${k.spec.includes(id) ? ' ★' : ''}<small>${c.stats[id]} · ${pull(career.pace(c, id))}</small>`,
+            `${label} ${c.stats[id]}${k.spec.includes(id) ? '<i>★</i>' : ''}<small>${career.growBlock(c, id) ?? `${numbers.WORD[id]} ${mainNext(c, id)}`}</small>`,
             '',
             `data-key="${id}" ${career.pace(c, id) ? '' : 'disabled'}`,
           ),
         )
         .join('')}${btn('back', 'Back')}</div>
-      <p>★ your coach's speciality: counts 25% more.</p>`;
+      ${points(c)}
+      <p class="cr-note">★ 25% more with this coach. ${career.room(c) ? `You are ${pull(Math.max(...Object.keys(STATS).map(s => career.pace(c, s))))} right now.` : 'Give a point up under Stats.'}</p>`;
   }
   const play = career.nextPlay(c),
     full = c.used >= career.SLOTS;
@@ -157,7 +238,7 @@ function side(c, ui) {
       ui.tab === t ? 'on' : '',
       `data-key="${t}"`,
     ),
-  ).join('')}</nav><div class="cr-body">${PANELS[ui.tab](c)}</div>`;
+  ).join('')}</nav><div class="cr-body">${PANELS[ui.tab](c, ui)}</div>`;
 }
 // what there is to save up for, from chapter 3
 function savings(c) {
@@ -182,16 +263,32 @@ function savings(c) {
     <h3>Racket paint <small>only for show</small></h3>${list('paint')}`;
 }
 const PANELS = {
-  Stats: c =>
+  Stats: (c, ui) =>
+    points(c) +
     Object.entries(STATS)
       .map(([k, label]) => {
         const n = c.stats[k],
           why = career.campBlock(c, k);
-        return `<div class="cr-stat"><span>${label}</span><div>${meter(n)}<i class="cr-xp" style="--p:${c.xp[k]}"></i></div><b>${n}</b>
-        ${btn('buy', why ?? `+ ${career.price(c, k)}`, 'cr-buy', `data-key="${k}" aria-label="Training camp: ${label}" ${why ? 'disabled' : ''}`)}</div>`;
+        return `<div class="cr-stat"><span>${label}<small>${numbers.WORD[k]} ${mainNow(c, k)}</small></span><div>${meter(n)}<i class="cr-xp" style="--p:${c.xp[k]}"></i></div><b>${n}</b>
+        ${
+          career.room(c)
+            ? btn(
+                'buy',
+                why ?? `+1: ${career.price(c, k)}c`,
+                'cr-buy',
+                `data-key="${k}" aria-label="Training camp: ${label}" ${why ? 'disabled' : ''}`,
+              )
+            : btn(
+                'drop',
+                ui.drop === k ? 'Sure?' : 'Give up 1',
+                `cr-buy cr-drop ${ui.drop === k ? 'on' : ''}`,
+                `data-key="${k}" ${career.canDrop(c, k) ? '' : 'disabled'}`,
+              )
+        }</div>${ui.drop === k && career.canDrop(c, k) ? list(numbers.nextPoint(c, k, -1)) + '<p class="cr-note">The practice in it is gone. The point is free for another stat.</p>' : ''}`;
       })
       .join('') +
-    `<p class="cr-note">Training fills the thin bar: fast for what lags behind, slow for what is ahead of your level (about ${career.levelNow(c).toFixed(1)} now). Nothing passes ${career.limit(c)} in this chapter. A training camp buys a whole point: ${career.CAMPS - c.camps} left this season.</p>`,
+    myTraits(c) +
+    `<p class="cr-note">Training fills the thin bar. A training camp buys a whole point with coins: ${career.CAMPS - c.camps} left this season. No stat passes ${career.limit(c)} in this chapter, and the points you can have grow with every chapter, to ${career.CHAPTERS.at(-1).budget} of a possible 70.</p>`,
   Gear(c) {
     const { gear } = career,
       effect = x =>
@@ -330,6 +427,7 @@ export function prematch(c, s) {
         <figure>${face(foe.look, r && foe.id === 'nico' && c.nico < -25 ? 'angry' : 'neutral', 'big')}<figcaption>${esc(foe.name)}</figcaption></figure>
       </div>
       <p><em>${career.STYLES[foe.style].label}.</em> ${career.STYLES[foe.style].note}</p>
+      ${foe.traits.length ? `<p class="cr-note">${foe.traits.map(t => `<em>${career.TRAITS[t].name}</em>: ${career.TRAITS[t].tag}`).join('<br>')}</p>` : ''}
       ${line ? `<p class="cr-quote">"${esc(line)}"</p>` : ''}
     </section>
     <section class="cr-panel cr-plan">

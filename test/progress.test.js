@@ -27,6 +27,11 @@ const TRICKS = {
   richLessons: c =>
     (c.energy < 30 && go(c, 'rest')) || go(c, 'lesson', { stat: weakest(c) }) || go(c, 'work') || go(c, 'rest'),
 };
+// gives points up all the time to train the bars again
+TRICKS.shuffler = c => {
+  if (!career.room(c)) career.drop(c, KEYS.toSorted((a, b) => c.stats[b] - c.stats[a])[0]);
+  return TRICKS.perfectDrills(c);
+};
 // money first: the gym as soon as it can be had, and the physio for good
 TRICKS.gymRat = c => {
   career.extras.buildGym(c);
@@ -58,8 +63,12 @@ function live(trick, wins, seed) {
         best = { ...career.newTally(), long: 9, perfect: 40, net: 6, smash: 6, clean: 9, run: 6 };
       career.finishMatch(c, setup, { won, score: won ? [setup.target, 5] : [5, setup.target], tally: best });
       continue;
+    } else if (item.t === 'trait') {
+      assert.ok(career.takeTrait(c, career.offered(c, item.few ? 2 : 3)[0]));
+      continue;
     } else if (item.t === 'recap')
       ends.push({
+        sum: career.spent(c),
         ch: c.ch,
         again: c.again,
         mine: career.average(c.stats),
@@ -88,7 +97,10 @@ test('no way of spending the weeks runs away from the opponents, or falls hopele
       if (trick === 'honest') assert.ok(ahead > -0.4, `honest, chapter ${ch}: ${ahead.toFixed(2)}`);
       assert.ok(mean('mine') > last + 0.2, `${trick}: nothing learned in chapter ${ch}`);
       last = mean('mine');
-      for (const e of list) assert.ok(e.top <= career.chapterFor(e.ch, 'pro').limit, `${trick}: past the limit`);
+      for (const e of list) {
+        assert.ok(e.top <= career.chapterFor(e.ch, 'pro').limit, `${trick}: past the limit`);
+        assert.ok(e.sum <= career.chapterFor(e.ch, 'pro').budget, `${trick}: past the budget`);
+      }
     }
   }
 });
@@ -179,11 +191,15 @@ test('winning moves you on, losing means another season, and nobody is stuck for
 });
 
 test('practice counts for more behind your level and for less ahead of it', () => {
+  const at = n => {
+    const c = career.newCareer({ seed: 3 });
+    career.advance(c);
+    for (const k of KEYS) c.stats[k] = n;
+    return career.pace(c, 'smash');
+  };
+  assert.ok(at(2) > 1.8 * at(3.5) && at(3.5) > 0, `${at(2)} and ${at(3.5)}`);
   const c = career.newCareer({ seed: 3 });
   career.advance(c);
-  c.stats.speed = 1;
-  c.stats.smash = 4;
-  assert.ok(career.pace(c, 'speed') > 2 * career.pace(c, 'smash'));
   c.stats.smash = career.limit(c);
   assert.equal(career.pace(c, 'smash'), 0);
   assert.equal(career.train(c, 'smash', 50), 0);
@@ -192,6 +208,27 @@ test('practice counts for more behind your level and for less ahead of it', () =
   let n = 0;
   while (career.buy(c, weakest(c))) n++;
   assert.equal(n, career.CAMPS, 'money buys two points a season, however much there is');
+});
+
+test('the points of a chapter are never enough for everything, and moving one is not free', () => {
+  for (const ch of career.CHAPTERS) assert.ok(ch.budget < ch.limit * 7 * 0.92, `chapter ${ch.n}`);
+  const c = career.newCareer({ seed: 3 });
+  career.advance(c);
+  assert.equal(career.drop(c, 'speed'), false, 'only when they are all spent');
+  for (let i = 0; i < 400; i++) career.train(c, KEYS[i % 7], 1);
+  assert.equal(career.spent(c), career.budget(c));
+  c.coins = 1e6;
+  for (const k of KEYS) {
+    assert.equal(career.train(c, k, 9), 0);
+    assert.equal(career.buy(c, k), false);
+  }
+  const was = c.stats.speed;
+  assert.ok(career.drop(c, 'speed'));
+  assert.deepEqual([c.stats.speed, c.xp.speed, career.room(c), c.coins], [was - 1, 0, 1, 1e6]);
+  assert.equal(career.drop(c, 'jump'), false, 'one at a time');
+  let sessions = 0;
+  while (career.room(c) && sessions < 20) (career.train(c, 'jump', career.TRAIN), sessions++);
+  assert.ok(sessions >= 2, `${sessions} sessions`);
 });
 
 test('leaving a match is no way out of losing it, and a match cannot be skipped', () => {

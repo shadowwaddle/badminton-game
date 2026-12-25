@@ -26,7 +26,8 @@ const match = (name, foe = null, more = {}) => ({ kind: 'match', name, foe, ...m
   wk = (month, play = null, event = null) => ({ month, play, event });
 
 // power: the average stat of an ordinary opponent, in the first and the last week. skill: how well they play (0 Beginner, 1 Club, 2 County).
-// wits: how much they think, from chapter 3 (ai.js). limit: the highest any stat can be. need: the ranking that gets you to the next chapter, and how many extra seasons there can be at most.
+// wits: how much they think, from chapter 3 (ai.js). limit: the highest any stat can be. budget: the points you can have in all stats together.
+// traits: how many your opponents have. need: the ranking that gets you to the next chapter, and how many extra seasons there can be at most.
 export const CHAPTERS = [
   {
     n: 1,
@@ -38,6 +39,8 @@ export const CHAPTERS = [
     power: [2.9, 3.6],
     skill: [0.6, 0.88],
     limit: 5,
+    budget: 26,
+    traits: 0,
     need: { rank: 7, most: 2 },
     target: 7,
     finalTarget: 11,
@@ -68,6 +71,8 @@ export const CHAPTERS = [
     power: [3.8, 4.7],
     skill: [1.02, 1.2],
     limit: 6,
+    budget: 33,
+    traits: 1,
     need: { rank: 5, most: 1 },
     target: 11,
     pay: 18,
@@ -102,6 +107,8 @@ export const CHAPTERS = [
     skill: [1.07, 1.19],
     wits: [0.25, 0.45],
     limit: 7,
+    budget: 41,
+    traits: 2,
     need: { rank: 5, most: 2 },
     target: 11,
     pay: 20,
@@ -134,6 +141,8 @@ export const CHAPTERS = [
     skill: [1.08, 1.2],
     wits: [0.25, 0.45],
     limit: 7,
+    budget: 41,
+    traits: 2,
     need: { rank: 5, most: 2 },
     target: 11,
     pay: 20,
@@ -167,6 +176,8 @@ export const CHAPTERS = [
     skill: [1.07, 1.19],
     wits: [0.25, 0.45],
     limit: 7,
+    budget: 41,
+    traits: 2,
     need: { rank: 5, most: 2 },
     target: 11,
     pay: 24,
@@ -193,10 +204,12 @@ export const CHAPTERS = [
     place: 'The national circuit',
     blurb:
       'Grown-up draws, first flights abroad, and Nico Vale on every poster. Win the country and the world will look.',
-    power: [6.0, 6.9],
+    power: [6.0, 6.7],
     skill: [1.15, 1.28],
     wits: [0.5, 0.7],
     limit: 9,
+    budget: 47,
+    traits: 2,
     need: { rank: 5, most: 2 },
     target: 11,
     travel: 10,
@@ -228,10 +241,12 @@ export const CHAPTERS = [
     place: 'The world tour',
     blurb:
       'Bigger halls, better players, one ranking that follows you everywhere. At the end of it all: the Concord Games.',
-    power: [7.1, 8.0],
+    power: [6.8, 7.4],
     skill: [1.2, 1.33],
     wits: [0.8, 1],
     limit: 10,
+    budget: 52,
+    traits: 3,
     target: 11,
     travel: 16,
     pay: 36,

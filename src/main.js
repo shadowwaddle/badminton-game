@@ -281,7 +281,7 @@ function ring(sh) {
   const el = $('ring'),
     me = S.game.players[0],
     wait = S.game.holding(me),
-    held = wait > 0 && wait < HOLD + 0.04;
+    held = wait > 0 && wait < HOLD * me.can.linger + 0.04;
   let left = null;
   if (S.mode === 'play' && !S.replay && !S.paused) {
     if (S.game.phase === 'serve' && me.key) left = me.keyAt + 0.6 - S.game.now;
@@ -300,7 +300,7 @@ function ring(sh) {
   el.style.transform = `translate(${((v.x + 1) / 2) * view.W}px, ${((1 - v.y) / 2) * view.H}px)`;
   el.firstElementChild.style.inset = `${-4 - Math.max(0, left) * 75}px`; // grow the ring, not its line
   el.classList.toggle('hold', held);
-  el.style.setProperty('--held', `${Math.min(1, wait / HOLD) * 360}deg`);
+  el.style.setProperty('--held', `${Math.min(1, wait / (HOLD * me.can.linger)) * 360}deg`);
   el.classList.toggle('go', !held && Math.abs(left) <= me.perfect + 0.015);
   el.classList.toggle('late', left < -me.perfect - 0.015);
 }

@@ -92,6 +92,9 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 
 - [x] Stats from 1 to 10. New players start low; 6 is today's feel
 - [x] **No fast way up.** Every season has a level: practice counts for more on a stat that lags behind it and for less on one that is ahead, each chapter has a highest value, and coins buy at most two points a season (`growth.js`). `test/progress.test.js` plays careers that try every trick and must end level with the opponents
+- [x] **Points are never enough for everything.** Each chapter has a budget for all stats together (26, 33, 41, 47, then 52 of a possible 70). With all of them spent, one can be given up to move it (`growth.js`)
+- [x] **Seven traits, three at most** (`traits.js`): one for each stat, each with a gain and a cost. The ends of chapters 1, 2 and 4 offer those of your three best stats, two after a wildcard. One can be swapped, once, from chapter 4. Opponents have them too
+- [x] Every upgrade says what it does in real units, worked out from the rules (`career/numbers.js`)
 - [x] Finish high enough in the table to move on, or play the season again. A wildcard comes in the end, so nobody is stuck
 - [x] Leaving a match can be done once; the second time it is lost
 - [x] Energy, form, strain, grades, reputation and relationships, each with an effect that the screen explains. Form and tiredness shift a match slightly, never how fast the controls answer
@@ -108,7 +111,7 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 
 Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
 
-`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices. It wins about 60% of its matches in chapter 1 and about half after that, repeats a season now and then, and its stats stay within about half a point of the opponents'. A person is not the computer, so real playtests decide the rest.
+`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices; `builds` does it for nine ways of spending the points. They win about 65% of their matches in chapter 1, 55% in chapter 2, 30 to 55% in chapters 3 and 4 and 15 to 40% on the world tour. Never training wins almost nothing after chapter 2. `node tools/traits.js` measures traits: against the same points spread evenly and no traits, the strongest set of three wins about 56% of the points and the weakest about 48%. A person is not the computer, so real playtests decide the rest.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
@@ -116,9 +119,9 @@ Balance is tested by simulation: `tools/simulate.js` plays matches without graph
 
 **Done when:** a new player wants "one more match" for an hour, and the simulations show no broken build.
 
-### 3. Abilities (experiment first)
+### 3. Abilities (replaced by traits for now)
 
-Undecided. The suggestion is **signature skills** that are real badminton, pushed a little past real life:
+The career has traits instead (above). An earlier idea, kept in case it is wanted, was **signature skills** that are real badminton, pushed a little past real life:
 
 - **Jump smash:** a full-power smash from the very back
 - **Tumbling net shot:** the shuttle wobbles and has to be taken late
@@ -185,13 +188,14 @@ Still open:
 
 ## Career editor
 
-The menu has an **Editor** button while developing, and anywhere with `?edit` at the end of the address. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and way of moving, and wins or loses a match without playing it. It has its own save, so a real career is never changed.
+The menu has an **Editor** button while developing, and anywhere with `?edit` at the end of the address. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and traits, and wins or loses a match without playing it. It has its own save, so a real career is never changed.
 
 ## How the code is laid out
 
 | Files in `src/`                           | Job                                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `game.js`, `physics.js`, `between.js`     | Rules, movement, shuttle flight, between points. No graphics                                                                             |
+| `traits.js`                               | The seven traits: what each gives and costs                                                                                              |
 | `stats.js`                                | What each stat from 1 to 10 does to a player                                                                                             |
 | `career/`                                 | Career: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens |
 | `looks.js`, `maker.js`                    | Every choice of face, hair and kit; the character maker                                                                                  |

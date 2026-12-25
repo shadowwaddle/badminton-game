@@ -4,6 +4,7 @@ import { STATS } from '../stats.js';
 import * as core from './core.js';
 import { RIVALS, STYLES, EXTRAS, extraLook } from './data/people.js';
 import { powerNow, skillNow, witsNow } from './growth.js';
+import { traitsOf } from './traits.js';
 import * as gear from './gear.js';
 import { myTie, foeIn, playRound, finishCup, playTie, roundName, targetFor, addPoints, entrant } from './cups.js';
 
@@ -43,6 +44,7 @@ export function opponent(c, id, bump = 0) {
     style: styleId,
     look: rival?.look ?? extraLook(n),
     stats,
+    traits: traitsOf(c, styleId),
     level: { ...mindAt(skillNow(c) + bump * 0.1, style), wits: witsNow(c) },
   };
 }
@@ -126,6 +128,7 @@ export function matchSetup(c) {
       level: foe.level,
       levels: [undefined, foe.level],
       stats: [mine.stats, foe.stats],
+      traits: [c.traits, foe.traits],
       target: f.target,
       win: f.win,
       names: [c.name, foe.name],

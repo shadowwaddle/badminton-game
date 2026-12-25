@@ -429,10 +429,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
+  height: 42px;
+}
+.cr-stat small {
+  display: block;
+  color: var(--mint);
+  font-size: 15px;
+  white-space: nowrap;
 }
 .cr-stat span {
-  width: 68px;
+  width: 74px;
+  line-height: 1;
 }
 .cr-stat > div {
   flex: 1;
@@ -449,7 +456,8 @@
   color: var(--sand);
 }
 #career .cr-buy {
-  width: 66px;
+  width: 78px;
+  padding: 2px;
   min-height: 38px;
   background: var(--teal);
   font-size: 18px;
@@ -980,4 +988,86 @@
 /* dark colours have to show on a dark panel */
 .cr-item > i {
   filter: drop-shadow(0 0 1px #f3eee0) drop-shadow(0 0 1px #f3eee0);
+}
+
+/* Upgrades and traits: what changes, in numbers. */
+.cr-points {
+  font-size: 18px;
+}
+.cr-points b {
+  color: var(--sand);
+  font-weight: 400;
+}
+.cr-points em,
+.cr-good {
+  color: var(--mint);
+  font-style: normal;
+}
+.cr-bad {
+  color: var(--coral);
+}
+#career .cr-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+}
+#career .cr-changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 6px;
+  line-height: 1.1;
+  background: #ffffff0d;
+  border-left: 3px solid var(--mint);
+}
+#career .cr-changes li.bad {
+  border-color: var(--coral);
+}
+.cr-changes b {
+  flex: none;
+  font-weight: 400;
+  color: var(--mint);
+}
+.cr-changes .bad b {
+  color: var(--coral);
+}
+#career .cr-drop {
+  background: #3a2f3b;
+}
+#career .cr-drop.on {
+  background: var(--coral);
+}
+#career .cr-traits .cr-changes {
+  align-self: stretch;
+  font-size: 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+#career .cr-traits li:has(> span:only-child) {
+  white-space: normal;
+}
+#career .cr-focus button {
+  font-size: 17px;
+  white-space: nowrap;
+}
+#career .cr-focus button {
+  position: relative;
+}
+.cr-focus i {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  color: var(--sand);
+  font: 12px/1.2 sans-serif;
+}
+#career .cr-focus small {
+  font-size: 13px;
+}
+#career .cr-traits section > button {
+  margin-top: auto;
 }

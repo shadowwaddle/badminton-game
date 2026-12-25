@@ -23,7 +23,7 @@ export function panel(c, ui, hasCareer) {
     weeks = career.chapterFor(spot.ch, spot.path ?? c.path ?? 'academy').weeks;
   return `<section class="cr-panel cr-body cr-editor">
     <h3>Go to</h3>
-    <div class="cr-chips">${editor.PLACES.map(p => pick('place', p.id === place, p.label, `data-key="${p.id}"`)).join('')}${btn('cross', 'Crossroads')}</div>
+    <div class="cr-chips">${editor.PLACES.map(p => pick('place', p.id === place, p.label, `data-key="${p.id}"`)).join('')}${btn('cross', 'Crossroads')}${btn('choice', 'Trait choice')}</div>
     <div class="cr-chips cr-weeks">${weeks
       .map((w, i) =>
         pick(
@@ -47,9 +47,9 @@ export function panel(c, ui, hasCareer) {
     <div class="cr-chips">${Object.entries(career.COACHES)
       .map(([id, k]) => pick('assign', c.coach === id, esc(k.name), `data-key="coach" data-value="${id}"`))
       .join('')}</div>
-    <h3>How you move</h3>
-    <div class="cr-chips">${Object.entries(career.STYLES)
-      .map(([id, s]) => pick('assign', c.play === id, s.label, `data-key="play" data-value="${id}"`))
+    <h3>Traits <small>three at most</small></h3>
+    <div class="cr-chips">${Object.entries(career.TRAITS)
+      .map(([id, t]) => pick('assign', c.traits.includes(id), t.name, `data-key="trait" data-value="${id}"`))
       .join('')}</div>
     <h3>Endings</h3>
     <div class="cr-chips">${Object.entries(career.ENDINGS)
@@ -83,6 +83,7 @@ export function actions({ ui, get, copy, fresh, show }) {
     place: edit((c, d) => (ui.place = d.key)),
     jump: go((c, d) => editor.goTo(c, ui.place ?? editor.placeOf(c), +d.week)),
     cross: go(c => editor.goToCrossroads(c)),
+    choice: go(c => editor.goToTrait(c)),
     finale: go((c, d) => editor.goToEnding(c, d.key)),
     all: edit((c, d) => editor.setAll(c, +d.n)),
     assign: edit((c, d) => editor.set(c, d.key, d.value)),
