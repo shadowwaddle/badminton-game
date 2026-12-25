@@ -45,6 +45,7 @@ export function relief(tex, strength = 1.4) {
   t.wrapS = tex.wrapS;
   t.wrapT = tex.wrapT;
   t.magFilter = tex.magFilter;
+  t.flipY = tex.flipY;
   t.anisotropy = 4;
   const lum = new Float32Array(w * h);
   t.userData.update = () => {
@@ -74,34 +75,43 @@ export function relief(tex, strength = 1.4) {
 }
 
 // Players' cloth, skin and hair. Rough or glossy pixel by pixel; skin lets red light bleed round its edges; a cool rim separates everyone from the hall.
-export function cloth(map, { kind = 'cloth', bump = 1.4, ...extra } = {}) {
+export function cloth(map, { kind = 'cloth', bump = 1.4, mask = null, ...extra } = {}) {
+  const body = kind === 'player'; // one sheet for the whole body: the mask says what is skin (red) and hair (green)
   const m = new THREE.MeshStandardMaterial({
     vertexColors: !map,
     map: map ?? null,
-    roughness: { cloth: 0.95, skin: 0.62, hair: 0.72, hard: 0.42 }[kind],
+    roughness: { cloth: 0.95, skin: 0.62, hair: 0.72, hard: 0.42, player: 0.95 }[kind],
     metalness: 0,
     normalMap: map ? relief(map, bump) : null,
     envMapIntensity: 1,
     ...extra,
   });
-  m.envMapIntensity = { cloth: 0.45, skin: 0.6, hair: 0.35, hard: 1 }[kind];
+  m.envMapIntensity = { cloth: 0.45, skin: 0.6, hair: 0.35, hard: 1, player: 0.5 }[kind];
+  if (mask) m.userData.mask = mask;
   m.onBeforeCompile = q => {
     q.uniforms.uKey = FX.key;
+    if (body) q.uniforms.uMask = { value: mask };
     world(q);
+    if (body)
+      // the soft edge of the hall's shadows is wider than a cheek: step further off the skin, or it draws stripes
+      q.vertexShader = q.vertexShader.replace(
+        '#include <shadowmap_vertex>',
+        THREE.ShaderChunk.shadowmap_vertex.replace(/shadowNormalBias/g, 'shadowNormalBias * 4.'),
+      );
     q.fragmentShader = q.fragmentShader
-      .replace('// extras', 'uniform vec3 uKey;')
+      .replace('// extras', `uniform vec3 uKey;${body ? ' uniform sampler2D uMask;' : ''}`)
       .replace(
         '#include <roughnessmap_fragment>',
         `float roughnessFactor = roughness;
-      ${map ? `vec2 cell = floor(vMapUv * ${kind === 'cloth' ? 'vec2(420., 300.)' : 'vec2(300., 420.)'}); float fine = seen(vMapUv * 400.);` : 'vec2 cell = floor((vO.xy + vO.zx * 1.7) * 420.); float fine = seen((vO.xy + vO.zx * 1.7) * 420.);'} float speckle = hash(cell) - .5; roughnessFactor = clamp(roughnessFactor + speckle * .26 * fine, .2, 1.); diffuseColor.rgb *= 1. + speckle * ${kind === 'cloth' ? '.11' : '.05'} * fine;`,
+      ${map ? `vec2 cell = floor(vMapUv * ${body ? 'vec2(1024.)' : kind === 'cloth' ? 'vec2(420., 300.)' : 'vec2(300., 420.)'}); float fine = seen(vMapUv * ${body ? '1024.' : '400.'});` : 'vec2 cell = floor((vO.xy + vO.zx * 1.7) * 420.); float fine = seen((vO.xy + vO.zx * 1.7) * 420.);'} float speckle = hash(cell) - .5; ${body ? 'vec2 kindOf = texture2D(uMask, vMapUv).rg; roughnessFactor -= kindOf.r * .36 + kindOf.g * .3;' : ''} roughnessFactor = clamp(roughnessFactor + speckle * .26 * fine, .2, 1.); diffuseColor.rgb *= 1. + speckle * ${kind === 'cloth' ? '.11' : '.05'} * fine;`,
       )
       .replace(
         '#include <opaque_fragment>',
         `vec3 eye = normalize(vViewPosition); float facing = saturate(dot(normal, eye)), nl = dot(normal, uKey), edge = 1. - facing;
       ${
-        kind === 'skin'
-          ? `float wrap = saturate((nl + .55) / 1.55) - saturate(nl); outgoingLight += diffuseColor.rgb * vec3(1., .3, .16) * wrap * .75; // light that went in elsewhere and came out red
-      outgoingLight += diffuseColor.rgb * vec3(1., .22, .1) * pow(saturate(dot(-uKey, eye) * .6 + .4), 3.) * edge * .8;`
+        kind === 'skin' || body
+          ? `float isSkin = ${body ? 'kindOf.r' : '1.'}; float wrap = saturate((nl + .55) / 1.55) - saturate(nl); outgoingLight += diffuseColor.rgb * vec3(1., .3, .16) * wrap * .75 * isSkin; // light that went in elsewhere and came out red
+      outgoingLight += diffuseColor.rgb * vec3(1., .22, .1) * pow(saturate(dot(-uKey, eye) * .6 + .4), 3.) * edge * .8 * isSkin;`
           : ''
       }
       float rim = .04 + .96 * pow(edge, 4.); outgoingLight += vec3(.75, .92, 1.) * rim * ${kind === 'hair' ? '.07' : '.13'} * smoothstep(-.7, .5, normal.y + nl * .3); outgoingLight *= 1. - .14 * smoothstep(.4, .8, edge) * (1. - rim);

@@ -1,7 +1,7 @@
 // The stage: renderer, hall, the two bodies, markers on the floor, and how sharp a picture this device can keep up with.
 import * as THREE from 'three';
 import { buildHall, ShuttleView, Dust, Contact } from './scene.js';
-import { Character } from './character.js';
+import { Character } from './player.js';
 import { Picture } from './picture.js';
 import { S, $, save, keep } from './state.js';
 
@@ -56,6 +56,8 @@ const looks = [
     ink: '#f7edd6',
     name: 'FEATHER',
     number: '8',
+    hairStyle: 'spiky',
+    headband: null,
   },
   {
     skin: 0xdda277,
@@ -72,8 +74,8 @@ const looks = [
     ink: '#f9ecd0',
     name: 'RIVAL',
     number: '21',
-    long: true,
-    slim: true,
+    woman: true,
+    hairStyle: 'ponytail',
   },
 ];
 export const chars = looks.map(l => new Character(scene, l));
@@ -88,17 +90,10 @@ export function dress(i, kit = null) {
     const { woman, ...colours } = kit,
       body = looks[woman ? 1 : 0];
     look = { ...body, ink: looks[i].ink, ...colours };
+    look.woman = !!woman;
     if (woman) look.skirt = colours.shorts;
   }
-  const old = chars[i];
-  scene.remove(old.group);
-  old.group.traverse(o => {
-    o.geometry?.dispose();
-    for (const m of [o.material].flat()) {
-      m?.map?.dispose();
-      m?.dispose();
-    }
-  });
+  chars[i].dispose();
   chars[i] = new Character(scene, look);
 }
 export const spot = new THREE.Mesh(
