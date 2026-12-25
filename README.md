@@ -46,15 +46,15 @@ Small, but everything after it is easier and can then be built side by side.
 
 Same gameplay, much more reward. The game already announces every hit, jump, dash, dive, landing and point, so effects can hang off those without touching the rules.
 
-| Moment | See | Hear | Feel |
-| --- | --- | --- | --- |
-| Hard smash | A few frames of freeze, camera kick, shuttle streak, speed pop-up | Layered crack that grows with speed | Strong buzz |
-| Perfect timing | Flash on the strings, bright trail | Clean ping that rises with a streak | Short tick |
-| Jump | Dust ring, slight camera lift | Shoe squeak, breath, landing thump | Tick on landing |
-| Dash or lunge | Dust kick, a faint after-image | Push-off scuff | Light tick |
-| Dive save | Slide marks, slow moment if it comes off | Slide, crowd gasp | Long buzz |
-| Long rally | Rally counter grows, crowd stands up | Crowd noise builds with every shot | |
-| Match point | Lights dim round the court | Hush, heartbeat | |
+| Moment         | See                                                               | Hear                                | Feel            |
+| -------------- | ----------------------------------------------------------------- | ----------------------------------- | --------------- |
+| Hard smash     | A few frames of freeze, camera kick, shuttle streak, speed pop-up | Layered crack that grows with speed | Strong buzz     |
+| Perfect timing | Flash on the strings, bright trail                                | Clean ping that rises with a streak | Short tick      |
+| Jump           | Dust ring, slight camera lift                                     | Shoe squeak, breath, landing thump  | Tick on landing |
+| Dash or lunge  | Dust kick, a faint after-image                                    | Push-off scuff                      | Light tick      |
+| Dive save      | Slide marks, slow moment if it comes off                          | Slide, crowd gasp                   | Long buzz       |
+| Long rally     | Rally counter grows, crowd stands up                              | Crowd noise builds with every shot  |                 |
+| Match point    | Lights dim round the court                                        | Hush, heartbeat                     |                 |
 
 - [x] Effects system with one strength setting, and a "reduced motion" option
 - [x] Effects for each row above (except slow motion on a dive save and a camera lift on jumps)
@@ -72,15 +72,15 @@ Start weak, win, get paid, improve, meet better players. Works with no connectio
 
 **The loop:** play a match → earn coins → buy stat points → beat the next rival → reach a bigger tournament.
 
-| Stat | What it changes |
-| --- | --- |
-| Speed | Running speed |
+| Stat     | What it changes                         |
+| -------- | --------------------------------------- |
+| Speed    | Running speed                           |
 | Footwork | First step, recovery, running backwards |
-| Jump | Height, and how often |
-| Smash | Shot power |
-| Control | How close to the aim shots land |
-| Timing | Size of the "perfect" window |
-| Stamina | How long all of it lasts |
+| Jump     | Height, and how often                   |
+| Smash    | Shot power                              |
+| Control  | How close to the aim shots land         |
+| Timing   | Size of the "perfect" window            |
+| Stamina  | How long all of it lasts                |
 
 - [x] Stats from 1 to 10. New players start low; 6 is today's feel
 - [x] Coins for winning, plus bonuses for long rallies, perfect timing and beating stronger players. Losing still pays a little
@@ -164,25 +164,25 @@ Still open:
 
 ## How the code is laid out
 
-| Files in `src/` | Job |
-| --- | --- |
-| `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics |
-| `stats.js` | What each stat from 1 to 10 does to a player |
-| `career.js`, `careerUi.js` | Career rules; career screens |
-| `ai.js` | Computer opponents |
-| `src/character.js` | Every joint of a player, worked out each frame from the match |
-| `src/player.js`, `src/head.js`, `src/skin.js` | The body that follows those joints: shapes, face and hair, painted kit |
-| `src/themes.js` | The six arenas: school, club, college, academy, national, world |
-| `art/retro-players/` | The supplied models the players are based on |
-| `scene.js`, `room.js` | Court, hall, crowd |
-| `surface.js`, `picture.js` | Materials, reflections, glow, automatic quality |
-| `touch.js` | Thumb controls |
-| `audio.js` | Sound, all generated in code |
-| `effects.js`, `juice.js` | What you see, hear and feel when something happens, and its settings. Juice goes here |
-| `juice-logic.js` | The sums behind the effects (streaks, volume, match point), tested without graphics |
-| `camera.js`, `stage.js` | Camera; renderer, hall and picture quality |
-| `save.js`, `state.js` | Saved progress; what the current match is doing |
-| `main.js` | Ties it together: match loop, menu, keyboard |
+| Files in `src/`                       | Job                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics                          |
+| `stats.js`                            | What each stat from 1 to 10 does to a player                                          |
+| `career.js`, `careerUi.js`            | Career rules; career screens                                                          |
+| `ai.js`                               | Computer opponents                                                                    |
+| `character.js`, `shapes.js`           | Every joint of a player, worked out each frame from the match                         |
+| `player.js`, `head.js`, `skin.js`     | The body that follows those joints: shapes, face and hair, painted kit                |
+| `themes.js`                           | The six arenas: school, club, college, academy, national, world                       |
+| `art/retro-players/`                  | The supplied models the players are based on                                          |
+| `scene.js`, `room.js`                 | Court, hall, crowd                                                                    |
+| `surface.js`, `picture.js`            | Materials, reflections, glow, automatic quality                                       |
+| `touch.js`                            | Thumb controls                                                                        |
+| `audio.js`                            | Sound, all generated in code                                                          |
+| `effects.js`, `juice.js`              | What you see, hear and feel when something happens, and its settings. Juice goes here |
+| `juice-logic.js`                      | The sums behind the effects (streaks, volume, match point), tested without graphics   |
+| `camera.js`, `stage.js`               | Camera; renderer, hall and picture quality                                            |
+| `save.js`, `state.js`                 | Saved progress; what the current match is doing                                       |
+| `main.js`                             | Ties it together: match loop, menu, keyboard                                          |
 
 Rules stay separate from graphics. That is what lets the tests, the simulations and online play work, so please keep it that way.
 
