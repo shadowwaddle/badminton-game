@@ -148,7 +148,7 @@ export function trajectory(p0, v0, t0) {
     if (i % 2 === 0) pts.push({ t: t0 + i * dt, ...p });
   }
   pts.push({ t: pts.at(-1).t + dt, x: p.x, y: 0.02, z: p.z });
-  return { pts, net, land: pts.at(-1), end: pts.at(-1).t };
+  return { pts, net, land: pts.at(-1), end: pts.at(-1).t, v0 };
 }
 export function sample(traj, t) {
   const { pts } = traj,

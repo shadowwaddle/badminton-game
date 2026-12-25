@@ -61,6 +61,26 @@ const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 2
 S.game = demo();
 let foe = opts.level; // the other side's name
 const career = initCareer({ enter, menu: () => toMenu() });
+// Playing a friend, loaded the first time it is asked for. `outer` is whoever the match on screen belongs to.
+let online = null;
+const outer = () => (online?.active ? online : career);
+async function friend(code) {
+  try {
+    online ??= (await import('./online/ui.js')).initOnline({ enter, menu: () => toMenu() });
+  } catch {
+    $('friendBtn').textContent = 'No connection';
+    return void setTimeout(() => ($('friendBtn').textContent = 'Play a friend'), 2500);
+  }
+  online.open(code);
+}
+$('friendBtn').onclick = () => friend();
+{
+  const code = new URLSearchParams(location.search).get('join');
+  if (code) {
+    history.replaceState(null, '', location.pathname);
+    friend(code);
+  }
+}
 function begin() {
   unlock();
   const game = new Game({
@@ -78,7 +98,7 @@ function enter(game, me, them) {
   foe = them;
   S.mode = 'play';
   first = true;
-  S.paused = false;
+  S.paused = S.menu = false;
   frames = [];
   S.replay = null;
   S.replayDue = 0;
@@ -96,7 +116,7 @@ function enter(game, me, them) {
 }
 function toMenu() {
   S.mode = 'menu';
-  S.paused = false;
+  S.paused = S.menu = false;
   S.game = demo();
   S.replay = null;
   S.replayDue = 0;
@@ -104,10 +124,11 @@ function toMenu() {
   $('menu').hidden = false;
   $('hud').hidden = true;
   career.leave();
+  online?.leave();
 }
 // A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.
-const again = () => (career.active ? career.again() : begin()),
-  quit = () => (career.active ? career.quit() : toMenu());
+const again = () => (outer().active ? outer().again() : begin()),
+  quit = () => (outer().active ? outer().quit() : toMenu());
 $('play').onclick = begin;
 document.body.classList.toggle('touch', touchy);
 const touch = new Touch($('pads'), {
@@ -122,17 +143,18 @@ $('pads').addEventListener('pointerdown', () => {
 const SKIP = touchy ? 'Tap to skip' : 'Space to skip',
   PAUSED = `Paused<small>${touchy ? '' : 'P to carry on, Esc for the menu'}</small>`;
 function pause(on) {
-  S.paused = on;
   juice.closeSettings();
   touch.clear();
   held.clear();
   fresh.clear();
   S.game.players[0].key = null;
+  if (S.game.live) return void (S.menu = on); // an online match does not stop
+  S.paused = on;
   $('call').innerHTML = on ? PAUSED : '';
   S.callUntil = 0;
 }
 $('pause').onclick = () => {
-  if (S.game.phase !== 'over') pause(!S.paused);
+  if (S.game.phase !== 'over') pause(!(S.paused || S.menu));
 };
 $('again').onclick = () => {
   if (S.game.phase === 'over') again();
@@ -140,7 +162,7 @@ $('again').onclick = () => {
 };
 $('quit').onclick = quit;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && S.mode === 'play' && !S.paused && S.game.phase !== 'over') pause(true);
+  if (document.hidden && S.mode === 'play' && !S.paused && S.game.phase !== 'over') pause(!S.game.live);
 });
 for (const t of ['touchmove', 'gesturestart', 'dblclick'])
   document.addEventListener(
@@ -175,8 +197,9 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'KeyP' || e.code === 'Escape') {
-    if (S.paused && e.code === 'Escape') return quit();
-    pause(!S.paused);
+    const up = S.paused || S.menu;
+    if (up && e.code === 'Escape') return quit();
+    pause(!up);
     return;
   }
   if (S.replay) {
@@ -212,7 +235,7 @@ addEventListener('keyup', e => {
 });
 addEventListener('blur', () => {
   shotCode = null;
-  if (S.mode === 'play' && !S.paused && S.game.phase !== 'over') pause(true);
+  if (S.mode === 'play' && !S.paused && S.game.phase !== 'over') pause(!S.game.live);
 });
 const axes = s => ({ x: s.has('KeyD') - s.has('KeyA'), y: s.has('KeyW') - s.has('KeyS') });
 function input() {
@@ -264,14 +287,14 @@ function frame(ms) {
     cut = first;
   first = false;
   if (!S.replay && !S.paused) {
-    acc += dt;
+    acc = S.game.live ? S.game.due((performance.now() - ms) / 1000) : acc + dt; // online, the clock is shared
     const inp = S.mode === 'play' ? input() : {};
     while (acc >= 1 / 120) {
       acc -= 1 / 120;
       S.game.step(1 / 120, inp);
       for (const e of S.game.events.splice(0)) {
         handle(e, { rival: foe, demo });
-        career.event(e);
+        outer().event(e);
       }
     }
     if (S.replayDue && S.game.now >= S.replayDue) {
@@ -386,7 +409,7 @@ function frame(ms) {
   feet.rotation.y += ((me.stance === 'long' ? 0 : Math.PI / 2) - feet.rotation.y) * glide;
   camera.updateMatrixWorld();
   ring(sh);
-  $('choices').hidden = !(S.mode === 'play' && (S.paused || S.game.phase === 'over'));
+  $('choices').hidden = !(S.mode === 'play' && (S.paused || S.menu || S.game.phase === 'over'));
   $('again').textContent = S.game.phase === 'over' ? 'Play again' : 'Carry on';
   if (S.mode === 'play') {
     for (const i of [0, 1]) {
@@ -426,6 +449,7 @@ function frame(ms) {
     if (ms > S.meterUntil) $('card').className = '';
   }
   career.frame();
+  online?.frame();
   FX.time.value = (ms / 1000) % 3600;
   camera.updateMatrixWorld();
   FX.key.value.set(4, 13, 5.5).normalize().transformDirection(camera.matrixWorldInverse);

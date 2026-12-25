@@ -6,6 +6,7 @@ export const S = {
   game: null,
   mode: 'menu', // 'menu' or 'play'
   paused: false,
+  menu: false, // the pause menu is up over an online match, which plays on
   replay: null,
   replayDue: 0,
   callUntil: 0, // when the big message goes away
