@@ -175,6 +175,8 @@ const PANELS = {
       .join('') + '<p class="cr-note">Buy a whole point with coins, or fill the thin bar by training.</p>',
   Coach: c =>
     Object.entries(career.COACHES)
+      // yours first, then those who would have you
+      .sort(([a], [b]) => (b === c.coach) - (a === c.coach) || !!career.coachBlock(c, a) - !!career.coachBlock(c, b))
       .map(([id, k]) => {
         const block = career.coachBlock(c, id),
           mine = c.coach === id,
@@ -184,8 +186,9 @@ const PANELS = {
           <div><h4>${k.name} <small>${k.title}</small></h4>
           <p>"${k.creed}"</p>
           <p class="cr-note">Teaches ${k.spec.map(s => STATS[s].toLowerCase()).join(', ')} · lesson ${Math.round(k.price * (c.ch >= 4 ? 1.3 : 1))}c</p>
-          <p class="cr-note">${mine ? `Trust ${trust}. At 60: ${k.perk.label}${trust >= 60 ? ' (yours)' : ', and sharper advice'}.` : `At 60 trust: ${k.perk.label}.`}</p></div>
-          ${mine ? '<em>Yours</em>' : btn('hire', block ?? 'Switch', 'cr-hire', `data-key="${id}" ${block ? 'disabled' : ''}`)}</div>`;
+          <p class="cr-note">${mine ? `Trust ${trust}. At 60: ${k.perk.label}${trust >= 60 ? ' (yours)' : ', and sharper advice'}.` : `At 60 trust: ${k.perk.label}.`}</p>
+          ${mine ? '<em>Yours</em>' : btn('hire', block ?? 'Switch', 'cr-hire', `data-key="${id}" ${block ? 'disabled' : ''}`)}</div>
+</div>`;
       })
       .join(''),
   Rivals: c =>

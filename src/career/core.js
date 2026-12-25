@@ -103,8 +103,10 @@ export function playerLook(c) {
 export function send(c, kind, vars = {}) {
   const pool = MESSAGES[kind];
   if (!pool) return;
-  const fresh = pool.filter(([, t]) => !c.feed.some(m => m.raw === t));
-  let [from, text] = choose(c, fresh.length ? fresh : pool);
+  // never the same words twice in a short while: better to say nothing
+  const fresh = pool.filter(([, t]) => !c.feed.slice(0, 10).some(m => m.raw === t));
+  if (!fresh.length) return;
+  let [from, text] = choose(c, fresh);
   const raw = text;
   if (from === 'coach') {
     const k = coach(c);
