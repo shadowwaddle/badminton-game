@@ -111,7 +111,7 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 
 Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
 
-`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices; `builds` does it for nine ways of spending the points. They win about 65% of their matches in chapter 1, 55% in chapter 2, 30 to 55% in chapters 3 and 4 and 15 to 40% on the world tour. Never training wins almost nothing after chapter 2. `node tools/traits.js` measures traits: against the same points spread evenly and no traits, the strongest set of three wins about 56% of the points and the weakest about 48%. A person is not the computer, so real playtests decide the rest.
+`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices; `builds` does it for nine ways of spending the points. They win about 65% of their matches in chapter 1, 55% in chapter 2, 23 to 55% in chapters 3 and 4 and 12 to 42% on the world tour (five careers each, so roughly). Never training wins almost nothing after chapter 2. `node tools/traits.js` measures traits: against the same points spread evenly and no traits, the strongest set of three wins about 56% of the points and the weakest about 48%. A person is not the computer, so real playtests decide the rest.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
