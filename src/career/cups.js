@@ -111,7 +111,8 @@ export function playTie(c, tie, result) {
     } else {
       // your side are a touch better than you would expect when you have led them well
       const r = simulateMatch(c, m.a, m.b, chapter(c).target);
-      if (c.flags.captain && r.winner === m.b && rand(c) < 0.25) Object.assign(r, { winner: m.a, score: [r.score[1], r.score[0]] });
+      if (c.flags.captain && r.winner === m.b && rand(c) < 0.25)
+        Object.assign(r, { winner: m.a, score: [r.score[1], r.score[0]] });
       Object.assign(m, r);
     }
     if (m.winner === m.a) us++;
@@ -124,10 +125,7 @@ export function playTie(c, tie, result) {
 // The ranking table of the chapter: you start at nothing, the others have a head start.
 export function makeTable(c, rivals) {
   const names = [...rivals, ...extras(c, 9 - rivals.length)];
-  return [
-    { id: 'you', pts: 0 },
-    ...names.map(id => ({ id, pts: Math.round(rand(c) * 25) + (RIVALS[id] ? 20 : 0) })),
-  ];
+  return [{ id: 'you', pts: 0 }, ...names.map(id => ({ id, pts: Math.round(rand(c) * 25) + (RIVALS[id] ? 20 : 0) }))];
 }
 export function tickTable(c) {
   for (const row of c.table) {

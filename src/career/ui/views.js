@@ -49,7 +49,15 @@ export function event(c, item) {
     who = career.speaker(c, e.who),
     done = item.done,
     net = done ? done.changes.reduce((s, [l, v]) => s + (l === 'Strain' ? -v : Math.sign(v)), 0) : 0,
-    mood = done ? (net > 0 ? 'happy' : net < 0 ? 'sad' : 'neutral') : e.who === 'nico' && c.nico < -25 ? 'angry' : 'neutral';
+    mood = done
+      ? net > 0
+        ? 'happy'
+        : net < 0
+          ? 'sad'
+          : 'neutral'
+      : e.who === 'nico' && c.nico < -25
+        ? 'angry'
+        : 'neutral';
   return `<div class="cr-talk">
     <figure>${face(who.look, mood, 'big')}<figcaption>${who.name}</figcaption></figure>
     <div class="cr-panel cr-speech">
@@ -58,7 +66,9 @@ export function event(c, item) {
           ? `<p class="cr-out">${fill(c, done.outcome)}</p><div class="cr-chips">${chips(done.changes)}</div>
              <div class="cr-row">${btn('next', 'Carry on', 'cr-main')}</div>`
           : `<p>${fill(c, e.text)}</p><div class="cr-choices">${e.choices
-              .map(([label], i) => btn('choose', fill(c, label), '', `data-i="${i}" ${career.canChoose(c, e, i) ? '' : 'disabled'}`))
+              .map(([label], i) =>
+                btn('choose', fill(c, label), '', `data-i="${i}" ${career.canChoose(c, e, i) ? '' : 'disabled'}`),
+              )
               .join('')}</div>`
       }
     </div></div>`;
@@ -145,7 +155,12 @@ const TABS = ['Stats', 'Coach', 'Rivals', 'Phone', 'Table'];
 function side(c, ui) {
   const unread = c.feed.filter(m => m.new).length;
   return `<nav class="cr-tabs">${TABS.map(t =>
-    btn('tab', t === 'Phone' && unread ? `${t} <b>${unread > 9 ? '9+' : unread}</b>` : t, ui.tab === t ? 'on' : '', `data-key="${t}"`),
+    btn(
+      'tab',
+      t === 'Phone' && unread ? `${t} <b>${unread > 9 ? '9+' : unread}</b>` : t,
+      ui.tab === t ? 'on' : '',
+      `data-key="${t}"`,
+    ),
   ).join('')}</nav><div class="cr-body">${PANELS[ui.tab](c)}</div>`;
 }
 const PANELS = {
@@ -175,13 +190,20 @@ const PANELS = {
       .join(''),
   Rivals: c =>
     Object.entries(career.RIVALS)
-      .filter(([id]) => id === 'nico' || c.h2h[id] || career.chapter(c).weeks.some(w => w.play?.foe === id || w.play?.seeds?.includes(id)))
+      .filter(
+        ([id]) =>
+          id === 'nico' ||
+          c.h2h[id] ||
+          career.chapter(c).weeks.some(w => w.play?.foe === id || w.play?.seeds?.includes(id)),
+      )
       .map(([id, r]) => {
         const h = c.h2h[id],
           mood = id === 'nico' ? (c.nico < -30 ? 'angry' : c.nico > 30 ? 'happy' : 'neutral') : 'neutral';
         return `<div class="cr-person">${face(r.look, mood)}<div><h4>${r.name} <small>${career.STYLES[r.style].label}</small></h4>
           <p>${r.blurb}</p><p class="cr-note">${h ? `You ${h.w}, ${r.short} ${h.l}. Last: ${h.last.score.join('-')} at the ${h.last.where}.` : 'Not met on court yet.'}${
-            id === 'nico' ? ` He is ${c.nico < -30 ? 'cold' : c.nico < 25 ? 'wary' : c.nico < 60 ? 'warming' : 'a friend'}.` : ''
+            id === 'nico'
+              ? ` He is ${c.nico < -30 ? 'cold' : c.nico < 25 ? 'wary' : c.nico < 60 ? 'warming' : 'a friend'}.`
+              : ''
           }</p></div></div>`;
       })
       .join(''),
@@ -198,7 +220,9 @@ const PANELS = {
     `<h4>${career.chapter(c).table}</h4><ol class="cr-table">${career
       .standings(c)
       .map(r => `<li class="${r.id === 'you' ? 'me' : ''}"><span>${esc(nameOf(c, r.id))}</span><b>${r.pts}</b></li>`)
-      .join('')}</ol><p class="cr-note">End the chapter in the top 3: +${career.RANK_REP} reputation and ${career.RANK_COINS} coins.</p>`,
+      .join(
+        '',
+      )}</ol><p class="cr-note">End the chapter in the top 3: +${career.RANK_REP} reputation and ${career.RANK_COINS} coins.</p>`,
 };
 
 export function hub(c, ui) {

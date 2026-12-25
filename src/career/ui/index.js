@@ -49,7 +49,14 @@ export function initCareer({ enter, menu }) {
     if (item) store();
     let name, html;
     if (!c) {
-      ui.draft ??= { name: '', kit: 'blue', woman: false, skin: career.SKINS[2], hair: career.HAIRS[1], hairStyle: 'short' };
+      ui.draft ??= {
+        name: '',
+        kit: 'blue',
+        woman: false,
+        skin: career.SKINS[2],
+        hair: career.HAIRS[1],
+        hairStyle: 'short',
+      };
       [name, html] = ['new', views.create(ui)];
     } else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
     else if (over === 'draw' && c.cup) [name, html] = ['draw', views.bracket(c, c.cup)];
@@ -69,7 +76,9 @@ export function initCareer({ enter, menu }) {
         ending: () => ['card', views.ending(c)],
       }[item.t]();
     const same = el.dataset.screen === name,
-      scrolls = same ? [...el.querySelectorAll('[class]')].filter(x => x.scrollTop).map(x => [x.className, x.scrollTop]) : [];
+      scrolls = same
+        ? [...el.querySelectorAll('[class]')].filter(x => x.scrollTop).map(x => [x.className, x.scrollTop])
+        : [];
     el.innerHTML = html;
     el.dataset.screen = name;
     el.className = `cr-${name}`;

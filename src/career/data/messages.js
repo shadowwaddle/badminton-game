@@ -43,7 +43,7 @@ export const MESSAGES = {
   ],
   grades: [['mum', 'Your school sent a letter with the serious font. Study, please.']],
   friendLow: [['jo', 'Do you still have this number? It is Jo. From your life.']],
-  familyLow: [['dad', "Your mother says she is not waiting up to hear from you. She is in a chair, awake."]],
+  familyLow: [['dad', 'Your mother says she is not waiting up to hear from you. She is in a chair, awake.']],
   injury: [['coach', 'Two weeks light. I mean light. I will know.']],
 };
 
@@ -85,7 +85,7 @@ export const LEGACY = [
   ['sam_racket', 'Sam still sleeps near that racket.'],
   ['sam_hit', 'Got lobbed, twice, by a boy you once coached.'],
   ['bao', 'Swept the corners.'],
-  ['stood_by', "Stood by Nico through the summer of the elbow."],
+  ['stood_by', 'Stood by Nico through the summer of the elbow.'],
   ['mended', 'Mended things with Jo.'],
   ['premiere', 'Starred, in a wig, in an award-nominated film.'],
   ['rehab', 'Finally looked after that ankle.'],
@@ -94,7 +94,7 @@ export const LEGACY = [
   ['mentor', 'Talked a junior out of quitting.'],
   ['dropped_volt', 'Gave up the fizzy-drink money.'],
   ['flag_bearer', 'Carried the flag at the Concord Games.'],
-  ['wristband', 'Played the Games in another man\'s damp wristband.'],
+  ['wristband', "Played the Games in another man's damp wristband."],
   ['kept_frog', 'Kept the rubber frog.'],
   ['peace', 'Told Nico the truth the night before the end.'],
   ['boring', 'Learned to do something boring at nine-all.'],

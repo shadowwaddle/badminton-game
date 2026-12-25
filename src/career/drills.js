@@ -7,19 +7,28 @@ export const DRILLS = {
     title: 'Smash targets',
     feeds: 8,
     radius: 1,
-    tip: ['Drag down to smash. Lean left or right to aim at the ring.', 'Smash with →. Hold A or D as you swing to aim at the ring.'],
+    tip: [
+      'Drag down to smash. Lean left or right to aim at the ring.',
+      'Smash with →. Hold A or D as you swing to aim at the ring.',
+    ],
   },
   footwork: {
     title: 'Footwork',
     feeds: 10,
     radius: 0.55,
-    tip: ['Get to the lit spot and play any shot. Push the stick out for a big first step.', 'Get to the lit spot and play any shot. Double-tap to explode.'],
+    tip: [
+      'Get to the lit spot and play any shot. Push the stick out for a big first step.',
+      'Get to the lit spot and play any shot. Double-tap to explode.',
+    ],
   },
   net: {
     title: 'Touch and timing',
     feeds: 8,
     radius: 0.9,
-    tip: ['Let go when the ring is green. A short drag drops it tight to the net.', 'Let go when the ring is green. ↓ drops it tight to the net.'],
+    tip: [
+      'Let go when the ring is green. A short drag drops it tight to the net.',
+      'Let go when the ring is green. ↓ drops it tight to the net.',
+    ],
   },
 };
 // where the feed lands, in your half
@@ -76,7 +85,12 @@ export class Drill {
     let from, to, shot, name;
     if (this.kind === 'smash') {
       this.target = { x: (Math.floor(this.rng() * 3) - 1) * 1.7, z: -4.2 };
-      [from, to, shot, name] = [{ x: 0, y: 1, z: -2.6 }, { x: r() * 0.9, z: 4.4 + r() * 0.4 }, { kind: 'loft', elev: 1.05 }, 'Lift'];
+      [from, to, shot, name] = [
+        { x: 0, y: 1, z: -2.6 },
+        { x: r() * 0.9, z: 4.4 + r() * 0.4 },
+        { kind: 'loft', elev: 1.05 },
+        'Lift',
+      ];
     } else if (this.kind === 'net') {
       to = { x: r() * 1.7, z: 1.25 + this.rng() * 0.5 };
       this.target = { x: -to.x * 0.6, z: -1.3 };

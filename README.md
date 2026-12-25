@@ -68,9 +68,17 @@ The freeze must be visual only or very short, and must not eat the player's inpu
 
 ### 2. Career
 
-Start weak, win, get paid, improve, meet better players. Works with no connection at all.
+A whole playing life, from a 14-year-old at tryouts to the national team at the Games. Works with no connection at all.
 
-**The loop:** play a match → earn coins → buy stat points → beat the next rival → reach a bigger tournament.
+**The loop:** each week brings a story and two things to do (train, lesson, rest, physio, study or work, friends, family, scout) → play the match or tournament → the story answers to what happened.
+
+| Chapter | Where | What is at stake |
+| --- | --- | --- |
+| 1. Freshman year | Riverside High | Tryouts, junior varsity, a varsity place, the district meet |
+| 2. Senior year | Riverside High | Captaincy, district and state championships, scouts |
+| 3. Crossroads | College, national academy or turning pro | Three different calendars, coaches, money and rivals |
+| 4. Breaking through | National circuit | First trips abroad, the national championships |
+| 5. World tour | World | Ranking, World Championships, the Concord Games |
 
 | Stat | What it changes |
 | --- | --- |
@@ -83,16 +91,19 @@ Start weak, win, get paid, improve, meet better players. Works with no connectio
 | Stamina | How long all of it lasts |
 
 - [x] Stats from 1 to 10. New players start low; 6 is today's feel
-- [x] Coins for winning, plus bonuses for long rallies, perfect timing and beating stronger players. Losing still pays a little
-- [x] Rising prices, so specialising and being an all-rounder are both real choices
-- [x] Ladder: school hall → club → county → national → world tour, with a new venue at each step
-- [x] Named rivals with a style (the smasher, the wall, the trickster), not just higher numbers
-- [x] Smash drill that pays coins
-- [ ] Footwork and timing drills
+- [x] Training fills a bar towards the next point; coins buy lessons or a whole point
+- [x] Energy, form, strain, grades, reputation and relationships, each with an effect that the screen explains. Form and tiredness shift a match slightly, never how fast the controls answer
+- [x] Six coaches with their own speciality, price, conditions, trust and perk, who set a tactical goal for each match
+- [x] One main rival and four recurring ones, with head-to-head records and lines that remember the score
+- [x] Decisions with consequences that come back later, a phone of messages, brackets, team ties, ranking tables, several endings
+- [x] Smash, footwork and timing drills, each under a minute and always skippable
+- [x] Saves from the earlier five-stage ladder carry over name, kit, stats and coins
 - [ ] Rackets, shoes and kit: mostly looks, with small trade-offs
 - [ ] Daily challenge
 
-Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`). A middling computer player wins 66 to 72% of matches at every stage and plays about seven per stage (`node tools/ladder.js`). A person is not the computer, so real playtests decide the rest.
+Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
+
+`node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices: it wins about 55 to 70% of its matches in each chapter on all three paths, over about 40 matches. `node tools/ladder.js builds` does the same while training one stat only, or nothing; none of those keeps up. A person is not the computer, so real playtests decide the rest.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
@@ -168,7 +179,8 @@ Still open:
 | --- | --- |
 | `game.js`, `physics.js`, `between.js` | Rules, movement, shuttle flight, between points. No graphics |
 | `stats.js` | What each stat from 1 to 10 does to a player |
-| `career.js`, `careerUi.js` | Career rules; career screens |
+| `career/` | Career mode: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens |
+| `portrait.js` | The drawn faces |
 | `ai.js` | Computer opponents |
 | `character.js`, `body.js`, `shapes.js` | Player poses and bodies |
 | `scene.js`, `room.js` | Court, hall, crowd |

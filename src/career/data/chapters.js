@@ -24,8 +24,9 @@ export const CHAPTERS = [
     year: 1,
     age: 14,
     place: 'Riverside High',
-    blurb: 'A new school, a borrowed racket and a team sheet with no room on it. Get from the junior varsity to varsity.',
-    power: 3.2,
+    blurb:
+      'A new school, a borrowed racket and a team sheet with no room on it. Get from the junior varsity to varsity.',
+    power: 3.3,
     skill: 0.72,
     target: 7,
     finalTarget: 11,
@@ -40,7 +41,7 @@ export const CHAPTERS = [
       wk('Oct'),
       wk('Nov', match('Friendly at Hillcrest', 'nico')),
       wk('Nov', tie('JV tie', 'Easton')),
-      wk('Dec', match('Varsity challenge', null, { flagOnWin: 'varsity' }), 'varsity_talk'),
+      wk('Dec', match('Varsity challenge', 'x2', { flagOnWin: 'varsity' }), 'varsity_talk'),
       wk('Jan'),
       wk('Feb', null, 'district_eve'),
       wk('Mar', cup('District meet', 8, ['nico', 'priya'], 40, 90)),
@@ -51,7 +52,8 @@ export const CHAPTERS = [
     year: 4,
     age: 17,
     place: 'Riverside High',
-    blurb: 'Three years on. The team is yours to lead if you want it, and there are strangers with lanyards in the stand.',
+    blurb:
+      'Three years on. The team is yours to lead if you want it, and there are strangers with lanyards in the stand.',
     power: 3.98,
     skill: 0.95,
     target: 11,
@@ -68,7 +70,10 @@ export const CHAPTERS = [
       wk('Jan', cup('District championships', 8, ['nico', 'priya'], 40, 90)),
       wk('Feb'),
       wk('Feb', null, 'state_eve'),
-      wk('Mar', cup('State championships', 8, ['nico', 'tomas'], 80, 160, { venue: 'national', flagOnSemi: 'state_run' })),
+      wk(
+        'Mar',
+        cup('State championships', 8, ['nico', 'tomas'], 80, 160, { venue: 'national', flagOnSemi: 'state_run' }),
+      ),
       wk('May', null, 'goodbye_ruth'),
     ],
   },
@@ -78,7 +83,8 @@ export const CHAPTERS = [
     year: 5,
     age: 18,
     place: 'Halden University',
-    blurb: 'A scholarship, lectures and team badminton. Money is tight, the coaching is clever, and your grades still count.',
+    blurb:
+      'A scholarship, lectures and team badminton. Money is tight, the coaching is clever, and your grades still count.',
     power: 4.95,
     skill: 1.08,
     target: 11,
@@ -106,7 +112,8 @@ export const CHAPTERS = [
     year: 5,
     age: 18,
     place: 'Northlight National Academy',
-    blurb: 'Sixteen beds, one hall, a coach who does not believe in tired. Everything you do counts for more, and costs more.',
+    blurb:
+      'Sixteen beds, one hall, a coach who does not believe in tired. Everything you do counts for more, and costs more.',
     power: 5.1,
     skill: 1.1,
     target: 11,
@@ -135,7 +142,8 @@ export const CHAPTERS = [
     year: 5,
     age: 18,
     place: 'On your own',
-    blurb: 'No team, no timetable, no safety net. Prize money pays the rent and every lesson comes out of your own pocket.',
+    blurb:
+      'No team, no timetable, no safety net. Prize money pays the rent and every lesson comes out of your own pocket.',
     power: 5.0,
     skill: 1.08,
     target: 11,
@@ -160,7 +168,8 @@ export const CHAPTERS = [
     year: 7,
     age: 20,
     place: 'The national circuit',
-    blurb: 'Grown-up draws, first flights abroad, and Nico Vale on every poster. Win the country and the world will look.',
+    blurb:
+      'Grown-up draws, first flights abroad, and Nico Vale on every poster. Win the country and the world will look.',
     power: 5.9,
     skill: 1.15,
     target: 11,
@@ -177,7 +186,12 @@ export const CHAPTERS = [
       wk('Jul', match('Ranking play-off', 'ines')),
       wk('Aug'),
       wk('Sep', null, 'nationals_eve'),
-      wk('Oct', cup('National Championships', 16, ['nico', 'ines', 'priya', 'tomas'], 140, 320, { flagOnWin: 'national_champ' })),
+      wk(
+        'Oct',
+        cup('National Championships', 16, ['nico', 'ines', 'priya', 'tomas'], 140, 320, {
+          flagOnWin: 'national_champ',
+        }),
+      ),
     ],
   },
   {
@@ -185,7 +199,8 @@ export const CHAPTERS = [
     year: 8,
     age: 21,
     place: 'The world tour',
-    blurb: 'Bigger halls, better players, one ranking that follows you everywhere. At the end of it all: the Concord Games.',
+    blurb:
+      'Bigger halls, better players, one ranking that follows you everywhere. At the end of it all: the Concord Games.',
     power: 6.45,
     skill: 1.18,
     target: 11,
@@ -199,7 +214,14 @@ export const CHAPTERS = [
       wk('Jun', cup('Meridian Masters', 8, ['nico', 'tomas'], 100, 360, { tier: 'Gold' })),
       wk('Aug'),
       wk('Sep', null, 'worlds_eve'),
-      wk('Oct', cup('World Championships', 16, ['nico', 'anton', 'ines', 'tomas'], 180, 600, { bo3: true, tier: 'Worlds', flagOnWin: 'world_champ' })),
+      wk(
+        'Oct',
+        cup('World Championships', 16, ['nico', 'anton', 'ines', 'tomas'], 180, 600, {
+          bo3: true,
+          tier: 'Worlds',
+          flagOnWin: 'world_champ',
+        }),
+      ),
       wk('Jan'),
       wk('Apr', match('Tour Finals play-off', 'anton')),
       wk('Jun', null, ['selection', 'reserve']),
@@ -219,7 +241,11 @@ export const PATHS = {
   academy: {
     title: 'National academy',
     who: 'Northlight',
-    terms: ['Coach Sallai, training counts 15% more', 'Every effort costs 15% more', 'Needs reputation 22 or a state semi-final'],
+    terms: [
+      'Coach Sallai, training counts 15% more',
+      'Every effort costs 15% more',
+      'Needs reputation 22 or a state semi-final',
+    ],
   },
   pro: {
     title: 'Turn pro early',

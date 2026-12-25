@@ -61,10 +61,14 @@ export function effective(c, scouted = c.scouted) {
     if (perk === 'engine' && (k === 'speed' || k === 'stamina')) v += 0.33;
     out[k] = Math.max(1, Math.min(10, v));
   }
-  if (Math.abs(form) >= 0.1) why.push(form > 0 ? `In form: all +${form.toFixed(1)}` : `Out of form: all ${form.toFixed(1)}`);
+  if (Math.abs(form) >= 0.1)
+    why.push(form > 0 ? `In form: all +${form.toFixed(1)}` : `Out of form: all ${form.toFixed(1)}`);
   if (tired) why.push(`Tired: legs -${tired.toFixed(1)}`);
   if (c.injured) why.push('Injured: legs -0.8');
-  if (seen) why.push(scouted ? 'Scouted: touch +0.4' : perk === 'scout' ? 'Homework: touch +0.4' : 'Jo filmed them: touch +0.4');
+  if (seen)
+    why.push(
+      scouted ? 'Scouted: touch +0.4' : perk === 'scout' ? 'Homework: touch +0.4' : 'Jo filmed them: touch +0.4',
+    );
   if (perk && perk !== 'legs' && perk !== 'scout') why.push('Coach perk');
   return { stats: out, why, seen };
 }
@@ -155,7 +159,17 @@ export function advice(c, foe) {
   return core.highTrust(c) ? k.advice[foe.style] : k.advice.low;
 }
 
-export const newTally = () => ({ long: 0, perfect: 0, net: 0, smash: 0, clean: 0, run: 0, streak: 0, tidy: 0, last: null });
+export const newTally = () => ({
+  long: 0,
+  perfect: 0,
+  net: 0,
+  smash: 0,
+  clean: 0,
+  run: 0,
+  streak: 0,
+  tidy: 0,
+  last: null,
+});
 export function tally(t, e, game) {
   if (e.type === 'hit' && e.player === 0) {
     t.last = { name: e.name ?? '', z: Math.abs(e.pt?.z ?? 9) };
@@ -266,7 +280,26 @@ export function finishMatch(c, setup, { won, score, tally: t }) {
   // the result screen, then either the next round or on with the story
   const again = spec.kind === 'cup' && won && !c.cup.champion;
   c.queue.shift();
-  const next = [{ t: 'result', data: { won, score, foe: foe.id, lines, total, met, goal: goal.label, notes, champion, where, round: setup.round, cup: spec.kind === 'cup', tie: spec.kind === 'tie' } }];
+  const next = [
+    {
+      t: 'result',
+      data: {
+        won,
+        score,
+        foe: foe.id,
+        lines,
+        total,
+        met,
+        goal: goal.label,
+        notes,
+        champion,
+        where,
+        round: setup.round,
+        cup: spec.kind === 'cup',
+        tie: spec.kind === 'tie',
+      },
+    },
+  ];
   if (again) next.push({ t: 'match' });
   c.queue.unshift(...next);
   return next[0].data;
@@ -281,8 +314,21 @@ export function banter(c, id) {
     const list = h.last.won ? r.lines.lost : r.lines.won,
       [you, them] = h.last.score;
     const score = `${Math.max(you, them)}-${Math.min(you, them)}`;
-    return list[(c.week + h.w + h.l) % list.length].replaceAll('{score}', score).replaceAll('{where}', `the ${h.last.where}`);
+    return list[(c.week + h.w + h.l) % list.length]
+      .replaceAll('{score}', score)
+      .replaceAll('{where}', `the ${h.last.where}`);
   }
-  const mood = id === 'nico' ? (c.nico < -30 ? 'cold' : c.nico > 25 ? 'warm' : 'wary') : h && h.w + h.l >= 3 ? 'warm' : h && h.l > h.w ? 'cold' : 'wary';
+  const mood =
+    id === 'nico'
+      ? c.nico < -30
+        ? 'cold'
+        : c.nico > 25
+          ? 'warm'
+          : 'wary'
+      : h && h.w + h.l >= 3
+        ? 'warm'
+        : h && h.l > h.w
+          ? 'cold'
+          : 'wary';
   return r.lines[mood][(c.week + c.ch) % r.lines[mood].length];
 }

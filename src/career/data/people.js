@@ -105,10 +105,7 @@ export const RIVALS = {
     lines: {
       cold: ['I was going to be nice today and then I remembered.', 'Fine. No chat. Watch me not chat.'],
       wary: ['New grip? I always notice grips. Is that rude?', 'I had two breakfasts, so. Be warned.'],
-      warm: [
-        'You! Okay, play, then tell me everything after.',
-        'My nan says hello. She also says she hopes you lose.',
-      ],
+      warm: ['You! Okay, play, then tell me everything after.', 'My nan says hello. She also says she hopes you lose.'],
       won: ['I got you {score} last time. I only mentioned it to nine people.'],
       lost: ['{score}. You got me {score} at {where} and I have had notes made.'],
     },
@@ -164,7 +161,10 @@ export const RIVALS = {
 };
 
 export const FOLK = {
-  jo: { name: 'Jo Park', look: look('Jo Park', true, SKINS[0], HAIRS[0], 'short', 0x8a3f7d, 0x4d1f46, { glasses: true }) },
+  jo: {
+    name: 'Jo Park',
+    look: look('Jo Park', true, SKINS[0], HAIRS[0], 'short', 0x8a3f7d, 0x4d1f46, { glasses: true }),
+  },
   mum: { name: 'Mum', look: look('Mum', true, SKINS[2], HAIRS[2], 'long', 0x2f7d5c, 0x17452f) },
   dad: {
     name: 'Dad',
