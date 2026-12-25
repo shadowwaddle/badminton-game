@@ -157,13 +157,15 @@ It is an **exhibition**: evenly matched players, no ranks, no rewards, nothing c
 
 ### 5. iPhone and Android apps
 
+**On hold (December 2026):** the game stays on the web for now, because the store accounts cost money.
+
 **Suggested approach:** wrap this same game with [Capacitor](https://capacitorjs.com), so there is one codebase and no rewrite.
 
 - [ ] First build running on a real iPhone and Android phone (try this right after phase 0: it shows speed problems early)
 - [ ] Real vibration. iPhones do not offer it to web pages, so it needs the app
 - [ ] Save in the phone's own storage, then cloud save
 - [ ] Notch, rotation lock, phone calls, sound on silent, low battery
-- [ ] First-time tutorial
+- [x] First visit: make your player, then a short tutorial with a coach. It can be played again from Settings
 - [ ] Icon, launch screen, screenshots, privacy policy, age rating
 - [ ] Check that the name "Feather" is free in both stores
 - [ ] TestFlight and Google Play test groups, then release
@@ -208,6 +210,7 @@ The menu has an **Editor** button while developing, and anywhere with `?edit` at
 | `effects.js`, `juice.js`                  | What you see, hear and feel when something happens, and its settings. Juice goes here                                                    |
 | `juice-logic.js`                          | The sums behind the effects (streaks, volume, match point), tested without graphics                                                      |
 | `camera.js`, `stage.js`                   | Camera; renderer, hall and picture quality                                                                                               |
+| `tutorial/`, `front.css`                  | The first visit and the lessons (`lessons.js` has the rules, `ui.js` the screens); the front page                                        |
 | `save.js`, `state.js`                     | Saved progress; what the current match is doing                                                                                          |
 | `main.js`                                 | Ties it together: match loop, menu, keyboard                                                                                             |
 

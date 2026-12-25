@@ -508,6 +508,14 @@ export function update(real, dt, ms) {
 // Settings, reached from the menu and from the pause screen.
 const VOLUMES = Array.from({ length: STEPS + 1 }, (_, i) => [i, i ? `${i}` : 'Off']),
   ROWS = [
+    [
+      'assist',
+      'Swing',
+      [
+        ['0', 'You let go'],
+        ['1', 'Lets go for you'],
+      ],
+    ],
     ['effects', 'Effects', EFFECTS.map(v => [v, v])],
     ['effectsVol', 'Sound', VOLUMES],
     ['crowdVol', 'Crowd', VOLUMES],
@@ -525,8 +533,19 @@ const panel = el('div', 'settings');
 panel.hidden = true;
 const box = document.createElement('div');
 box.className = 'panel';
-box.innerHTML = '<h2>Settings</h2>';
+box.innerHTML =
+  '<header><button data-tab="options">Options</button><button data-tab="tips">How to play</button></header><div class="options"></div>';
 panel.append(box);
+const general = box.querySelector('.options'),
+  tips = $('tips');
+box.append(tips);
+function tab(name) {
+  general.hidden = name !== 'options';
+  tips.hidden = name !== 'tips';
+  for (const b of box.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === name);
+  box.scrollTop = 0;
+}
+box.firstChild.onclick = e => e.target.dataset.tab && tab(e.target.dataset.tab);
 const apply = () => {
   setVolumes({ effects: set.effectsVol, crowd: set.crowdVol, music: set.musicVol });
   if (!strength()) dim.classList.remove('on');
@@ -554,32 +573,43 @@ for (const [key, label, options] of ROWS) {
       keep();
       apply();
       paint();
+      if (key === 'assist' && S.game && !S.game.live) S.game.assist = value === '1';
       if (key === 'effectsVol') sfx.hit(200, 0.9, 'drive', 0, false);
       if (key === 'crowdVol') sfx.cheer(0.3);
       if (key === 'vibrate') buzz(40);
     };
     row.append(b);
   }
-  box.append(row);
+  general.append(row);
 }
 const done = document.createElement('button');
 done.className = 'done';
 done.textContent = 'Done';
 done.onclick = () => (panel.hidden = true);
-box.append(done);
-const opener = (id, before) => {
-  const b = document.createElement('button');
-  b.id = id;
-  b.textContent = 'Settings';
-  b.onclick = () => {
-    paint();
-    panel.hidden = false;
-    b.blur();
-  };
-  before(b);
-};
-opener('settingsOpen', b => $('play').parentElement.after(b));
-opener('settingsPause', b => $('quit').before(b));
+box.firstChild.append(done);
+const learn = document.createElement('button');
+learn.className = 'learn';
+learn.textContent = 'Play the tutorial';
+tips.prepend(learn);
+// The tutorial starts from the menu only: in the middle of a match it would throw the match away.
+export const onLearn = fn =>
+  (learn.onclick = () => {
+    panel.hidden = true;
+    fn();
+  });
+function open(e) {
+  paint();
+  tab('options');
+  learn.hidden = S.mode !== 'menu';
+  panel.hidden = false;
+  e.currentTarget.blur();
+}
+$('settingsOpen').onclick = open;
+const pauseBtn = document.createElement('button');
+pauseBtn.id = 'settingsPause';
+pauseBtn.textContent = 'Settings';
+pauseBtn.onclick = open;
+$('quit').before(pauseBtn);
 apply();
 
 // Sound may only start after a touch. Every button clicks.

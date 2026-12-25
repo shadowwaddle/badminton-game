@@ -27,6 +27,7 @@ import {
   watchPace,
   dress,
 } from './stage.js';
+import './front.css';
 import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
@@ -34,6 +35,7 @@ import { FX } from './surface.js';
 import { openMaker, me, setMe } from './maker.js';
 import { randomLook, dressed } from './looks.js';
 import { initCareer } from './career/ui/index.js';
+import { initTutorial } from './tutorial/ui.js';
 
 const opts = save.settings;
 if (!LEVELS[opts.level]) opts.level = 'Club';
@@ -41,14 +43,14 @@ $('level').innerHTML = Object.keys(LEVELS)
   .map(l => `<button data-v="${l}">${l}</button>`)
   .join('');
 function paint() {
-  for (const k of ['level', 'points', 'assist'])
+  for (const k of ['level', 'points'])
     for (const b of $(k).children) {
       b.classList.toggle('on', b.dataset.v === opts[k]);
       b.setAttribute('aria-pressed', b.dataset.v === opts[k]);
     }
   keep();
 }
-for (const k of ['level', 'points', 'assist'])
+for (const k of ['level', 'points'])
   $(k).onclick = e => {
     if (e.target.dataset.v) {
       opts[k] = e.target.dataset.v;
@@ -63,6 +65,15 @@ let frames = [],
 const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21 });
 S.game = demo();
 let foe = opts.level; // the other side's name
+// The front page: the two of them play on behind it. Exhibition has a page of its own.
+function front(page) {
+  for (const id of ['home', 'versus']) $(id).hidden = id !== page;
+}
+// somebody new across the net each time
+const rival = () => dress(1, dressed(randomLook(), { play: PLAYS[(Math.random() * PLAYS.length) | 0] }));
+rival();
+$('versusBtn').onclick = () => front('versus');
+$('versusBack').onclick = () => front('home');
 $('meBtn').onclick = () => {
   $('menu').hidden = true;
   const back = () => {
@@ -72,15 +83,22 @@ $('meBtn').onclick = () => {
   openMaker(me() ?? { name: '' }, { done: m => (setMe(m), back()), cancel: back });
 };
 const career = initCareer({ enter, menu: () => toMenu() });
+const tutorial = initTutorial({
+  enter,
+  menu: () => toMenu(),
+  quick: () => begin(),
+  career: () => $('careerBtn').click(),
+});
+juice.onLearn(() => tutorial.welcome());
 // Playing a friend, loaded the first time it is asked for. `outer` is whoever the match on screen belongs to.
 let online = null;
-const outer = () => (online?.active ? online : career);
+const outer = () => (tutorial.active ? tutorial : online?.active ? online : career);
 async function friend(code) {
   try {
     online ??= (await import('./online/ui.js')).initOnline({ enter, menu: () => toMenu() });
   } catch {
-    $('friendBtn').textContent = 'No connection';
-    return void setTimeout(() => ($('friendBtn').textContent = 'Play a friend'), 2500);
+    $('friendBtn').lastChild.textContent = 'No connection';
+    return void setTimeout(() => ($('friendBtn').lastChild.textContent = 'One on one, with a code'), 2500);
   }
   online.open(code);
 }
@@ -89,8 +107,8 @@ $('friendBtn').onclick = () => friend();
   const code = new URLSearchParams(location.search).get('join');
   if (code) {
     history.replaceState(null, '', location.pathname);
-    friend(code);
-  }
+    friend(code); // a friend is waiting: the welcome can come another time
+  } else if (!save.tutor) tutorial.welcome();
 }
 function begin() {
   unlock();
@@ -133,10 +151,13 @@ function toMenu() {
   S.replay = null;
   S.replayDue = 0;
   frames = [];
+  front('home');
   $('menu').hidden = false;
   $('hud').hidden = true;
   career.leave();
   online?.leave();
+  tutorial.leave();
+  rival();
 }
 // A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.
 const again = () => (outer().active ? outer().again() : begin()),
@@ -462,6 +483,7 @@ function frame(ms) {
   }
   career.frame();
   online?.frame();
+  tutorial.frame();
   FX.time.value = (ms / 1000) % 3600;
   camera.updateMatrixWorld();
   FX.key.value.set(4, 13, 5.5).normalize().transformDirection(camera.matrixWorldInverse);

@@ -110,10 +110,6 @@
   width: 420px;
   max-width: 94vw;
 }
-#settingsOpen {
-  width: 100%;
-  margin: -8px 0 18px;
-}
 #settings {
   position: fixed;
   inset: 0;
@@ -124,17 +120,66 @@
   background: #0d1024b0;
 }
 #settings .panel {
-  width: min(440px, 94vw);
+  width: min(560px, 94vw);
   max-height: 96vh;
   overflow: auto;
   padding: 12px 16px;
   background: var(--ink);
   box-shadow: inset 0 -3px 0 var(--coral);
 }
-#settings h2 {
-  margin: 0 0 8px;
-  font: 400 30px/1 var(--pix);
-  text-transform: uppercase;
+#settings header {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  margin: -12px -16px 10px;
+  padding: 12px 16px 6px;
+  background: var(--ink);
+}
+#settings header button {
+  flex: 1;
+  min-height: 44px;
+  font-size: 24px;
+}
+#settings header button.on {
+  background: var(--paper);
+  color: var(--ink);
+}
+#tips {
+  font-family: var(--pix);
+}
+#tips h3 {
+  margin: 12px 0 4px;
+  color: var(--sand);
+  font-size: 25px;
+  font-weight: 400;
+}
+#tips h3 small {
+  color: var(--mute);
+  font-size: 18px;
+}
+#tips ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#tips li {
+  padding: 5px 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  border-bottom: 1px solid #ffffff14;
+}
+#tips li b {
+  color: #6ff0bd;
+  font-weight: 400;
+}
+#settings .learn {
+  width: 100%;
+  min-height: 46px;
+  font-size: 24px;
+  background: var(--teal);
 }
 #settings .opts {
   align-items: center;
@@ -148,12 +193,12 @@
   min-height: 40px;
   padding: 6px 4px;
 }
-#settings .done {
-  width: 100%;
-  margin-top: 4px;
-  min-height: 42px;
+#settings header .done {
+  flex: 0.6;
   background: var(--coral);
-  color: #1b1015;
+}
+#settings .opts span {
+  font: 400 21px/1 var(--pix);
 }
 @media (prefers-reduced-motion: reduce) {
   #speed.go,

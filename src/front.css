@@ -1,0 +1,109 @@
+/* The front page: a real rally over the whole screen, and the ways to play down the left side. */
+#menu {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  padding: max(16px, env(safe-area-inset-top)) 28px max(14px, env(safe-area-inset-bottom))
+    max(28px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, #1b1620f0 0, #1b1620b8 34%, #1b162000 62%);
+  box-shadow: none;
+  font-family: var(--pix);
+  overflow: auto;
+}
+#menu section {
+  width: min(max(400px, 38vw), 100%);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#menu section[hidden] {
+  display: none;
+}
+#menu h1 {
+  font-size: clamp(54px, 17vh, 104px);
+  line-height: 0.85;
+}
+#menu h1::after {
+  height: 5px;
+  margin-top: 12px;
+}
+#versus h1 {
+  font-size: clamp(42px, 12vh, 70px);
+}
+#menu h2 {
+  margin: 14px 0 5px;
+  color: var(--mute);
+  font-size: 20px;
+  font-weight: 400;
+}
+#menu nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 16px 0 7px;
+}
+#menu nav button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: clamp(52px, 15vh, 76px);
+  margin: 0;
+  padding: 0 16px;
+  align-items: center;
+  text-align: left;
+  font-size: clamp(28px, 8vh, 38px);
+  background: #3a2f3bf2;
+  box-shadow: inset 5px 0 0 var(--teal);
+  transition: padding 0.12s;
+}
+#menu nav button:first-child {
+  background: var(--coral);
+  box-shadow: inset 5px 0 0 var(--sand);
+}
+#menu nav button:is(:hover, :focus-visible, :active) {
+  padding-left: 26px;
+}
+#menu nav small {
+  margin-left: auto;
+  font-size: 18px;
+  opacity: 0.85;
+}
+#menu .more {
+  display: flex;
+  gap: 7px;
+}
+#menu .more button {
+  flex: 1;
+  min-height: 46px;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 22px;
+}
+#versus .opts {
+  margin: 0;
+}
+#versus .opts button {
+  min-height: 50px;
+  font-size: 22px;
+}
+#versus .more {
+  margin-top: 20px;
+}
+#versus #play {
+  flex: 2.2;
+  width: auto;
+  min-height: 56px;
+  font-size: 30px;
+}
+#versus #versusBack {
+  min-height: 56px;
+}
+#labBtn[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu nav button {
+    transition: none;
+  }
+}

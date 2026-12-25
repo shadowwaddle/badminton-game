@@ -36,7 +36,7 @@ function draw() {
   const top = el.querySelector('.mk-list')?.scrollTop ?? 0;
   el.innerHTML = `<div class="mk-panel">
     <header>${opts.named === false ? '' : `<input maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Your name" value="${esc(opts.name ?? '')}">`}
-      <button data-do="random">Random</button><button data-do="cancel">Back</button><button data-do="done" class="mk-main">Done</button></header>
+      <button data-do="random">Random</button>${opts.first ? '' : '<button data-do="cancel">Back</button>'}<button data-do="done" class="mk-main">Done</button></header>
     <nav>${Object.keys(TABS)
       .map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${t}</button>`)
       .join('')}</nav>
@@ -50,9 +50,9 @@ function draw() {
 }
 const show = () => dress(0, dressed(look, { name: opts.name || 'You', play: opts.play }));
 
-// start: {name, look, play}. done(result) with a name and a look; cancel() if they backed out.
-export function openMaker(start, { done, cancel, named = true }) {
-  opts = { ...start, named, done, cancel };
+// start: {name, look, play}. done(result) with a name and a look; cancel() if they backed out. first: there is nothing to go back to.
+export function openMaker(start, { done, cancel, named = true, first = false }) {
+  opts = { ...start, named, first, done, cancel };
   look = tidyLook(start.look ?? PLAIN);
   tab = 'Face';
   el ??= build();

@@ -36,7 +36,9 @@ export function moveCamera(sh, dt, cut) {
   }
   const me = S.game.players[0],
     play = S.mode !== 'menu';
-  if (!play) tmp.set(-6.4, 4.4, 9.6);
+  // behind the front page it drifts slowly along the side of the court
+  const drift = performance.now() / 1000;
+  if (!play) tmp.set(-5.9 + Math.sin(drift * 0.11) * 0.9, 2.7 + Math.sin(drift * 0.07) * 0.5, 9.2);
   else {
     // over the player's shoulder, close enough to feel the footwork
     const foe = S.game.players[1],
@@ -55,7 +57,7 @@ export function moveCamera(sh, dt, cut) {
   camAt.lerp(camGo, cut ? 1 : ease2);
   camera.position.copy(camAt); // eased twice, so it never starts or stops sharply
   if (play) tmp.set(camGo.x * 0.62 + sh.x * 0.2 + me.x * 0.12, 0.98, camGo.z - 10);
-  else tmp.set(-2.6, 0.9, 0);
+  else tmp.set(-2.7, 1.15, 0.6);
   lookGo.lerp(tmp, cut ? 1 : ease);
   camTo.lerp(lookGo, cut ? 1 : ease2);
   camera.lookAt(camTo); // the eyes follow the shuttle from side to side

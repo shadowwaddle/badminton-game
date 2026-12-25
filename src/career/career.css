@@ -1,29 +1,4 @@
 /* Career: the same dark panels, coral edge and pixel type as the match display. */
-.modes {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0 18px;
-}
-.modes button {
-  flex: 1;
-  margin: 0;
-  padding: 10px 6px;
-  font-size: 26px;
-  white-space: nowrap;
-}
-.modes #play {
-  margin: 0;
-  font-size: 26px;
-}
-#careerBtn {
-  background: #2f7f66;
-}
-@media (max-height: 500px) {
-  .modes {
-    margin: 6px 0 10px;
-  }
-}
-
 #career {
   position: fixed;
   inset: 0;
@@ -1005,22 +980,4 @@
 /* dark colours have to show on a dark panel */
 .cr-item > i {
   filter: drop-shadow(0 0 1px #f3eee0) drop-shadow(0 0 1px #f3eee0);
-}
-/* five ways to go: the match first and widest, the rest below it */
-.modes {
-  flex-wrap: wrap;
-}
-.modes #play {
-  flex: 1 1 100%;
-}
-/* everything on one screen on a small phone */
-@media (max-height: 500px) {
-  #menu .sub {
-    display: none;
-  }
-  .modes button,
-  .modes #play {
-    padding: 5px 6px;
-    font-size: 23px;
-  }
 }

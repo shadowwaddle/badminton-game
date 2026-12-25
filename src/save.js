@@ -18,6 +18,7 @@ const fresh = () => ({
   },
   quality: null,
   me: null, // your own character for quick matches: {name, look, play}
+  tutor: null, // the tutorial: null until it was 'done' or 'skipped'
   career: null,
   lab: null, // the editor's own career
 });
@@ -45,6 +46,7 @@ export function load(store) {
   }
   while (UPGRADES[data.version]) data = { ...UPGRADES[data.version](data), version: data.version + 1 };
   const base = fresh();
+  if (data.tutor === undefined && (data.me || data.career)) data.tutor = 'skipped'; // they were here before there was one
   return { ...base, ...data, settings: { ...base.settings, ...data.settings } };
 }
 export function write(store, data) {
