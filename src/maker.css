@@ -1,0 +1,106 @@
+/* The character maker: choices on the left, the player on court on the right. */
+#maker {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  font-family: var(--pix);
+  font-size: 18px;
+}
+#maker[hidden] {
+  display: none;
+}
+.mk-panel {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 62%;
+  box-sizing: border-box;
+  padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)) var(--l);
+  background: #12152ef0;
+  box-shadow: 3px 0 0 var(--coral);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#maker button {
+  font: 400 18px/1 var(--pix);
+  min-height: 44px;
+  padding: 4px 11px;
+  text-transform: uppercase;
+}
+#maker header,
+#maker nav {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+#maker nav button {
+  flex: 1;
+}
+#maker header input {
+  flex: 1;
+  min-width: 60px;
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 10px;
+  background: #272c5c;
+  color: var(--paper);
+  font: 400 21px var(--pix);
+  user-select: text;
+  -webkit-user-select: text;
+}
+#maker header button:first-child {
+  margin-right: auto;
+}
+#maker .mk-main {
+  background: var(--coral);
+  color: #fff;
+}
+#maker nav .on {
+  background: var(--paper);
+  color: #12152e;
+}
+.mk-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 3px;
+}
+.mk-row {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.mk-row > span {
+  width: 62px;
+  flex: none;
+  padding-top: 13px;
+  color: var(--mute);
+}
+.mk-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mk-row b {
+  min-width: 34px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--sand);
+}
+#maker .mk-row .on {
+  box-shadow: 0 0 0 3px var(--sand);
+}
+#maker .mk-dot {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px #fff6;
+}

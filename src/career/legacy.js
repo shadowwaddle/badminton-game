@@ -1,6 +1,7 @@
 // How it all turned out, and reading a save back. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
+import { CLOTH, SKINS, HAIRS, tidyLook } from '../looks.js';
 import { ENDINGS, LEGACY } from './data/messages.js';
 import { RIVALS, COACHES } from './data/people.js';
 
@@ -41,11 +42,26 @@ export function legacy(c) {
   };
 }
 
+// Careers from before the character maker had a kit, a skin and a hairstyle.
+const KITS = { blue: 0, green: 2, gold: 4, violet: 8, black: 9, white: 11 },
+  OLD_SKINS = [0xf2c9a0, 0xe0ac7e, 0xd6956a, 0xb5754a, 0x8d5534, 0x5e3823],
+  OLD_HAIRS = [0x1a1210, 0x3f2117, 0x7a4a22, 0xb9863c, 0x8c3b22, 0x9aa0ac];
+const lookFrom = c =>
+  tidyLook({
+    woman: c.woman,
+    hairStyle: c.hairStyle,
+    skin: SKINS[OLD_SKINS.indexOf(c.skin)],
+    hair: HAIRS[OLD_HAIRS.indexOf(c.hair)],
+    shirt: CLOTH[KITS[c.kit]],
+    second: c.kit === 'white' ? CLOTH[0] : CLOTH[11],
+    shorts: ['gold', 'black', 'white'].includes(c.kit) ? CLOTH[9] : CLOTH[11],
+  });
+
 // The career mode before this one was a ladder of five stages. Each stage lands in the chapter at the same level.
 export function fromOld(old) {
   if (!old || typeof old !== 'object' || !old.stats) return null;
   if (old.v === 2) return old;
-  const c = core.newCareer({ name: String(old.name ?? 'You'), kit: old.kit });
+  const c = core.newCareer({ name: String(old.name ?? 'You'), look: lookFrom(old) });
   for (const k of Object.keys(STATS))
     c.stats[k] = Math.max(1, Math.min(10, Math.round(+old.stats[k] || core.START[k])));
   c.coins = Math.max(0, old.coins | 0) + 30;
@@ -63,5 +79,6 @@ export function restore(data) {
   const c = data;
   for (const k of Object.keys(STATS)) c.stats[k] = Math.max(1, Math.min(10, Math.round(+c.stats[k] || core.START[k])));
   c.coins = Math.max(0, c.coins | 0);
+  c.look = c.look ? tidyLook(c.look) : lookFrom(c);
   return c;
 }

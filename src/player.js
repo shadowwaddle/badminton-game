@@ -95,8 +95,23 @@ function weigh(part, x, y, z, u, v) {
 
 const shapes = {};
 function shape(k) {
-  const id = [!!k.skirt, !!k.woman, k.hairStyle, k.headband !== null].join();
+  const id = [
+    !!k.skirt,
+    !!k.woman,
+    k.hairStyle,
+    k.headband !== null,
+    k.headwear,
+    k.jaw,
+    k.nose,
+    k.mouth === 'full',
+  ].join();
   if (shapes[id]) return shapes[id];
+  // trying on hairstyles must not fill the memory: forget the oldest that nobody is wearing
+  for (const old of Object.keys(shapes))
+    if (Object.keys(shapes).length > 5 && !shapes[old].userData.worn) {
+      shapes[old].dispose();
+      delete shapes[old];
+    }
   const pos = [],
     nor = [],
     uv = [],
@@ -211,6 +226,7 @@ function shape(k) {
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   g.userData.shared = true; // several players wear the same shape
+  g.userData.worn = 0;
   return (shapes[id] = g);
 }
 
@@ -218,10 +234,11 @@ let strings;
 function racket(k) {
   const dark = 0x1c1a26,
     frame = 0xf4f1ff,
-    trim = k.trim ?? 0xf4f1ea,
+    [paintA, paintB] = k.racket ?? [k.shirt, k.trim ?? 0xf4f1ea],
+    trim = paintB,
     hoop = tint(new THREE.TorusGeometry(0.119, 0.0078, 10, 56), trim),
     c = hoop.attributes.color,
-    q = new THREE.Color(k.shirt),
+    q = new THREE.Color(paintA),
     p = hoop.attributes.position;
   for (let i = 0; i < p.count; i += 3)
     if (p.getY(i) > -0.06) for (let j = 0; j < 3; j++) q.toArray(c.array, (i + j) * 3);
@@ -233,10 +250,10 @@ function racket(k) {
       turned(
         [
           [0.013, -0.085, dark],
-          [0.0195, -0.08, k.shirt],
+          [0.0195, -0.08, paintA],
           [0.0185, -0.072],
           ...wrap,
-          [0.012, 0.13, k.shirt],
+          [0.012, 0.13, paintA],
           [0.0052, 0.17, frame],
           [0.0045, 0.38],
           [0.0085, 0.405, trim],
@@ -301,13 +318,14 @@ export class Character {
       ),
       new THREE.Matrix4(),
     );
+    m.geometry.userData.worn++;
     m.castShadow = true;
     m.frustumCulled = false;
     this.bones = bones;
     this.group.add(m);
     this.racket = racket(k);
     this.group.add(this.racket);
-    if (k.glasses) this.group.add((this.glasses = specs()));
+    if (k.glasses) this.group.add((this.glasses = specs(k.eyewear === 'shades')));
     this.group.traverse(o => {
       o.layers.enable(MIRRORED);
       if (o.isMesh && o.material.isMeshStandardMaterial) o.receiveShadow = true;
@@ -323,6 +341,7 @@ export class Character {
   }
   dispose() {
     this.group.removeFromParent();
+    this.body.geometry.userData.worn--;
     this.group.traverse(o => {
       if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
       if (!o.material || o.material.userData.shared) return;
@@ -341,7 +360,11 @@ export class Character {
     b.matrixWorld.copy(M);
   }
   update(q) {
-    const slim = this.k.slim || this.k.woman ? 0.93 : 1,
+    const build = this.k.build,
+      woman = this.k.woman,
+      slim = (woman ? 0.93 : 1) * (build === 'slim' ? 0.93 : build === 'strong' ? 1.07 : 1),
+      limb = slim * (woman ? 0.98 : 1.07) * (build === 'strong' ? 1.13 : 1), // arms and legs a little larger than life
+      neck = (woman ? 0.88 : 1.24) * (build === 'strong' ? 1.12 : build === 'slim' ? 0.9 : 1),
       right = UP.clone().cross(q.fwd).negate().normalize(),
       hipRight = UP.clone().cross(q.hipFwd).negate().normalize(),
       su = q.chest.clone().sub(q.hip),
@@ -373,7 +396,7 @@ export class Character {
       rise = q.head.clone().addScaledVector(hy, -0.075).addScaledVector(hz, -0.03).sub(root),
       high = rise.length() || 0.07;
     square(rise.divideScalar(high), right);
-    this.put('Neck', root, X, Y, Z, this.k.woman ? 0.84 : 1.04, high / 0.1, this.k.woman ? 0.84 : 1.04);
+    this.put('Neck', root, X, Y, Z, neck, high / 0.1, neck);
     this.put('Head', chin, hx, hy, hz);
     if (this.glasses) {
       this.glasses.position.copy(chin);
@@ -419,10 +442,10 @@ export class Character {
       square(thigh.clone().negate(), hipRight);
       const kx = X.clone(),
         kz = Z.clone();
-      this.put(S + 'UpLeg', q.hips[i], X, Y, Z, slim, tl / 0.42, slim);
+      this.put(S + 'UpLeg', q.hips[i], X, Y, Z, limb, tl / 0.42, limb);
       Q.setFromUnitVectors(thigh, shin);
       (kx.applyQuaternion(Q), kz.applyQuaternion(Q));
-      this.put(S + 'Leg', q.knees[i], kx, shin.clone().negate(), kz, slim, sl / 0.42, slim);
+      this.put(S + 'Leg', q.knees[i], kx, shin.clone().negate(), kz, limb, sl / 0.42, limb);
       this.put(S + 'Foot', ankle, fx, fy, fz, 0.96, 0.96, 0.96);
       // arms: the twist is carried along from frame to frame, so it turns and never jumps
       const E = q.elbows[i],
@@ -438,12 +461,12 @@ export class Character {
       if (ref.lengthSq() < 0.02) ref.copy(q.fwd).addScaledVector(right, 0.3).addScaledVector(up, -ref.dot(up));
       ref.normalize();
       const ax = up.clone().multiplyScalar(s);
-      this.put(S + 'Arm', q.shoulders[i], ax, V().crossVectors(ref, ax), ref, ul / 0.28, slim, slim);
+      this.put(S + 'Arm', q.shoulders[i], ax, V().crossVectors(ref, ax), ref, ul / 0.28, limb, limb);
       Q2.setFromUnitVectors(up, fore);
       const fr = ref.clone().applyQuaternion(Q2),
         bx = fore.clone().multiplyScalar(s),
         wrist = h.clone().addScaledVector(fore, -0.055);
-      this.put(S + 'ForeArm', E, bx, V().crossVectors(fr, bx), fr, Math.max(0.1, fl - 0.055) / 0.28, slim, slim);
+      this.put(S + 'ForeArm', E, bx, V().crossVectors(fr, bx), fr, Math.max(0.1, fl - 0.055) / 0.28, limb, limb);
       if (i) {
         // the fist closes round the handle
         const y = q.racket.clone().normalize(),
@@ -462,16 +485,31 @@ export class Character {
     }
   }
 }
-function specs() {
-  const parts = [];
+function specs(shades) {
+  const parts = [],
+    dark = 0x14151c;
   for (const s of [-1, 1]) {
+    if (shades)
+      parts.push(
+        tint(new THREE.SphereGeometry(0.04, 12, 8).scale(1.12, 0.62, 0.3), dark)
+          .rotateY(s * 0.32)
+          .translate(s * 0.043, 0.172, 0.139),
+      );
+    else
+      parts.push(
+        tint(new THREE.TorusGeometry(0.033, 0.0052, 6, 4, Math.PI * 2), dark)
+          .rotateZ(Math.PI / 4)
+          .rotateY(s * 0.22)
+          .translate(s * 0.045, 0.172, 0.146),
+      );
+    // from the lens round the temple to the ear
     parts.push(
-      tint(new THREE.TorusGeometry(0.031, 0.0045, 6, 4, Math.PI * 2), 0x1b1d26)
-        .rotateZ(Math.PI / 4)
-        .translate(s * 0.047, 0.178, 0.148),
+      tint(new THREE.BoxGeometry(0.052, 0.01, 0.007), dark)
+        .rotateY(s * 0.75)
+        .translate(s * 0.1, 0.184, 0.118),
     );
-    parts.push(tint(new THREE.BoxGeometry(0.006, 0.007, 0.15), 0x1b1d26).translate(s * 0.118, 0.186, 0.075));
+    parts.push(tint(new THREE.BoxGeometry(0.006, 0.01, 0.1), dark).translate(s * 0.121, 0.184, 0.052));
   }
-  parts.push(tint(new THREE.BoxGeometry(0.03, 0.007, 0.007), 0x1b1d26).translate(0, 0.186, 0.15));
+  parts.push(tint(new THREE.BoxGeometry(0.03, 0.008, 0.008), dark).translate(0, 0.182, 0.152));
   return new THREE.Mesh(merge(parts), cloth(null, { kind: 'hard' }));
 }

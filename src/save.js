@@ -17,6 +17,7 @@ const fresh = () => ({
     vibrate: true,
   },
   quality: null,
+  me: null, // your own character for quick matches: {name, look, play}
   career: null,
   lab: null, // the editor's own career
 });

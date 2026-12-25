@@ -1,25 +1,18 @@
 // The screens, as HTML. Nothing here changes the career: buttons carry data-do, and index.js acts on them.
 import * as career from '../index.js';
 import { STATS } from '../../stats.js';
-import { esc, hex, face, lookOf, nameOf, btn, meter, fill } from './html.js';
+import { esc, face, lookOf, nameOf, btn, meter, fill } from './html.js';
 
 export function create(ui) {
   const d = ui.draft,
-    look = career.playerLook(career.newCareer({ ...d, seed: 1 })),
-    swatch = (key, value, colour, label) =>
-      `<button data-do="set" data-key="${key}" data-value="${value}" class="cr-swatch ${d[key] === value ? 'on' : ''}" style="--kit:${hex(colour)}" aria-label="${label}"></button>`;
+    look = career.playerLook(career.newCareer({ ...d, seed: 1 }));
   return `<div class="cr-panel cr-create">
-    <div class="cr-me">${face(look, 'happy', 'big')}<input id="cr-name" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Your name" value="${esc(d.name)}"></div>
+    <div class="cr-me">${face(look, 'neutral', 'big')}<input id="cr-name" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Your name" value="${esc(d.name)}"></div>
     <div class="cr-form">
       <h2>New career</h2>
-      <p>Eight years, from a school hall to the Concord Games.</p>
-      <div class="cr-pick"><span>Body</span>${btn('set', 'A', d.woman ? '' : 'on', 'data-key="woman" data-value=""')}${btn('set', 'B', d.woman ? 'on' : '', 'data-key="woman" data-value="1"')}
-        ${btn('cycle', `Hair: ${d.hairStyle}`)}${btn('moves', `Moves: ${career.STYLES[d.play].label}`)}</div>
-      <div class="cr-pick"><span>Skin</span>${career.SKINS.map((v, i) => swatch('skin', v, v, `Skin ${i + 1}`)).join('')}</div>
-      <div class="cr-pick"><span>Hair</span>${career.HAIRS.map((v, i) => swatch('hair', v, v, `Hair ${i + 1}`)).join('')}</div>
-      <div class="cr-pick"><span>Kit</span>${Object.entries(career.KITS)
-        .map(([id, k]) => swatch('kit', id, k.shirt, k.label))
-        .join('')}</div>
+      <p>Eight years, from a school hall to the Concord Games. You start with a borrowed racket and nobody watching.</p>
+      ${btn('design', 'Design your player', 'cr-main')}
+      ${btn('moves', `Way of moving: ${career.STYLES[d.play].label}`)}
       <div class="cr-row">${btn('menu', 'Back')}${btn('start', 'Start', 'cr-main')}</div>
     </div></div>`;
 }

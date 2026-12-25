@@ -11,6 +11,21 @@ const camAt = new THREE.Vector3(0, 5, 13),
 let peek = 1;
 let lift = 0;
 export function moveCamera(sh, dt, cut) {
+  if (S.focus) {
+    // the character maker: from the front, swaying a little; all the way round for the kit. Off centre, beside the panel.
+    const p = S.game.players[0],
+      t = performance.now() / 1000,
+      turn = S.focus.body ? t * 0.6 : Math.sin(t * 0.7) * 0.5,
+      far = S.focus.body ? 4.3 : 1.75,
+      high = S.focus.body ? 0.95 : 1.52;
+    camera.fov = 34;
+    camera.position.set(p.x + Math.sin(turn) * far, high + 0.12, p.z - Math.cos(turn) * far);
+    camera.lookAt(p.x, high, p.z);
+    // the panel covers the left 62%
+    camera.rotateY(Math.atan(Math.tan((17 * Math.PI) / 180) * camera.aspect * 0.62));
+    camera.updateProjectionMatrix();
+    return;
+  }
   if (S.replay) {
     camera.fov = view.fov;
     camera.updateProjectionMatrix();

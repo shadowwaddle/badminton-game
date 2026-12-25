@@ -2,6 +2,7 @@
 // what is hair, so that light treats them differently.
 import * as THREE from 'three';
 import { paint } from './room.js';
+import { drawFace, tones } from './face.js';
 
 const HD = 8,
   P = 1 / HD; // one real pixel
@@ -58,16 +59,23 @@ export function skinSheet(k) {
   };
   function flesh(x, y, w, h) {
     box(x, y, w, h, css(k.skin));
-    for (let i = 0; i < w * h * 5; i++) {
-      const r = rnd();
-      box(
-        x + rnd() * w,
-        y + rnd() * h,
-        r < 0.3 ? 0.5 : 0.25,
-        0.25,
-        r < 0.4 ? 'rgba(255,215,180,.06)' : r < 0.8 ? 'rgba(110,30,10,.05)' : 'rgba(150,40,30,.05)',
-      );
-    }
+    for (let i = 0; i < w * h * 2; i++)
+      box(x + rnd() * w, y + rnd() * h, 0.25, 0.25, rnd() < 0.5 ? 'rgba(255,225,190,.05)' : 'rgba(110,30,20,.045)');
+  }
+  // muscle, as flat shapes of light and shade: repeated round the limb, so it reads from any side
+  function muscle(x, y, w, h, n = 4) {
+    const t = tones(k.skin),
+      part = w / n;
+    for (let i = 0; i < n; i++)
+      for (const [at, wide, colour, a] of [
+        [0, 0.16, t.low, 0.6],
+        [0.42, 0.24, t.high, 0.34],
+      ]) {
+        g.fillStyle = css(colour, 1, a);
+        g.beginPath();
+        g.ellipse(x + part * (i + at + wide / 2), y + h / 2, (part * wide) / 2, h * 0.42, 0, 0, 7);
+        g.fill();
+      }
   }
   const shadeOver = (x, y, w, h, a0, a1, vertical = true) => {
     const s = vertical ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
@@ -77,12 +85,107 @@ export function skinSheet(k) {
     g.fillRect(x, y, w, h);
   };
 
+  // chest in the middle (32), back at both ends
+  function pattern() {
+    const c = css(panel),
+      d = css(k.dark ?? k.shirt),
+      poly = (pts, colour) => {
+        g.fillStyle = colour;
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.fill();
+      };
+    for (const o of [-32, 0, 32]) {
+      const m = 32 + o; // the middle of the chest, and of the back
+      if (k.pattern === 'sash') {
+        poly(
+          [
+            [m - 14, 3],
+            [m - 6, 3],
+            [m + 14, 34],
+            [m + 14, 40],
+            [m + 9, 40],
+          ],
+          c,
+        );
+        poly(
+          [
+            [m - 14, 3],
+            [m - 13, 3],
+            [m + 10, 40],
+            [m + 9, 40],
+          ],
+          d,
+        );
+      }
+      if (k.pattern === 'stripes')
+        for (const y of [15, 21, 27]) {
+          box(m - 16, y, 32, 3, c);
+          box(m - 16, y + 3, 32, 0.4, 'rgba(0,0,30,.3)');
+        }
+      if (k.pattern === 'bolt') {
+        poly(
+          [
+            [m + 8, 3],
+            [m - 7, 19],
+            [m - 0.5, 19],
+            [m - 9, 38],
+            [m + 10, 16],
+            [m + 3, 16],
+            [m + 14, 3],
+          ],
+          d,
+        );
+        poly(
+          [
+            [m + 8.6, 3],
+            [m - 5.4, 18],
+            [m + 1, 18],
+            [m - 6, 34],
+            [m + 8, 17],
+            [m + 1.8, 17],
+            [m + 13, 3],
+          ],
+          c,
+        );
+      }
+      if (k.pattern === 'flame')
+        for (const [h, colour] of [
+          [20, d],
+          [17, c],
+          [9, css(k.shirt)],
+        ])
+          poly(
+            [
+              [m - 16, 40],
+              [m - 16, 40 - h * 0.7],
+              [m - 12, 40 - h * 0.4],
+              [m - 9, 40 - h],
+              [m - 5, 40 - h * 0.45],
+              [m, 40 - h * 1.25],
+              [m + 4, 40 - h * 0.5],
+              [m + 8, 40 - h * 0.95],
+              [m + 12, 40 - h * 0.4],
+              [m + 16, 40 - h * 0.7],
+              [m + 16, 40],
+            ],
+            colour,
+          );
+    }
+    if (k.pattern === 'split') {
+      box(32, 0, 32, 40, c);
+      for (const x of [31.7, 63.6]) box(x, 0, 0.6, 40, d);
+      box(0, 0, 0.4, 40, d);
+    }
+  }
+
   function draw(c) {
     g = c;
     // ---- shirt: x 32 is the chest, the back joins up at 0 and 64
     clip(0, 0, 64, 40, () => {
       fabric(0, 0, 64, 40, k.shirt);
-      for (const x of [12, 44]) {
+      pattern();
+      for (const x of k.pattern === 'split' ? [] : [12, 44]) {
         fabric(x, 13, 9, 27, panel);
         for (const e of [x - 0.5, x + 9]) box(e, 13, 0.5, 27, css(k.dark ?? k.shirt, 0.75));
         stitch(x + 0.5, 13.5, 60, 0, 0.45);
@@ -122,12 +225,18 @@ export function skinSheet(k) {
       ])
         box(x, y, w, 0.4, css(light));
       // number and name across the back
-      const ink = k.ink ?? css(light),
+      const ink = typeof k.ink === 'number' ? css(k.ink) : (k.ink ?? css(light)),
         n = String(k.number ?? '');
       g.textAlign = 'center';
       g.textBaseline = 'alphabetic';
       for (const x of [0, 64]) {
         g.font = `${n.length > 1 ? 20 : 23}px "Jersey 10", monospace`;
+        if (k.pattern && k.pattern !== 'plain') {
+          g.lineWidth = 1.6;
+          g.strokeStyle = typeof k.ink === 'number' && luma(k.ink) < 0.4 ? '#f7f1e2' : '#1a1622';
+          g.lineJoin = 'round';
+          g.strokeText(n, x, 27.5);
+        }
         g.fillStyle = 'rgba(0,0,30,.28)';
         g.fillText(n, x + 0.4, 27.9);
         g.fillStyle = ink;
@@ -138,6 +247,8 @@ export function skinSheet(k) {
           const wide = g.measureText(k.name).width;
           if (wide > 16.5) size *= 16.5 / wide;
           g.font = `${size}px "Jersey 10", monospace`;
+          if (k.pattern && k.pattern !== 'plain') g.strokeText(k.name, x, 11);
+          g.fillStyle = ink;
           g.fillText(k.name, x, 11);
         }
       }
@@ -175,6 +286,7 @@ export function skinSheet(k) {
     });
     // ---- thigh, waistband and seat
     flesh(0, 64, 32, 16);
+    muscle(0, 64, 32, 16, 3);
     shadeOver(0, 64, 32, 5, 0.22, 0);
     fabric(0, 82, 32, 10, k.skirt ?? k.shorts);
     box(0, 80, 32, 2, css(k.skirt ? light : stripe));
@@ -197,6 +309,8 @@ export function skinSheet(k) {
     // ---- arms and hands
     flesh(64, 40, 32, 16);
     flesh(64, 56, 32, 16);
+    if (!k.woman || k.build === 'strong') muscle(64, 40, 32, 16, 3);
+    muscle(64, 56, 32, 10, 3);
     for (let i = 0; i < 90; i++) box(64 + rnd() * 32, 57 + rnd() * 9, P, 0.5, css(k.hair, 1, 0.13));
     clip(64, 66, 32, 6, () => {
       fabric(64, 67, 32, 3, light, { knit: true });
@@ -213,15 +327,16 @@ export function skinSheet(k) {
     }
     // ---- hair: locks of strands
     clip(32, 40, 32, 24, () => {
-      box(32, 40, 32, 24, css(k.hair, 0.72));
-      for (let i = 0; i < 1500; i++) {
-        const x = 32 + rnd() * 32,
-          y = 38 + rnd() * 25,
-          l = 1.5 + rnd() * 6;
-        box(x, y, rnd() < 0.25 ? 0.25 : P, l, css(k.hair, 0.55 + rnd() * 0.95, 0.75));
+      // three flat tones: dark at the roots, colour, and a hard band of shine
+      box(32, 40, 32, 24, css(k.hair, 0.82));
+      for (let x = 32; x < 64; x += 1) {
+        const l = 0.62 + rnd() * 0.6;
+        box(x, 40, 1, 24, css(k.hair, l));
+        box(x, 40, 1, 2 + rnd() * 4, css(k.hair, 0.45));
+        if (rnd() < 0.7) box(x, 46.5 + rnd() * 2, 1, 2.5 + rnd() * 2.5, css(k.hair, 1.3));
+        if (rnd() < 0.5) box(x, 47 + rnd() * 2, 0.5, 1.5 + rnd() * 1.5, 'rgba(255,245,225,.2)');
       }
-      for (let i = 0; i < 60; i++) box(32 + rnd() * 32, 42 + rnd() * 6, 0.25, 2 + rnd() * 3, 'rgba(255,235,210,.16)'); // shine
-      for (let x = 32; x < 64; x += 2.2) box(x + rnd(), 40, 0.25, 24, 'rgba(0,0,0,.3)');
+      for (let x = 32; x < 64; x += 1) if (rnd() < 0.35) box(x, 40, 0.25, 24, 'rgba(20,5,25,.45)');
     });
     // ---- shoes: toe at the top, laces down the middle, soles at the sides
     clip(64, 72, 32, 24, () => {
@@ -257,9 +372,7 @@ export function skinSheet(k) {
     clip(64, 96, 32, 8, () => {
       const band = k.headband === undefined ? light : k.headband;
       if (band === null) {
-        box(64, 96, 32, 8, css(k.hair, 0.72));
-        for (let i = 0; i < 260; i++)
-          box(64 + rnd() * 32, 95 + rnd() * 8, P, 2 + rnd() * 3, css(k.hair, 0.55 + rnd() * 0.95, 0.75));
+        box(64, 96, 32, 8, css(k.hair, 0.8));
       } else {
         fabric(64, 96, 32, 8, band, { knit: true });
         box(64, 98.6, 32, 0.8, css(stripe));
@@ -285,73 +398,10 @@ export function skinSheet(k) {
 
   function face() {
     flesh(64, 0, 64, 40);
-    const X = 96,
-      dark = luma(k.skin) < 0.42,
-      deep = `rgba(${dark ? '30,8,8' : '120,45,25'},`,
-      brow = css(k.hair, 0.62),
-      eye = k.eyes ?? 0x4a2c1c;
-    const soft = (x, y, rx, ry, colour, a) => {
-      for (let v = -ry; v < ry; v += 0.25)
-        for (let u = -rx; u < rx; u += 0.25) {
-          const d = 1 - Math.hypot(u / rx, v / ry);
-          if (d > 0 && d * 1.4 > rnd() * 0.6)
-            box(x + u, y + v, 0.25, 0.25, `${colour}${(a * Math.min(1, d * 1.5)).toFixed(3)})`);
-        }
-    };
-    shadeOver(64, 32, 64, 8, 0, 0.2);
-    for (const s of [-1, 1]) {
-      const c = X + s * 7;
-      soft(c, 19, 5, 4, deep, 0.2); // eye socket
-      soft(X + s * 10, 27.5, 4, 2.6, 'rgba(225,80,60,', dark ? 0.1 : 0.17); // cheeks
-      soft(X + s * 13, 30, 4, 7, deep, 0.13); // jaw
-      // the eye: lid line, white, iris in two tones, pupil, a glint
-      box(c - 3, 16.8, 6, 5, '#f3eee9');
-      box(c - 3, 16.8, 6, 0.45, 'rgba(60,30,50,.28)');
-      const i = c - s * 0.7 - 1.6;
-      box(i, 16.8, 3.2, 4.8, css(eye));
-      box(i + 0.3, 19.2, 2.6, 2.1, css(eye, 1.75));
-      box(i + 0.8, 17.6, 1.6, 2.7, '#120b0c');
-      box(i + 1.7, 17.5, 0.8, 0.8, '#ffffff');
-      box(i + 0.5, 20.1, 0.5, 0.5, 'rgba(255,255,255,.55)');
-      box(c - 3.4, 16.15, 6.8, 0.65, '#20131a');
-      box(s > 0 ? c + 2.9 : c - 3.7, 16.8, 0.8, k.woman ? 1.6 : 0.9, '#20131a');
-      if (k.woman) box(s > 0 ? c + 3.5 : c - 4.1, 15.9, 0.7, 0.9, '#20131a');
-      box(c - 2.8, 21.8, 5.6, 0.3, `${deep}.6)`);
-      box(c - 2.4, 22.9, 4.8, 0.25, `${deep}.22)`);
-      // eyebrow, thicker towards the nose
-      for (let u = 0; u < 7.2; u += P) {
-        const t = u / 7.2,
-          h = (k.woman ? 0.95 : 1.55) * (1 - 0.5 * t);
-        box(X + s * (3.4 + u) - (s < 0 ? P : 0), 13.7 - Math.sin(t * 2.4) * 0.8 + t * 0.4 + rnd() * 0.2, P, h, brow);
-      }
-    }
-    soft(X, 21, 1.1, 6, 'rgba(255,225,195,', 0.3); // nose: light down the bridge, shade under the tip
-    soft(X + 1.9, 23, 1, 4, deep, 0.24);
-    box(X - 1.8, 26, 3.6, 0.4, `${deep}.5)`);
-    for (const s of [-1, 1]) box(X + s * 1.4 - 0.35, 25.6, 0.7, 0.5, `${deep}.75)`);
-    const lip = k.woman ? 'rgba(190,60,66,.75)' : `${deep}.35)`;
-    box(X - 3.4, 30, 6.8, 0.5, dark ? '#3c1412' : '#7a2f2a');
-    box(X - 2.3, 29.4, 1.9, 0.6, lip);
-    box(X + 0.4, 29.4, 1.9, 0.6, lip);
-    box(X - 2.4, 30.5, 4.8, 0.9, lip);
-    box(X - 1.4, 30.6, 2.4, 0.3, 'rgba(255,225,215,.3)');
-    soft(X, 33, 3, 1, deep, 0.25);
-    if (k.age === 'old')
-      for (const s of [-1, 1])
-        for (const [x, y, l] of [
-          [5, 27, 3.5],
-          [11.5, 20, 1.2],
-        ])
-          for (let i = 0; i < l; i += P) box(X + s * (x + i * 0.35), y + i, 0.25, P, `${deep}.45)`);
-    if (k.beard)
-      for (let i = 0; i < 2600; i++) {
-        const u = (rnd() * 2 - 1) * 14,
-          v = 26 + rnd() * 12;
-        if (Math.abs(u) > 4.5 || v > 32 || (v < 29.2 && v > 27.6))
-          if (Math.abs(u) > 9 || v > 29 || Math.abs(u) < 4.5) box(X + u, v, P, 0.5, css(k.hair, 0.7, 0.55));
-      }
-    if (k.freckles)
-      for (let i = 0; i < 46; i++) box(X + (rnd() * 2 - 1) * 12, 23.5 + rnd() * 4, 0.25, 0.25, 'rgba(150,70,35,.45)');
+    clip(64, 0, 64, 40, () => {
+      g.translate(96, 0);
+      drawFace(g, k);
+    });
   }
 
   const map = paint(128, 128, draw, { repeat: false, hd: HD });

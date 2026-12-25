@@ -8,6 +8,8 @@ import * as career from '../index.js';
 import * as views from './views.js';
 import * as lab from './editor.js';
 import { lookOf } from './html.js';
+import { openMaker, me, setMe } from '../../maker.js';
+import { randomLook } from '../../looks.js';
 import '../career.css';
 
 const short = name => name.split(' ')[0];
@@ -51,15 +53,8 @@ export function initCareer({ enter, menu }) {
     if (item) store();
     let name, html;
     if (!c) {
-      ui.draft ??= {
-        name: '',
-        kit: 'blue',
-        woman: false,
-        skin: career.SKINS[2],
-        hair: career.HAIRS[1],
-        hairStyle: 'short',
-        play: 'allrounder',
-      };
+      const m = me();
+      ui.draft ??= { name: m?.name ?? '', look: m?.look ?? randomLook(), play: m?.play ?? 'allrounder' };
       [name, html] = ['new', views.create(ui)];
     } else if (over === 'edit' && slot === 'lab') [name, html] = ['edit', lab.panel(c, ui, !!save.career)];
     else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
@@ -118,16 +113,27 @@ export function initCareer({ enter, menu }) {
   }
 
   const DO = {
-    set(b) {
-      readName();
-      const { key, value } = b.dataset;
-      ui.draft[key] = key === 'kit' ? value : key === 'woman' ? !!value : +value;
-      if (key === 'woman') ui.draft.hairStyle = value ? 'ponytail' : 'short';
-    },
-    cycle() {
-      readName();
-      const all = career.HAIR_STYLES;
-      ui.draft.hairStyle = all[(all.indexOf(ui.draft.hairStyle) + 1) % all.length];
+    // new careers, and a new look whenever you like
+    design() {
+      if (!c) readName();
+      const from = c ? { name: c.name, look: c.look, play: c.play } : ui.draft;
+      el.hidden = true;
+      openMaker(from, {
+        named: !c,
+        done(m) {
+          if (c) {
+            c.look = m.look;
+            store();
+            dressUp();
+          } else Object.assign(ui.draft, m);
+          render();
+        },
+        cancel() {
+          if (c) dressUp();
+          render();
+        },
+      });
+      return false;
     },
     moves() {
       readName();
@@ -137,6 +143,7 @@ export function initCareer({ enter, menu }) {
     start() {
       readName();
       c = career.newCareer({ ...ui.draft, name: ui.draft.name || 'You' });
+      if (slot === 'career' && !me()) setMe(ui.draft); // the same face in quick matches, unless there is one already
       ui.draft = null;
       store();
       dressUp();

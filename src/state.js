@@ -12,6 +12,7 @@ export const S = {
   meterUntil: 0, // when the shot card goes away
   shake: 0,
   quickAt: -9,
+  focus: null, // {body}: the camera looks at the player from the front, close or whole
 };
 export const save = load(localStorage);
 export const keep = () => write(localStorage, save);

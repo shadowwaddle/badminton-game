@@ -2,7 +2,8 @@
 import { STATS } from '../stats.js';
 import { CHAPTERS, PATHS, chapterFor, TABLE_RIVALS } from './data/chapters.js';
 import { EVENTS, EVENT } from './data/events.js';
-import { COACHES, KITS, RIVALS, FOLK, SKINS, HAIRS, HAIR_STYLES, STYLES } from './data/people.js';
+import { COACHES, RIVALS, FOLK, STYLES } from './data/people.js';
+import { tidyLook, dressed } from '../looks.js';
 import { MESSAGES } from './data/messages.js';
 import { makeCup, makeTie, makeTable, tickTable, standings } from './cups.js';
 
@@ -25,15 +26,11 @@ export function rand(c) {
 }
 export const choose = (c, list) => list[Math.floor(rand(c) * list.length)];
 
-export function newCareer({ name = 'You', kit = 'blue', woman = false, skin, hair, hairStyle, play, seed } = {}) {
+export function newCareer({ name = 'You', look, play, seed } = {}) {
   const c = {
     v: 2,
     name: name.trim().slice(0, 12) || 'You',
-    kit: KITS[kit] ? kit : 'blue',
-    woman: !!woman,
-    skin: SKINS.includes(skin) ? skin : SKINS[2],
-    hair: HAIRS.includes(hair) ? hair : HAIRS[1],
-    hairStyle: HAIR_STYLES.includes(hairStyle) ? hairStyle : woman ? 'ponytail' : 'short',
+    look: tidyLook(look),
     play: STYLES[play] ? play : 'allrounder', // how they move; looks only
     seed: seed ?? (Math.random() * 2 ** 31) | 0,
     stats: { ...START },
@@ -79,26 +76,7 @@ export const chapter = c => chapterFor(c.ch, c.path);
 export const coach = c => COACHES[c.coach];
 export const speaker = (c, id) =>
   id === 'nico' ? RIVALS.nico : (RIVALS[id] ?? COACHES[id] ?? FOLK[id] ?? { name: id });
-export function playerLook(c) {
-  const k = KITS[c.kit];
-  return {
-    woman: c.woman,
-    skin: c.skin,
-    hair: c.hair,
-    hairStyle: c.hairStyle,
-    headband: null,
-    glasses: false,
-    shirt: k.shirt,
-    dark: k.dark,
-    shorts: k.shorts,
-    trim: 0xf3e6c8,
-    sock: 0xf6eedd,
-    shoe: 0xe9e2d2,
-    play: c.play,
-    name: c.name.split(' ')[0].toUpperCase().slice(0, 9),
-    number: '8',
-  };
-}
+export const playerLook = c => dressed(c.look, { name: c.name.split(' ')[0], play: c.play });
 
 // ---- messages
 

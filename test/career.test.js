@@ -4,17 +4,37 @@ import { readFileSync } from 'node:fs';
 import * as career from '../src/career/index.js';
 import { STATS, STANDARD, evenStats, abilities } from '../src/stats.js';
 import { load, write, VERSION } from '../src/save.js';
+import { HAIRS, CLOTH, PARTS, PALETTES, randomLook, tidyLook } from '../src/looks.js';
 import { seeded } from '../tools/simulate.js';
 import { playMatch, run, tossMatch } from '../tools/ladder.js';
 
 const EFFECTS = 'e f c r g k fam fr tr n xp flag coach mood'.split(' ');
 
 test('a new player is under standard in everything, and names, kits and looks are checked', () => {
-  const c = career.newCareer({ name: '  Sam  ', kit: 'gold', woman: true, seed: 1 });
-  assert.deepEqual([c.name, c.kit, c.ch, c.woman], ['Sam', 'gold', 1, true]);
+  const c = career.newCareer({
+    name: '  Sam  ',
+    look: { woman: true, jaw: 'long', hair: 'javascript:', number: 400 },
+    seed: 1,
+  });
+  assert.deepEqual(
+    [c.name, c.ch, c.look.woman, c.look.jaw, c.look.number],
+    ['Sam', 1, true, 'long', 8],
+    'what is allowed is kept, the rest is replaced',
+  );
+  assert.ok(HAIRS.includes(c.look.hair));
   for (const k of Object.keys(STATS)) assert.ok(c.stats[k] >= 2 && c.stats[k] <= 3 && c.stats[k] < STANDARD, k);
-  assert.equal(career.newCareer({ name: ' ', kit: 'nope' }).kit, 'blue');
   assert.equal(career.current(c).t, 'title');
+});
+
+test('any mixture of parts is a whole look, and is not changed by saving it', () => {
+  const rng = seeded(5);
+  for (let i = 0; i < 200; i++) {
+    const l = randomLook(rng);
+    for (const k of [...Object.keys(PARTS), ...Object.keys(PALETTES)]) assert.ok(l[k] !== undefined, k);
+    assert.deepEqual(tidyLook(JSON.parse(JSON.stringify(l))), l);
+  }
+  for (const bad of [null, 5, 'x', [], { jaw: 'constructor', skin: '1', number: 'x' }])
+    assert.deepEqual(tidyLook(bad), tidyLook({}));
 });
 
 test('a low stat is weaker, never slower to answer the controls', () => {

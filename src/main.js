@@ -25,11 +25,14 @@ import {
   pace,
   quality,
   watchPace,
+  dress,
 } from './stage.js';
 import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { FX } from './surface.js';
+import { openMaker, me, setMe } from './maker.js';
+import { randomLook, dressed } from './looks.js';
 import { initCareer } from './career/ui/index.js';
 
 const opts = save.settings;
@@ -60,6 +63,14 @@ let frames = [],
 const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21 });
 S.game = demo();
 let foe = opts.level; // the other side's name
+$('meBtn').onclick = () => {
+  $('menu').hidden = true;
+  const back = () => {
+    dress(0);
+    $('menu').hidden = false;
+  };
+  openMaker(me() ?? { name: '' }, { done: m => (setMe(m), back()), cancel: back });
+};
 const career = initCareer({ enter, menu: () => toMenu() });
 function begin() {
   unlock();
@@ -69,8 +80,9 @@ function begin() {
     assist: opts.assist === '1',
     names: ['You', opts.level],
   });
-  chars[1].k = { ...chars[1].k, play: PLAYS[(Math.random() * PLAYS.length) | 0] }; // a different way of playing each time
-  enter(game, 'You', opts.level);
+  // a new face, and a different way of playing, each time
+  dress(1, dressed(randomLook(), { name: opts.level, play: PLAYS[(Math.random() * PLAYS.length) | 0] }));
+  enter(game, me()?.name || 'You', opts.level);
 }
 // Put a match on screen.
 function enter(game, me, them) {

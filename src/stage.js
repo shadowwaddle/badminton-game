@@ -4,6 +4,7 @@ import { buildHall, ShuttleView, Dust, Contact } from './scene.js';
 import { Character } from './player.js';
 import { Picture } from './picture.js';
 import { S, $, save, keep } from './state.js';
+import { PLAIN, CLOTH, dressed } from './looks.js';
 
 export const renderer = new THREE.WebGLRenderer({
   canvas: $('view'),
@@ -41,63 +42,36 @@ export const hall = buildHall(scene),
   dust = new Dust(scene),
   under = [new Contact(scene), new Contact(scene)];
 const looks = [
-  {
-    skin: 0xd6956a,
-    shirt: 0x35609c,
-    panel: 0xf3e6c8,
-    shorts: 0xf1e7d2,
-    sock: 0xf6eedd,
-    stripe: 0x2f5fa8,
-    shoe: 0xe9e2d2,
-    sole: 0xc7553a,
-    hair: 0x2b1a14,
-    trim: 0xf3e6c8,
-    dark: 0x1c3560,
-    ink: '#f7edd6',
-    name: 'FEATHER',
-    number: '8',
-    hairStyle: 'spiky',
-    headband: null,
-    play: 'allrounder',
-  },
-  {
-    skin: 0xdda277,
-    shirt: 0xc24a44,
-    panel: 0xf5e6c6,
-    shorts: 0x2a2f49,
-    skirt: 0x2f3654,
-    sock: 0xf5eee0,
-    shoe: 0xf2c14d,
-    sole: 0xf5eee0,
-    hair: 0x3f2117,
-    trim: 0xf5e6c6,
-    dark: 0x7a2024,
-    ink: '#f9ecd0',
-    name: 'RIVAL',
-    number: '21',
-    woman: true,
-    hairStyle: 'ponytail',
-    play: 'runner',
-  },
+  dressed({ ...PLAIN, pattern: 'sash' }, { name: 'Feather' }),
+  dressed(
+    {
+      ...PLAIN,
+      woman: true,
+      hairStyle: 'ponytail',
+      jaw: 'sharp',
+      brows: 'sharp',
+      headwear: 'band',
+      shirt: CLOTH[6],
+      shorts: CLOTH[9],
+      number: 21,
+    },
+    { name: 'Rival', play: 'runner' },
+  ),
 ];
-export const chars = looks.map(l => new Character(scene, l));
-// Change what a player wears: the body is built in its colours, so it is built again. No colours: the usual kit.
-const worn = ['', ''];
-export function dress(i, kit = null) {
+export const chars = looks.map(l => new Character(scene, l.woman ? { ...l, skirt: l.shorts } : l));
+// Change what a player wears: the body is built in its colours, so it is built again. Nothing given: your own character, or the usual rival.
+const worn = ['', ''],
+  mine = () => save.me && dressed(save.me.look, { name: save.me.name || 'You', play: save.me.play });
+export function dress(i, kit = i ? null : mine()) {
   const key = kit ? JSON.stringify(kit) : '';
   if (worn[i] === key) return;
   worn[i] = key;
-  let look = looks[i];
-  if (kit) {
-    const { woman, ...colours } = kit,
-      body = looks[woman ? 1 : 0];
-    look = { ...body, ink: looks[i].ink, ...colours };
-    look.woman = !!woman;
-    if (woman) look.skirt = colours.shorts;
-  }
+  const look = { ...(kit ?? looks[i]) };
+  if (look.woman) look.skirt = look.shorts;
   chars[i].dispose();
   chars[i] = new Character(scene, look);
 }
+if (save.me) dress(0);
 export const spot = new THREE.Mesh(
   new THREE.RingGeometry(0.26, 0.33, 24),
   new THREE.MeshBasicMaterial({ color: 0xcdf5ff, transparent: true, opacity: 0.85 }),

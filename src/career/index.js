@@ -7,5 +7,5 @@ export * from './legacy.js';
 export * as editor from './editor.js';
 export { CHAPTERS, PATHS, TITLES, chapterFor } from './data/chapters.js';
 export { EVENTS, EVENT } from './data/events.js';
-export { KITS, SKINS, HAIRS, HAIR_STYLES, STYLES, RIVALS, FOLK, COACHES, EXTRAS, extraLook } from './data/people.js';
+export { STYLES, RIVALS, FOLK, COACHES, EXTRAS, extraLook } from './data/people.js';
 export { ENDINGS, LEGACY, MESSAGES } from './data/messages.js';
