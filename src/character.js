@@ -10,7 +10,8 @@ const ease = t => {
   t = Math.max(0, Math.min(1, t));
   return t * t * (3 - 2 * t);
 };
-const HEAD = 0.55; // hand to middle of the strings
+const HEAD = 0.55, // hand to middle of the strings
+  LEG = 0.5; // thigh and shin: long, as anime draws them
 
 function bend(a, b, l1, l2, pole) {
   // two-bone joint; returns [middle, end]
@@ -271,7 +272,9 @@ export function makePose(p, game, m, dt) {
     .addScaledVector(front, 0.05 * (1 - dive) + stoop * 0.1)
     .addScaledVector(up, stoop * -0.07)
     .addScaledVector(dirD, dive * 0.2);
-  const hips = [-0.1, 0.1].map((k, i) =>
+  // Long legs, short waist: the hips sit further up the back. Everything above the waist, and so every hit, stays exactly where it was.
+  hip.lerp(chest, 0.21);
+  const hips = [-0.085, 0.085].map((k, i) =>
       hip
         .clone()
         .addScaledVector(hipRight, k)
@@ -427,8 +430,8 @@ export function makePose(p, game, m, dt) {
     const [k, e] = bend(
       hips[i],
       f,
-      0.45,
-      0.45,
+      LEG,
+      LEG,
       hipFwd
         .clone()
         .addScaledVector(hipRight, (i ? 1 : -1) * 0.3)

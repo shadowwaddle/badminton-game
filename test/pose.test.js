@@ -82,3 +82,24 @@ test('the stroke bank is complete, and the styles really differ', () => {
     assert.ok(ends.size >= 4, `${name} looks the same in too many styles`);
   }
 });
+
+test('legs are long, and never pulled out of joint', () => {
+  const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(4) }),
+    memo = [{}, {}],
+    waist = [];
+  for (let i = 0; i < 120 * 40; i++) {
+    g.step(1 / 120);
+    g.events.length = 0;
+    if (i % 2) continue;
+    g.players.forEach((p, k) => {
+      const q = makePose(p, g, memo[k], 1 / 60);
+      for (const j of [0, 1]) {
+        assert.ok(Math.abs(q.hips[j].distanceTo(q.knees[j]) - 0.5) < 0.01, 'thigh');
+        assert.ok(Math.abs(q.knees[j].distanceTo(q.feet[j]) - 0.5) < 0.01, 'shin');
+      }
+      waist.push(q.hip.distanceTo(q.chest));
+    });
+  }
+  const usual = waist.sort((a, b) => a - b)[waist.length >> 1];
+  assert.ok(usual > 0.3 && usual < 0.46, `back ${usual}`);
+});

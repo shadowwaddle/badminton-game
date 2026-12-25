@@ -187,6 +187,13 @@ function shape(k) {
             q.p.y = 1.392 + (q.p.y - 1.392) * t;
             q.p.z *= t;
           }
+          if (/UpLeg/.test(name) && !k.skirt && q.v < 64) q.p.y = 0.94 - (0.94 - q.p.y) * 0.78; // shorts that end well above the knee
+          if (name === 'Spine') {
+            // broad at the chest, in at the waist
+            const t = step(0.94, 1.07, q.p.y) * step(1.32, 1.13, q.p.y) * (k.woman ? 0.2 : 0.12);
+            q.p.x *= 1 - t;
+            q.p.z *= 1 - t * 0.8;
+          }
           grid.push(q);
         }
       const row = i => i * (N + 1) - (i * (i - 1)) / 2,
@@ -379,9 +386,12 @@ export class Character {
   update(q) {
     const build = this.k.build,
       woman = this.k.woman,
-      slim = (woman ? 0.93 : 1) * (build === 'slim' ? 0.93 : build === 'strong' ? 1.07 : 1),
-      limb = slim * (woman ? 0.98 : 1.07) * (build === 'strong' ? 1.13 : 1), // arms and legs a little larger than life
-      neck = (woman ? 0.88 : 1.24) * (build === 'strong' ? 1.12 : build === 'slim' ? 0.9 : 1),
+      size = build === 'slim' ? 0.93 : build === 'strong' ? 1.12 : 1,
+      slim = (woman ? 0.8 : 0.88) * size, // across the shoulders and hips
+      deep = (woman ? 0.78 : 0.84) * size, // front to back
+      arm = (woman ? 0.7 : 0.82) * size,
+      leg = (woman ? 0.8 : 0.84) * size,
+      neck = (woman ? 0.76 : 0.98) * size,
       right = UP.clone().cross(q.fwd).negate().normalize(),
       hipRight = UP.clone().cross(q.hipFwd).negate().normalize(),
       su = q.chest.clone().sub(q.hip),
@@ -394,9 +404,9 @@ export class Character {
       Z.crossVectors(X, Y);
     };
     square(UP.clone().lerp(su, 0.35).normalize(), hipRight);
-    this.put('Hips', q.hip.clone().addScaledVector(UP, 0.03), X, Y, Z, slim);
+    this.put('Hips', q.hip.clone().addScaledVector(UP, 0.03), X, Y, Z, slim, 1, deep);
     square(su, right);
-    this.put('Spine', q.hip.clone().addScaledVector(su, 0.05), X, Y, Z, slim, (back - 0.05) / 0.45);
+    this.put('Spine', q.hip.clone().addScaledVector(su, 0.05), X, Y, Z, slim, (back - 0.05) / 0.45, deep);
     // head, and the neck between
     const F = this.face,
       look = q.look.clone().sub(q.head),
@@ -408,7 +418,7 @@ export class Character {
     const hx = V(1, 0, 0).applyQuaternion(F.quaternion),
       hy = V(0, 1, 0).applyQuaternion(F.quaternion),
       hz = V(0, 0, 1).applyQuaternion(F.quaternion),
-      chin = q.head.clone().addScaledVector(hy, -0.1).addScaledVector(UP, -0.085),
+      chin = q.head.clone().addScaledVector(hy, -0.1).addScaledVector(UP, -0.1),
       root = q.chest.clone().addScaledVector(su, 0.06),
       rise = q.head.clone().addScaledVector(hy, -0.075).addScaledVector(hz, -0.03).sub(root),
       high = rise.length() || 0.07;
@@ -466,16 +476,17 @@ export class Character {
       square(thigh.clone().negate(), hipRight);
       const kx = X.clone(),
         kz = Z.clone();
-      this.put(S + 'UpLeg', q.hips[i], X, Y, Z, limb, tl / 0.42, limb);
+      this.put(S + 'UpLeg', q.hips[i], X, Y, Z, leg, tl / 0.42, leg);
       Q.setFromUnitVectors(thigh, shin);
       (kx.applyQuaternion(Q), kz.applyQuaternion(Q));
-      this.put(S + 'Leg', q.knees[i], kx, shin.clone().negate(), kz, limb, sl / 0.42, limb);
-      this.put(S + 'Foot', ankle, fx, fy, fz, 0.96, 0.96, 0.96);
+      this.put(S + 'Leg', q.knees[i], kx, shin.clone().negate(), kz, leg, sl / 0.42, leg);
+      this.put(S + 'Foot', ankle, fx, fy, fz, 0.86, 0.9, 0.92);
       // arms: the twist is carried along from frame to frame, so it turns and never jumps
       const E = q.elbows[i],
         h = q.hands[i],
         ref = this.refs[i],
-        up = E.clone().sub(q.shoulders[i]),
+        top = q.shoulders[i].clone().lerp(q.chest, 1 - slim), // narrow shoulders
+        up = E.clone().sub(top),
         ul = up.length() || 1,
         fore = h.clone().sub(E),
         fl = fore.length() || 1;
@@ -485,12 +496,12 @@ export class Character {
       if (ref.lengthSq() < 0.02) ref.copy(q.fwd).addScaledVector(right, 0.3).addScaledVector(up, -ref.dot(up));
       ref.normalize();
       const ax = up.clone().multiplyScalar(s);
-      this.put(S + 'Arm', q.shoulders[i], ax, V().crossVectors(ref, ax), ref, ul / 0.28, limb, limb);
+      this.put(S + 'Arm', top, ax, V().crossVectors(ref, ax), ref, ul / 0.28, arm, arm);
       Q2.setFromUnitVectors(up, fore);
       const fr = ref.clone().applyQuaternion(Q2),
         bx = fore.clone().multiplyScalar(s),
         wrist = h.clone().addScaledVector(fore, -0.055);
-      this.put(S + 'ForeArm', E, bx, V().crossVectors(fr, bx), fr, Math.max(0.1, fl - 0.055) / 0.28, limb, limb);
+      this.put(S + 'ForeArm', E, bx, V().crossVectors(fr, bx), fr, Math.max(0.1, fl - 0.055) / 0.28, arm, arm);
       if (i) {
         // the fist closes round the handle
         const y = q.racket.clone().normalize(),

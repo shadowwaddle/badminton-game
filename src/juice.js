@@ -296,15 +296,15 @@ function ghost(i) {
   const g = ghosts[i],
     m = g.mesh;
   let n = 0;
-  limb(m, n++, p.hip, p.chest, 0.15);
+  limb(m, n++, p.hip, p.chest, 0.125);
   limb(m, n++, p.chest, p.head, 0.085);
-  limb(m, n++, p.shoulders[0], p.shoulders[1], 0.075);
+  limb(m, n++, p.shoulders[0], p.shoulders[1], 0.062);
   for (const k of [0, 1]) {
-    limb(m, n++, p.shoulders[k], p.elbows[k], 0.052);
-    limb(m, n++, p.elbows[k], p.hands[k], 0.042);
-    limb(m, n++, p.hips[k], p.knees[k], 0.082);
-    limb(m, n++, p.knees[k], p.feet[k], 0.058);
-    limb(m, n++, p.hip, p.hips[k], 0.09);
+    limb(m, n++, p.shoulders[k], p.elbows[k], 0.041);
+    limb(m, n++, p.elbows[k], p.hands[k], 0.034);
+    limb(m, n++, p.hips[k], p.knees[k], 0.066);
+    limb(m, n++, p.knees[k], p.feet[k], 0.046);
+    limb(m, n++, p.hip, p.hips[k], 0.075);
   }
   m.count = n;
   m.instanceMatrix.needsUpdate = true;
