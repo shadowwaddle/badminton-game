@@ -30,8 +30,9 @@ const flat = v => V(v.x, 0, v.z);
 
 // Feet stay planted on the floor and take turns reaching out ahead of the body. The faster it goes the longer the reach, so the leg behind ends up
 // stretched out and pushing. Moving off, the leading foot goes at once and the other one drives.
-// back: going backwards, where the racket foot leads, the other one closes up to it, and they never pass each other.
-function placeFeet(m, dt, homes, vel, moving, run = 0, back = false) {
+// lead: going backwards, the foot that is behind and leads (0 left, 1 right). The other one closes up to it, and they never pass each other.
+function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null) {
+  const back = lead !== null;
   m.feet ??= homes.map(h => ({ pos: h.clone(), from: h.clone(), to: h.clone(), t: 1, dur: 0.15, lift: 0.06 }));
   const speed = vel.length(),
     dir = moving ? vel.clone().divideScalar(speed) : null,
@@ -48,8 +49,18 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, back = false) {
   });
   let next = off[0] > off[1] ? 0 : 1,
     go = off[next] > 1;
+  // closed up: there is no room for the other foot until the leading one has moved on
+  if (
+    moving &&
+    back &&
+    m.feet[lead].pos
+      .clone()
+      .sub(m.feet[1 - lead].pos)
+      .dot(dir) < 0.24
+  )
+    next = lead;
   if (moving && !m.going) {
-    next = !back && homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1;
+    next = lead ?? (homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1);
     go = true;
   }
   const f = m.feet[next],
@@ -71,7 +82,8 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, back = false) {
     q.t = Math.min(1, q.t + dt / q.dur);
     q.to.copy(homes[i]).addScaledVector(vel, q.dur * (1 - q.t));
     if (dir) q.to.addScaledVector(dir, reach);
-    if (dir && back && !i) q.to.addScaledVector(dir, Math.min(0, m.feet[1].pos.clone().sub(q.to).dot(dir) - 0.13));
+    if (dir && back && i !== lead)
+      q.to.addScaledVector(dir, Math.min(0, m.feet[lead].pos.clone().sub(q.to).dot(dir) - 0.13));
     q.pos.lerpVectors(q.from, q.to, ease(q.t));
   });
   return m.feet.map(q => q.pos.clone().setY(0.07 + Math.sin(Math.pow(q.t, 0.8) * Math.PI) * q.lift));
@@ -182,30 +194,37 @@ function pose(p, game, m, dt) {
     retreat = p.vz * s > 0.8,
     dash = !!p.step?.dash;
 
-  // Going back: side-on, with the racket foot behind and leading all the way.
+  // Two ways of going back. 'ease': home from the net, or a small adjustment, while waiting to see what comes: racket foot still in front, facing the
+  // net, in small shuffles. 'turn': really on the way to the back: side-on, with the racket foot behind and leading all the way.
   const hitting = sw && t > -0.02 && t < 0.3,
-    backs =
-      live && !air && !lunging && !hitting && p.vz * s > (m.backs ? 0.25 : 0.45) && p.vz * s > Math.abs(p.vx) * 0.5;
-  // From the front to the back it starts with a hop: both feet leave the floor and the hips swing round, from racket foot in front to racket foot
-  // behind. A big one for a shot over their head, a small one on the way home from the net.
-  if (backs && now - (p.splitAt ?? -9) > 0.1) {
-    const goal = game.hitter !== p.index ? game.intercept(p) : null,
-      deep = goal && rally ? (goal.z - p.z) * s : 0,
-      fresh = deep > 1 && m.hopFor !== game.traj && p.z * s < 4.9;
-    if ((fresh || !m.backs) && !(Math.abs(now - (m.pivotAt ?? -9)) < 0.45) && m.feet) {
-      const ahead = flat(m.feet[1].pos).sub(flat(m.feet[0].pos)).dot(fwd0);
-      if (fresh || ahead > -0.1) {
+    backing =
+      live && !air && !lunging && !hitting && p.vz * s > (m.way ? 0.25 : 0.45) && p.vz * s > Math.abs(p.vx) * 0.5,
+    depth = p.z * s,
+    was = m.way;
+  if (!backing) m.way = null;
+  else if (m.way !== 'turn' || m.wayFor !== game.traj) {
+    const mine = game.hitter === p.index,
+      goal = mine || !rally ? null : game.intercept(p),
+      deep = goal ? (goal.z - p.z) * s : 0,
+      landed = !(now - (p.splitAt ?? -9) < 0.1); // nobody turns before the split step is down
+    m.way =
+      landed && (depth > (mine ? 4.1 : 4.6) || (!mine && (deep > 0.6 || (!goal && p.vz * s > 1.2)))) ? 'turn' : 'ease';
+    m.wayFor = game.traj;
+    // It starts with a hop, off the racket leg in front: both feet leave the floor and the hips swing round until that leg is behind.
+    if (m.way === 'turn' && was !== 'turn' && m.feet && !(Math.abs(now - (m.pivotAt ?? -9)) < 0.45)) {
+      if (flat(m.feet[1].pos).sub(flat(m.feet[0].pos)).dot(fwd0) > -0.1) {
         m.pivotAt = now;
-        m.pivotBig = fresh ? 1 : 0.5;
+        m.pivotBig = deep > 1 && depth < 4.9 ? 1 : 0.5;
         m.pivotFrom = m.feet.map(f => flat(f.pos).sub(V(p.x, 0, p.z)));
       }
-      if (fresh) m.hopFor = game.traj;
     }
   }
-  m.backs = backs;
+  const backs = m.way === 'turn',
+    easing = m.way === 'ease';
   const spin = backs && now >= m.pivotAt && now < m.pivotAt + HOP ? (now - m.pivotAt) / HOP : 1, // how far through the hop
     hop = spin < 1 ? Math.sin(spin * Math.PI) * m.pivotBig : 0,
-    going = ease0('going_', backs ? 1 : 0, spin < 1 ? 20 : 13);
+    going = ease0('going_', backs ? 1 : 0, spin < 1 ? 20 : 13),
+    eased = ease0('eased', easing ? 1 : 0, 13);
   const run = ease0('run', live && !air && !lunging && -p.vz * s > 2.7 && -p.vz * s > Math.abs(p.vx) * 1.2 ? 1 : 0, 9),
     hopT = now - p.splitAt,
     hopping = live && !air && hopT >= 0 && hopT < 0.17; // a proper run to the net; a split step, moving or not
@@ -220,6 +239,7 @@ function pose(p, game, m, dt) {
   else if (serving) turn = -0.25 + p.face;
   if ((setting || (retreat && game.hitter !== p.index)) && rally) turn = act.coil * (p.key || left < 0.3 ? 1 : 0.8);
   if (backs && !p.key && (turn > -0.5 || game.hitter === p.index) && left > 0.32) turn = -0.6; // looking over the front shoulder until the shot is clear
+  if (easing && !setting && !sw && !p.key) turn = long * 0.6; // as they stand
   // The shoulders go first: they are already coming round while the arm still lags.
   if (p.key && left < 0.1 && rally) turn = lerp(act.coil, act.through, 0.35);
   if (sw && t > -0.1) turn = act.through;
@@ -231,7 +251,11 @@ function pose(p, game, m, dt) {
     face = m.turn + twist; // shoulders swing against the legs
   const c = Math.cos(face),
     n = Math.sin(face),
-    open = ease0('open', (retreat && Math.abs(turn) > 0.6) || (waiting && !moving) || relaxed ? 0.95 : 0.65, 12),
+    open = ease0(
+      'open',
+      (retreat && Math.abs(turn) > 0.6) || (waiting && !moving) || easing || relaxed ? 0.95 : 0.65,
+      12,
+    ),
     hips0 = m.turn * open - twist * 0.5,
     hipTurn = lerp(hips0, Math.max(Math.min(hips0, -1.2), m.turn - 1.15), going),
     hc = Math.cos(hipTurn),
@@ -386,6 +410,16 @@ function pose(p, game, m, dt) {
       .addScaledVector(lerp3(hipRight, right0, still), k * wide)
       .addScaledVector(front, k * ahead),
   );
+  if (eased > 0.01)
+    homes.forEach((h, i) =>
+      h.lerp(
+        root
+          .clone()
+          .addScaledVector(fwd0, (i ? 1 : -1) * lerp(0.13, 0.27, long))
+          .addScaledVector(right0, (i ? 1 : -1) * lerp(0.24, 0.12, long)),
+        eased,
+      ),
+    );
   if (going > 0.01) {
     const dir = fwd0.clone().multiplyScalar(-0.7);
     if (speed > 0.3) dir.addScaledVector(vel, 0.6 / speed);
@@ -478,7 +512,7 @@ function pose(p, game, m, dt) {
         m.hopped = false;
         m.bounceV = -1.5;
       }
-      feet = placeFeet(m, dt, homes, vel, moving, run, backs);
+      feet = placeFeet(m, dt, homes, vel, moving, run, backs ? 1 : easing ? 0 : null);
     }
   }
   if (m.bounceV || m.bounce) {
@@ -506,7 +540,7 @@ function pose(p, game, m, dt) {
       ? [dirD, dirD]
       : [
           going > 0.02 ? lerp3(hipFwd, fwd0, going * 0.4) : hipFwd,
-          lunging && !diving ? dirD : waiting && !moving ? lerp3(hipFwd, fwd0, long) : hipFwd,
+          lunging && !diving ? dirD : waiting && (!moving || easing) ? lerp3(hipFwd, fwd0, long) : hipFwd,
         ];
   // Heels come up as a foot trails behind the hips, toes come up as it reaches out to land, and both point down in the air.
   const pitch = feet.map((f, i) => {

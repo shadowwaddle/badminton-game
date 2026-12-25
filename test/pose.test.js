@@ -105,41 +105,47 @@ test('legs are long, and never pulled out of joint', () => {
   assert.ok(usual > 0.3 && usual < 0.46, `back ${usual}`);
 });
 
-test('going back, the racket foot is always the one behind, after a hop that turns the hips round', () => {
+test('they wait at the net with the racket leg in front, and hop round to put it behind only when sent back', () => {
   for (const hand of [1, -1]) {
     const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(9), target: 21 }),
       memo = [{}, {}],
       since = [0, 0],
-      best = [0, 0];
-    let frames = 0,
-      hops = 0;
+      way = [null, null],
+      best = [0, 0],
+      seen = { ease: 0, turn: 0 };
+    let hops = 0;
     for (const p of g.players) p.hand = hand;
     for (let i = 0; i < 120 * 90; i++) {
       g.step(1 / 120);
       g.events.length = 0;
       if (i % 2) continue;
       g.players.forEach((p, k) => {
-        const q = makePose(p, g, memo[k], 1 / 60),
+        const m = memo[k],
+          was = m.pivotAt,
+          q = makePose(p, g, m, 1 / 60),
           racket = hand === 1 ? 1 : 0,
-          v = p.vz * p.side,
-          t = p.swing ? g.now - p.swing.at : 9,
-          back = g.phase === 'rally' && p.y <= 0 && g.now > p.lungeUntil + 0.06 && v > 0.6 && v > Math.abs(p.vx) * 0.6;
+          behind = (q.feet[racket].z - q.feet[1 - racket].z) * p.side;
         assert.equal(!!q.lefty, hand === -1);
-        since[k] = back && !(t > -0.02 && t < 0.32) ? since[k] + 1 : 0;
-        if (since[k] > 18) {
-          frames++;
-          assert.ok((q.feet[racket].z - q.feet[1 - racket].z) * p.side > 0, `the wrong foot leads back at ${g.now}`);
+        since[k] = m.way && m.way === way[k] ? since[k] + 1 : 0;
+        way[k] = m.way;
+        if (since[k] > 20) {
+          seen[m.way]++;
+          if (m.way === 'turn') assert.ok(behind > 0, `racket foot in front on the way back at ${g.now}`);
+          else assert.ok(behind < 0.1, `racket foot ${behind} behind while waiting at ${g.now}`);
+          // and neither foot is left behind, stuck to the floor
+          for (const f of q.feet) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) < 0.85, `a foot left behind at ${g.now}`);
         }
-        const up = g.now - memo[k].pivotAt;
-        if (memo[k].pivotBig === 1 && up < 0.3 && up >= 0)
-          best[k] = Math.max(best[k], Math.min(q.feet[0].y, q.feet[1].y));
+        if (m.pivotAt !== was)
+          assert.ok(g.hitter !== p.index || p.z * p.side > 4, `a hop at ${g.now} with nothing coming`);
+        const up = g.now - m.pivotAt;
+        if (m.pivotBig === 1 && up < 0.3 && up >= 0) best[k] = Math.max(best[k], Math.min(q.feet[0].y, q.feet[1].y));
         else if (best[k]) {
           if (best[k] > 0.15) hops++;
           best[k] = 0;
         }
       });
     }
-    assert.ok(frames > 300, `${frames} frames of going back`);
+    assert.ok(seen.ease > 200 && seen.turn > 100, JSON.stringify(seen));
     assert.ok(hops > 5, `${hops} clear hops`);
   }
 });
