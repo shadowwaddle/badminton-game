@@ -16,8 +16,8 @@ const COACH = COACHES.ruth,
   btn = (act, label, cls = '') => `<button data-do="${act}" class="${cls}">${label}</button>`,
   way = touchy ? 0 : 1;
 
-// enter: put a game on screen. menu, quick, career: where to go afterwards.
-export function initTutorial({ enter, menu, quick, career }) {
+// enter: put a game on screen. menu, quick, career: where to go afterwards. restore: open the page for backup codes.
+export function initTutorial({ enter, menu, quick, career, restore }) {
   const el = $('tutorial'),
     panel = document.createElement('div'),
     thumb = document.createElement('div');
@@ -64,6 +64,7 @@ export function initTutorial({ enter, menu, quick, career }) {
   }
 
   const DO = {
+    code: () => restore(),
     make() {
       unlock();
       close();
@@ -176,7 +177,7 @@ export function initTutorial({ enter, menu, quick, career }) {
     welcome() {
       if (me()) return DO.ready();
       screen(
-        `<h1>Welcome to Feather</h1><p>First, make your player: the face, the hair, the kit. Then a coach shows you how to play.</p><div class="tu-row">${btn('make', 'Make your player', 'tu-main')}</div>`,
+        `<h1>Welcome to Feather</h1><p>First, make your player: the face, the hair, the kit. Then a coach shows you how to play.</p><div class="tu-row">${btn('code', 'I have a backup code')}${btn('make', 'Make your player', 'tu-main')}</div>`,
       );
     },
     get active() {

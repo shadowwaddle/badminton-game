@@ -1,7 +1,8 @@
 // Everything the game remembers, in one place, with a version number so that an update can carry old saves forward and never wipes them.
 import { fromOld } from './career/legacy.js';
 
-const KEY = 'feather-save';
+const KEY = 'feather-save',
+  BEFORE = 'feather-before'; // what a backup code replaced
 export const VERSION = 2;
 const fresh = () => ({
   version: VERSION,
@@ -55,5 +56,25 @@ export function write(store, data) {
     return true;
   } catch {
     return false; // private browsing or a full disk: play on without saving
+  }
+}
+
+// Put a save from a backup code in place, and set the one it replaces aside. What belongs to this device stays.
+export function swap(store, now, data) {
+  const old = JSON.stringify(now);
+  try {
+    if (now.me || now.career) store.setItem(BEFORE, old);
+    store.setItem(KEY, JSON.stringify({ ...data, quality: now.quality, lab: now.lab, homeAsked: now.homeAsked }));
+    return true;
+  } catch {
+    return false; // setItem changes nothing when it fails
+  }
+}
+export function before(store) {
+  try {
+    const data = JSON.parse(store.getItem(BEFORE));
+    return data?.version ? load({ getItem: k => (k === KEY ? JSON.stringify(data) : null) }) : null;
+  } catch {
+    return null;
   }
 }

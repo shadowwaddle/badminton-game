@@ -1,6 +1,7 @@
 // The glue between a career and the screen: shows what the career is waiting for, acts on the buttons, and runs matches and drills.
 import * as THREE from 'three';
 import { S, $, save, keep, touchy } from '../../state.js';
+import { beforeCareer } from '../../safe.js';
 import { scene, hall, dress } from '../../stage.js';
 import { unlock } from '../../audio.js';
 import { Game } from '../../game.js';
@@ -319,10 +320,11 @@ export function initCareer({ enter, menu }) {
     ui.said = '';
     ui.tab = 'Stats';
   }
-  $('careerBtn').onclick = () => {
-    openSlot('career');
-    visit();
-  };
+  $('careerBtn').onclick = () =>
+    beforeCareer(() => {
+      openSlot('career');
+      visit();
+    });
   // The editor is there while developing, and anywhere with ?edit at the end of the address.
   $('labBtn').hidden = !(import.meta.env.DEV || new URLSearchParams(location.search).has('edit'));
   $('labBtn').onclick = () => {

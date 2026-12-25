@@ -1,5 +1,5 @@
 // What the match on screen is doing, shared by the match loop, the camera and the effects. And the player's save.
-import { load, write } from './save.js';
+import { load, write, swap, before } from './save.js';
 
 export const $ = id => document.getElementById(id);
 export const S = {
@@ -16,5 +16,8 @@ export const S = {
   focus: null, // {body}: the camera looks at the player from the front, close or whole
 };
 export const save = load(localStorage);
-export const keep = () => write(localStorage, save);
+let moved = false; // the save was replaced and the page is about to load again: the old one must not be written over it
+export const keep = () => !moved && write(localStorage, save);
+export const replaceSave = data => (moved = swap(localStorage, save, data));
+export const previous = () => before(localStorage);
 export const touchy = matchMedia('(pointer: coarse)').matches;

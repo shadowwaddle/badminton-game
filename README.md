@@ -38,6 +38,8 @@ Small, but everything after it is easier and can then be built side by side.
 - [x] Give each player their own **stats** (`stats.js`), from 1 to 10, where 6 plays exactly like the game did before
 - [x] Split `main.js` into match, menus, camera and settings
 - [x] One **save file** with a version number, so later updates never wipe someone's progress
+- [x] A **backup code** for the whole save (Settings, Save), to bring it back on any phone or browser, with an undo
+- [x] Plays from the Home Screen like an app; phones are asked once, before a career starts
 - [x] Run the tests automatically on every push
 
 **Done when:** with standard stats the game plays exactly as it does now, and the tests prove it.
@@ -218,6 +220,7 @@ The menu has an **Editor** button while developing, and anywhere with `?edit` at
 | `camera.js`, `stage.js`                   | Camera; renderer, hall and picture quality                                                                                               |
 | `tutorial/`, `front.css`                  | The first visit and the lessons (`lessons.js` has the rules, `ui.js` the screens); the front page                                        |
 | `save.js`, `state.js`                     | Saved progress; what the current match is doing                                                                                          |
+| `backup.js`, `safe.js`                    | The backup code; the Save page and the Home Screen card                                                                                  |
 | `main.js`                                 | Ties it together: match loop, menu, keyboard                                                                                             |
 
 Rules stay separate from graphics. That is what lets the tests, the simulations and online play work, so please keep it that way.

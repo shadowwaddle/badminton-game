@@ -88,6 +88,7 @@ const tutorial = initTutorial({
   menu: () => toMenu(),
   quick: () => begin(),
   career: () => $('careerBtn').click(),
+  restore: () => juice.openSettings('save'),
 });
 juice.onLearn(() => tutorial.welcome());
 // Playing a friend, loaded the first time it is asked for. `outer` is whoever the match on screen belongs to.

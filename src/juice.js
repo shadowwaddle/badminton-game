@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import './juice.css';
 import { sfx, unlock, sleep, setVolumes, crowdBed, music } from './audio.js';
 import { S, $, save, keep } from './state.js';
+import { savePage } from './safe.js';
 import { scene, camera, hall, shuttle, dust } from './stage.js';
 import {
   EFFECTS,
@@ -534,14 +535,18 @@ panel.hidden = true;
 const box = document.createElement('div');
 box.className = 'panel';
 box.innerHTML =
-  '<header><button data-tab="options">Options</button><button data-tab="tips">How to play</button></header><div class="options"></div>';
+  '<header><button data-tab="options">Options</button><button data-tab="tips">How to play</button><button data-tab="save">Save</button></header><div class="options"></div><div class="sf-page"></div>';
 panel.append(box);
 const general = box.querySelector('.options'),
-  tips = $('tips');
+  tips = $('tips'),
+  saving = box.querySelector('.sf-page'),
+  drawSaving = savePage(saving);
 box.append(tips);
 function tab(name) {
   general.hidden = name !== 'options';
   tips.hidden = name !== 'tips';
+  saving.hidden = name !== 'save';
+  if (name === 'save') drawSaving();
   for (const b of box.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === name);
   box.scrollTop = 0;
 }
@@ -597,11 +602,14 @@ export const onLearn = fn =>
     panel.hidden = true;
     fn();
   });
-function open(e) {
+export function openSettings(page = 'options') {
   paint();
-  tab('options');
+  tab(page);
   learn.hidden = S.mode !== 'menu';
   panel.hidden = false;
+}
+function open(e) {
+  openSettings();
   e.currentTarget.blur();
 }
 $('settingsOpen').onclick = open;

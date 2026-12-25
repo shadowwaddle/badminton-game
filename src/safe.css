@@ -1,0 +1,107 @@
+/* The Save page in Settings, and the card before a career. */
+#safe {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  padding: 12px max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left));
+  background: #1b1620b0;
+  overflow: auto;
+}
+.sf-card {
+  width: min(620px, 100%);
+  margin: auto;
+  padding: 16px 24px;
+  background: #1b1620f7;
+  box-shadow: 0 3px 0 var(--coral);
+}
+.sf-card h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+}
+.sf-card h1::after {
+  content: none;
+}
+.sf-card,
+.sf-page {
+  font-family: var(--pix);
+}
+.sf-page h3 {
+  margin: 14px 0 4px;
+  color: var(--sand);
+  font-size: 25px;
+  font-weight: 400;
+}
+:is(.sf-card, .sf-page) :is(p, li) {
+  margin: 6px 0;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+:is(.sf-card, .sf-page) :is(p, li) b {
+  color: #6ff0bd;
+  font-weight: 400;
+}
+:is(.sf-card, .sf-page) ol {
+  margin: 0;
+  padding-left: 24px;
+}
+:is(.sf-card, .sf-page) button {
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 16px;
+  font-size: 22px;
+}
+.sf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sf-card .sf-row {
+  justify-content: flex-end;
+}
+:is(.sf-card, .sf-page) .sf-main {
+  background: var(--coral);
+}
+:is(.sf-card, .sf-page) .sf-said {
+  color: #6ff0bd;
+}
+.sf-page p.sf-bad,
+.sf-page p b.sf-bad {
+  color: #ff9a86;
+}
+:is(.sf-card, .sf-page) p:empty {
+  display: none;
+}
+.sf-page textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  color: var(--paper);
+  background: #ffffff14;
+  font:
+    16px/1.2 ui-monospace,
+    monospace;
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+}
+.sf-off {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
