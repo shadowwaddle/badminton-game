@@ -172,6 +172,74 @@ export function skinSheet(k) {
             colour,
           );
     }
+    // the kits of the career shop: all the way round, so they repeat every 32 units
+    if (k.pattern === 'waves')
+      for (let y = 8; y < 40; y += 6) {
+        g.strokeStyle = y % 12 < 6 ? c : css(panel, 0.6);
+        g.lineWidth = 1.5;
+        g.beginPath();
+        for (let x = 0; x <= 64; x++) g.lineTo(x, y + Math.sin((x / 16) * Math.PI) * 1.8 + (y - 20) * 0.05);
+        g.stroke();
+      }
+    if (k.pattern === 'tiger')
+      for (const o of [-32, 0, 32])
+        for (let i = 0; i < 6; i++)
+          for (const s of [-1, 1]) {
+            const m = 32 + o,
+              y = 5 + i * 6 + (s > 0 ? 2 : 0);
+            poly(
+              [
+                [m + s * 16, y - 1.6],
+                [m + s * 9, y + 0.4],
+                [m + s * (3 + (i % 2) * 2.5), y + 3.6],
+                [m + s * 10, y + 2.6],
+                [m + s * 16, y + 1.8],
+              ],
+              c,
+            );
+          }
+    if (k.pattern === 'checks')
+      for (let y = 0; y < 10; y++) for (let x = y % 2; x < 16; x += 2) box(x * 4, y * 4, 4, 4, c);
+    if (k.pattern === 'stars')
+      for (const o of [0, 32]) {
+        const at = [
+          [5, 7, 1.6],
+          [13, 13, 2.6],
+          [24, 9, 1.8],
+          [28, 19, 2.8],
+          [17, 24, 1.7],
+          [7, 29, 2.5],
+          [22, 34, 2],
+        ];
+        g.strokeStyle = css(panel, 1, 0.45);
+        g.lineWidth = 0.5;
+        g.beginPath();
+        for (const [x, y] of at) g.lineTo(x + o, y);
+        g.stroke();
+        for (const [x, y, r] of at)
+          poly(
+            Array.from({ length: 10 }, (_, i) => {
+              const a = (i * Math.PI) / 5 - Math.PI / 2,
+                q = i % 2 ? r * 0.42 : r;
+              return [x + o + Math.cos(a) * q, y + Math.sin(a) * q];
+            }),
+            c,
+          );
+      }
+    if (k.pattern === 'feathers')
+      for (let row = 6; row >= 0; row--)
+        for (let i = -1; i < 9; i++) {
+          const x = i * 8 + (row % 2) * 4 + 4,
+            y = row * 6 + 1;
+          g.fillStyle = row % 2 ? css(k.shirt) : css(k.shirt, 0.86);
+          g.beginPath();
+          g.ellipse(x, y, 4.2, 6.5, 0, 0, Math.PI);
+          g.fill();
+          g.strokeStyle = c;
+          g.lineWidth = 0.7;
+          g.stroke();
+          box(x - 0.25, y, 0.5, 5.4, c);
+        }
     if (k.pattern === 'split') {
       box(32, 0, 32, 40, c);
       for (const x of [31.7, 63.6]) box(x, 0, 0.6, 40, d);
@@ -185,7 +253,7 @@ export function skinSheet(k) {
     clip(0, 0, 64, 40, () => {
       fabric(0, 0, 64, 40, k.shirt);
       pattern();
-      for (const x of k.pattern === 'split' ? [] : [12, 44]) {
+      for (const x of ['split', 'waves', 'tiger', 'checks', 'stars', 'feathers'].includes(k.pattern) ? [] : [12, 44]) {
         fabric(x, 13, 9, 27, panel);
         for (const e of [x - 0.5, x + 9]) box(e, 13, 0.5, 27, css(k.dark ?? k.shirt, 0.75));
         stitch(x + 0.5, 13.5, 60, 0, 0.45);

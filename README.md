@@ -101,6 +101,8 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 - [x] Smash, footwork and timing drills, each under a minute and always skippable
 - [x] Saves from the earlier five-stage ladder carry over name, kit, stats and coins
 - [x] Rackets and shoes with small trade-offs; sponsors for the racket and the shirt who give gear and weekly coins, ask for something, and drop you if you fall short (`data/gear.js`)
+- [x] Things to save for from chapter 3: special kits and racket paint (only for show), a home gym (training counts 3% more a level, inside the season limit) and a physio paid by the week (`data/extras.js`)
+- [x] Opponents think more from chapter 3, and most on the world tour: they choose the shot that makes you run, and wait where you keep hitting (`wits` in `ai.js`). They are no faster or stronger for it, and quick matches have none
 - [x] Character maker: face, hair, marks, build and kit, with a live view, for career and quick matches
 - [ ] Daily challenge
 

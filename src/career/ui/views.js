@@ -159,6 +159,28 @@ function side(c, ui) {
     ),
   ).join('')}</nav><div class="cr-body">${PANELS[ui.tab](c)}</div>`;
 }
+// what there is to save up for, from chapter 3
+function savings(c) {
+  const x = career.extras,
+    row = (kind, i) =>
+      `<div class="cr-item ${i.using ? 'mine' : ''}"><i class="${kind === 'kit' ? 'cr-shirt' : 'cr-racket'}" style="--a:${hex(kind === 'kit' ? i.wear.shirt : i.paint[0])};--b:${hex(kind === 'kit' ? i.wear.second : i.paint[1])}"></i>
+      <div><h4>${i.name}</h4>${i.note ? `<p>${i.note}</p>` : ''}</div>
+      ${btn('wear', i.why ?? (i.using ? 'Take off' : i.have ? 'Wear' : `${i.price}c`), '', `data-kind="${kind}" data-key="${i.id}" ${i.why ? 'disabled' : ''}`)}</div>`,
+    list = kind =>
+      x
+        .shop(c, kind)
+        .map(i => row(kind, i))
+        .join(''),
+    gym = x.nextGym(c),
+    team = x.PHYSIO;
+  if (c.ch < 3) return '';
+  return `<h3>Home gym</h3>
+    ${c.extras.gym ? `<p class="cr-note">Level ${c.extras.gym}: training counts ${Math.round((x.gymBoost(c) - 1) * 100)}% more. The season limit stays.</p>` : ''}
+    ${gym ? `<div class="cr-item"><div><h4>${gym.name} <small>level ${gym.level}</small></h4><p>${gym.note}</p><p class="cr-note">Training counts ${Math.round(x.GYM_GAIN * gym.level * 100)}% more, inside the season limit.</p></div>${btn('gym', gym.why ?? `${gym.price}c`, '', gym.why ? 'disabled' : '')}</div>` : c.extras.gym < x.GYM.length ? '<p class="cr-note">The next level opens in a later chapter.</p>' : ''}
+    ${x.physioOpen(c) ? `<h3>Your team</h3><div class="cr-item ${c.extras.physio ? 'mine' : ''}"><div><h4>${team.name}</h4><p>${team.note}</p><p class="cr-note">Strain -${team.ease} every week. ${team.wage}c a week, and leaves if you cannot pay.</p></div>${btn('team', c.extras.physio ? 'Let go' : c.coins < team.wage ? `${team.wage}c` : 'Hire', '', !c.extras.physio && c.coins < team.wage ? 'disabled' : '')}</div>` : ''}
+    <h3>Special kits <small>only for show</small></h3>${list('kit')}
+    <h3>Racket paint <small>only for show</small></h3>${list('paint')}`;
+}
 const PANELS = {
   Stats: c =>
     Object.entries(STATS)
@@ -187,7 +209,7 @@ const PANELS = {
           )
           .join(''),
       now = gear.deals(c),
-      net = career.weekly(c);
+      net = career.weekly(c) - (c.extras.physio ? career.extras.PHYSIO.wage : 0);
     return `${btn('design', 'Change your look', 'cr-wide')}
       <h3>Sponsors</h3>
       ${now.map(d => `<div class="cr-item mine"><div><h4>${d.name} <small>${d.kind === 'racket' ? 'your racket' : 'on your shirt'}</small></h4><p>${d.task}: <em>${Math.min(d.done, d.of)}/${d.of}</em>. +${d.weekly}c a week, ${d.bonus}c when the season ends${d.met ? ', earned' : ''}.</p></div></div>`).join('')}
@@ -198,8 +220,8 @@ const PANELS = {
             `<div class="cr-item"><div><h4>${o.name} <small>${o.kind === 'racket' ? `plays with their ${gear.item('racket', o.gives[c.ch]).name}` : 'name on your shirt'}</small></h4><p>"${o.pitch}"</p><p class="cr-note">${o.task} this season · +${o.weekly}c a week · ${o.bonus}c bonus. Fall short and your reputation drops.</p></div>${btn('sign', o.why ?? 'Sign', o.why ? '' : 'cr-main', `data-key="${o.id}" ${o.why ? 'disabled' : ''}`)}</div>`,
         )
         .join('')}
-      ${net ? `<p class="cr-note">Every week: ${net > 0 ? '+' : ''}${net} coins after stipend, sponsors and travel.</p>` : ''}
-      <h3>Rackets</h3>${shelf('racket')}<h3>Shoes</h3>${shelf('shoes')}`;
+      ${net ? `<p class="cr-note">Every week: ${net > 0 ? '+' : ''}${net} coins after stipend, sponsors, travel${c.extras.physio ? ' and your physio' : ''}.</p>` : ''}
+      <h3>Rackets</h3>${shelf('racket')}<h3>Shoes</h3>${shelf('shoes')}${savings(c)}`;
   },
   Coach: c =>
     Object.entries(career.COACHES)

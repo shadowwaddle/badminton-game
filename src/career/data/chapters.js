@@ -26,7 +26,7 @@ const match = (name, foe = null, more = {}) => ({ kind: 'match', name, foe, ...m
   wk = (month, play = null, event = null) => ({ month, play, event });
 
 // power: the average stat of an ordinary opponent, in the first and the last week. skill: how well they play (0 Beginner, 1 Club, 2 County).
-// limit: the highest any stat can be. need: the ranking that gets you to the next chapter, and how many extra seasons there can be at most.
+// wits: how much they think, from chapter 3 (ai.js). limit: the highest any stat can be. need: the ranking that gets you to the next chapter, and how many extra seasons there can be at most.
 export const CHAPTERS = [
   {
     n: 1,
@@ -100,6 +100,7 @@ export const CHAPTERS = [
       'A scholarship, lectures and team badminton. Money is tight, the coaching is clever, and your grades still count.',
     power: [4.9, 5.8],
     skill: [1.07, 1.19],
+    wits: [0.25, 0.45],
     limit: 7,
     need: { rank: 5, most: 2 },
     target: 11,
@@ -131,6 +132,7 @@ export const CHAPTERS = [
       'Sixteen beds, one hall, a coach who does not believe in tired. Everything you do counts for more, and costs more.',
     power: [5.0, 5.9],
     skill: [1.08, 1.2],
+    wits: [0.25, 0.45],
     limit: 7,
     need: { rank: 5, most: 2 },
     target: 11,
@@ -163,6 +165,7 @@ export const CHAPTERS = [
       'No team, no timetable, no safety net. Prize money pays the rent and every lesson comes out of your own pocket.',
     power: [4.9, 5.8],
     skill: [1.07, 1.19],
+    wits: [0.25, 0.45],
     limit: 7,
     need: { rank: 5, most: 2 },
     target: 11,
@@ -192,6 +195,7 @@ export const CHAPTERS = [
       'Grown-up draws, first flights abroad, and Nico Vale on every poster. Win the country and the world will look.',
     power: [6.0, 6.9],
     skill: [1.15, 1.28],
+    wits: [0.5, 0.7],
     limit: 9,
     need: { rank: 5, most: 2 },
     target: 11,
@@ -226,6 +230,7 @@ export const CHAPTERS = [
       'Bigger halls, better players, one ranking that follows you everywhere. At the end of it all: the Concord Games.',
     power: [7.1, 8.0],
     skill: [1.2, 1.33],
+    wits: [0.8, 1],
     limit: 10,
     target: 11,
     travel: 16,

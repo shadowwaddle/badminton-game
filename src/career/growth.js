@@ -11,6 +11,8 @@ const through = c => clamp(c.week, 0, 99) / (chapter(c).weeks.length - 1);
 // what an ordinary opponent is like by now, and how well they play
 export const powerNow = c => between(chapter(c).power, through(c));
 export const skillNow = c => between(chapter(c).skill, through(c));
+// how much they think about you: see `wits` in ai.js. None before chapter 3.
+export const witsNow = c => between(chapter(c).wits ?? [0, 0], through(c));
 // what a player of your age is expected to be. A season played again starts from where the last one ended.
 export const levelNow = c => (c.again ? chapter(c).power[1] + 0.2 : between(chapter(c).power, through(c) + 0.1));
 // nobody gets past this before the next chapter

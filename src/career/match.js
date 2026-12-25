@@ -3,7 +3,7 @@ import { LEVELS } from '../ai.js';
 import { STATS } from '../stats.js';
 import * as core from './core.js';
 import { RIVALS, STYLES, EXTRAS, extraLook } from './data/people.js';
-import { powerNow, skillNow } from './growth.js';
+import { powerNow, skillNow, witsNow } from './growth.js';
 import * as gear from './gear.js';
 import { myTie, foeIn, playRound, finishCup, playTie, roundName, targetFor, addPoints, entrant } from './cups.js';
 
@@ -43,7 +43,7 @@ export function opponent(c, id, bump = 0) {
     style: styleId,
     look: rival?.look ?? extraLook(n),
     stats,
-    level: mindAt(skillNow(c) + bump * 0.1, style),
+    level: { ...mindAt(skillNow(c) + bump * 0.1, style), wits: witsNow(c) },
   };
 }
 

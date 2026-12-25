@@ -1,6 +1,7 @@
 // How it all turned out, and reading a save back. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
+import { tidyExtras } from './extras.js';
 import { newBag, newDeals } from './gear.js';
 import { CLOTH, SKINS, HAIRS, tidyLook } from '../looks.js';
 import { ENDINGS, LEGACY } from './data/messages.js';
@@ -82,6 +83,7 @@ export function restore(data) {
   c.coins = Math.max(0, c.coins | 0);
   c.bag ??= newBag();
   c.deals ??= newDeals();
+  c.extras = tidyExtras(c.extras);
   c.camps ??= 0;
   c.again ??= 0;
   c.seasons ??= c.record.length;

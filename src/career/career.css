@@ -990,3 +990,19 @@
 #career .cr-tabs button {
   letter-spacing: 0;
 }
+
+.cr-shirt {
+  flex: none;
+  width: 28px;
+  height: 26px;
+  background: linear-gradient(100deg, var(--a) 55%, var(--b) 55%);
+  clip-path: polygon(25% 0, 75% 0, 100% 22%, 88% 42%, 78% 34%, 78% 100%, 22% 100%, 22% 34%, 12% 42%, 0 22%);
+}
+.cr-body h3 small {
+  color: var(--mute);
+  font-size: 15px;
+}
+/* dark colours have to show on a dark panel */
+.cr-item > i {
+  filter: drop-shadow(0 0 1px #f3eee0) drop-shadow(0 0 1px #f3eee0);
+}

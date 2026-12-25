@@ -192,6 +192,18 @@ export function initCareer({ enter, menu }) {
         dressUp();
       }
     },
+    wear(b) {
+      if (career.extras.wear(c, b.dataset.kind, b.dataset.key)) {
+        store();
+        dressUp();
+      }
+    },
+    gym() {
+      if (career.extras.buildGym(c)) store();
+    },
+    team() {
+      if (career.extras.hirePhysio(c, !c.extras.physio)) store();
+    },
     sign(b) {
       if (career.gear.sign(c, b.dataset.key)) {
         store();

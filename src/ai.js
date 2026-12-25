@@ -15,7 +15,54 @@ function pick(rng, options) {
   return options[0][0];
 }
 
+// ---- wits: the thinking of the later career opponents, 0 (none, as in every quick match) to 1. It never makes them faster or stronger.
+// One half is choosing: which shot makes this player run furthest for the time they get. The other half is reading: see `study`.
+const SHOTS = {
+  smash: { z: 4.2, time: 0.5 },
+  drive: { z: 4.6, time: 0.7 },
+  drop: { z: 1.3, time: 0.95 },
+  clear: { z: 6.1, time: 1.5 },
+};
+function plan(game, p, pt) {
+  const { rng } = game,
+    foe = game.players[1 - p.index],
+    depth = Math.abs(pt.z),
+    x0 = foe.x + foe.vx * 0.3,
+    z0 = Math.abs(foe.z + foe.vz * 0.3),
+    rushed = Math.hypot(p.x, Math.abs(p.z) - 3.8) > 2 && pt.y < 1.2;
+  let best = null;
+  for (const [key, shot] of Object.entries(SHOTS)) {
+    if (key === 'smash' && !(depth > 2 ? pt.y > 1.9 && depth < 5.4 : pt.y > 1.5)) continue;
+    if (key === 'drive' && pt.y < 1.1) continue;
+    for (const side of [-1, 1]) {
+      const x = side * (0.62 + rng() * 0.3),
+        run = Math.hypot(x * 2.3 - x0, shot.z - z0);
+      let worth = run / (shot.time + 0.4);
+      if (key === 'smash') worth *= depth < 4.4 ? 1.5 : 1.15;
+      if (key === 'clear' && rushed) worth *= 1.8; // buy time to get back
+      if (side === -foe.side) worth *= 1.08; // their backhand
+      worth *= 0.8 + rng() * 0.4; // never the same answer every time
+      if (!best || worth > best.worth) best = { key, x, worth };
+    }
+  }
+  return { key: best.key, aim: { x: best.x, y: gauss(rng) * 0.3 } };
+}
+// Where the other one keeps hitting. They wait a little that way, and are quicker off the mark for a shot they expected.
+// Somebody who mixes their shots gives nothing away.
+const sure = (v = 0) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.4) * 1.67; // only a clear habit counts
+function study(p, land) {
+  const book = (p.book ??= { x: 0, deep: 0 }),
+    x = clamp(land.x / 2, -1, 1),
+    z = Math.abs(land.z),
+    deep = z > 4.8 ? 1 : z < 2.8 ? -1 : 0,
+    expected = Math.max(0, sure(book.x) * x) * 0.5 + Math.max(0, sure(book.deep) * deep) * 0.5;
+  book.x += (x - book.x) * 0.25;
+  book.deep += (deep - book.deep) * 0.25;
+  return expected;
+}
+
 function choose(game, p, pt) {
+  if (p.level.wits && game.rng() < p.level.wits * 0.85) return plan(game, p, pt);
   const { rng } = game,
     { level } = p,
     foe = game.players[1 - p.index],
@@ -84,7 +131,9 @@ export function think(game, p) {
       if (rng() < (1 - level.smart) * 0.4) p.misread = game.traj;
     }
     const b = game.baseOf(p);
-    return goTo(b.x, b.z, 0.35);
+    const { wits = 0 } = level,
+      lean = { x: sure(p.book?.x), deep: sure(p.book?.deep) };
+    return goTo(b.x + wits * 0.6 * lean.x, b.z + p.side * wits * 0.6 * lean.deep, 0.35);
   }
 
   p.ai ??= {
@@ -94,8 +143,9 @@ export function think(game, p) {
     leave:
       (Math.abs(game.traj.land.x) > 2.59 + 0.12 || Math.abs(game.traj.land.z) > 6.7 + 0.12) &&
       rng() < 0.35 + level.smart * 0.6,
+    known: level.wits ? level.wits * study(p, game.traj.land) : 0,
   };
-  if (game.traj.net === 'net' || now < p.ai.reactAt) return stay;
+  if (game.traj.net === 'net' || now < p.ai.reactAt - 0.1 * p.ai.known) return stay;
   const i = game.intercept(p, !!p.step?.dash),
     c = game.contact(p);
   if (p.ai.leave || p.pending) return stay;

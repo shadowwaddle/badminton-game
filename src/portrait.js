@@ -249,6 +249,33 @@ function draw(g, k, mood) {
       [15, 44],
     ]),
       g.fill());
+  else if (k.pattern === 'waves') for (const y of [51, 58, 65]) g.fillRect(-50, y, 100, 2.4);
+  else if (k.pattern === 'checks')
+    for (let y = 0; y < 5; y++) for (let x = -7 + (y % 2); x < 7; x += 2) g.fillRect(x * 7, 42 + y * 7, 7, 7);
+  else if (k.pattern === 'tiger')
+    for (const s of [-1, 1])
+      for (const y of [48, 56, 64])
+        (path([
+          [s * 40, y - 2],
+          [s * 14, y + 4],
+          [s * 40, y + 3],
+        ]),
+          g.fill());
+  else if (k.pattern === 'stars' || k.pattern === 'feathers')
+    for (const [x, y] of [
+      [-24, 54],
+      [-12, 62],
+      [2, 58],
+      [14, 64],
+      [25, 53],
+    ])
+      (path([
+        [x, y - 5],
+        [x + 3, y],
+        [x, y + 5],
+        [x - 3, y],
+      ]),
+        g.fill());
   else if (k.pattern === 'flame')
     (path([
       [-40, 72],

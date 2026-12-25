@@ -6,6 +6,7 @@ import { COACHES, RIVALS, FOLK, STYLES } from './data/people.js';
 import { tidyLook, dressed } from '../looks.js';
 import { train } from './growth.js';
 import { newBag, newDeals, inHand, item, deals, allowance, settleDeals } from './gear.js';
+import { newExtras, kitOn, paintOn, gymBoost, physioWeek } from './extras.js';
 import { MESSAGES } from './data/messages.js';
 import { makeCup, makeTie, makeTable, tickTable, standings } from './cups.js';
 
@@ -40,6 +41,7 @@ export function newCareer({ name = 'You', look, play, seed } = {}) {
     coins: 25,
     bag: newBag(),
     deals: newDeals(),
+    extras: newExtras(),
     camps: 0,
     again: 0, // seasons of this chapter played before this one
     seasons: 0,
@@ -90,7 +92,10 @@ export const age = c =>
 export const speaker = (c, id) =>
   id === 'nico' ? RIVALS.nico : (RIVALS[id] ?? COACHES[id] ?? FOLK[id] ?? { name: id });
 export const playerLook = c => ({
-  ...dressed(c.look, { name: c.name.split(' ')[0], play: c.play, racket: item('racket', inHand(c)).paint }),
+  ...dressed(
+    { ...c.look, ...kitOn(c) },
+    { name: c.name.split(' ')[0], play: c.play, racket: paintOn(c) ?? item('racket', inHand(c)).paint },
+  ),
   logo: deals(c).find(d => d.kind === 'shirt')?.logo ?? null,
 });
 
@@ -197,7 +202,8 @@ export function act(c, id, { stat, drill = null } = {}) {
     const amount =
       (id === 'lesson' ? LESSON : TRAIN) *
       boost *
-      (id === 'train' && drill !== null ? 0.95 + 0.4 * clamp(drill, 0, 1) : 1);
+      (id === 'train' && drill !== null ? 1 + 0.35 * clamp(drill, 0, 1) : 1) *
+      (id === 'train' ? gymBoost(c) : 1);
     const up = train(c, stat, amount);
     addTrust(c, id === 'lesson' ? 7 : mine ? 3 : 1);
     c.strain = clamp(c.strain + (tiredness < 1 ? 16 : twice < 1 ? 10 : 6));
@@ -337,6 +343,7 @@ function startWeek(c) {
     c.strain = clamp(c.strain - 4);
     if (ch.school) c.grades = clamp(c.grades - 5);
     c.coins = Math.max(0, c.coins + weekly(c));
+    physioWeek(c);
     if (c.family >= 70) c.coins += 8;
     if (c.friend < 30) {
       c.form = clamp(c.form - 4);

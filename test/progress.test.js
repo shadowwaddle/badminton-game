@@ -27,6 +27,12 @@ const TRICKS = {
   richLessons: c =>
     (c.energy < 30 && go(c, 'rest')) || go(c, 'lesson', { stat: weakest(c) }) || go(c, 'work') || go(c, 'rest'),
 };
+// money first: the gym as soon as it can be had, and the physio for good
+TRICKS.gymRat = c => {
+  career.extras.buildGym(c);
+  career.extras.hirePhysio(c, true);
+  return TRICKS.perfectDrills(c);
+};
 function live(trick, wins, seed) {
   const rng = seeded(seed * 31),
     c = career.newCareer({ seed }),
@@ -85,6 +91,78 @@ test('no way of spending the weeks runs away from the opponents, or falls hopele
       for (const e of list) assert.ok(e.top <= career.chapterFor(e.ch, 'pro').limit, `${trick}: past the limit`);
     }
   }
+});
+
+test('playing a drill never gives less than skipping it', () => {
+  const gain = drill => {
+    const c = career.newCareer({ seed: 3 });
+    career.editor.toMatch(c);
+    Object.assign(c, { used: 0, did: [], energy: 80 });
+    career.act(c, 'train', { stat: 'speed', drill });
+    return c.stats.speed + c.xp.speed;
+  };
+  let last = gain(null);
+  for (const score of [0, 0.05, 0.3, 0.6, 1]) {
+    assert.ok(gain(score) >= last, `a score of ${score}`);
+    last = gain(score);
+  }
+  assert.ok(gain(1) > gain(null));
+});
+
+test('kits and paint are only for show', () => {
+  const { extras } = career,
+    c = career.newCareer({ seed: 4 });
+  Object.assign(c, { ch: 5, path: 'pro', coins: 1e5 });
+  const before = JSON.stringify([career.effective(c), career.weekly(c), career.pace(c, 'smash')]),
+    plain = JSON.stringify(career.playerLook(c));
+  for (const kind of ['kit', 'paint'])
+    for (const x of extras.shop(c, kind)) {
+      assert.ok(!('stats' in x), x.name);
+      const { coins } = c;
+      assert.ok(extras.wear(c, kind, x.id));
+      assert.equal(c.coins, coins - x.price);
+      assert.equal(JSON.stringify([career.effective(c), career.weekly(c), career.pace(c, 'smash')]), before, x.name);
+      assert.notEqual(JSON.stringify(career.playerLook(c)), plain, x.name);
+      extras.wear(c, kind, x.id);
+      extras.wear(c, kind, x.id);
+      assert.equal(c.coins, coins - x.price, 'paid for once');
+      extras.wear(c, kind, x.id);
+    }
+  assert.equal(JSON.stringify(career.playerLook(c)), plain, 'and off again');
+});
+
+test('the gym and the physio help a little, and never past the season limit', () => {
+  const { extras } = career,
+    c = career.newCareer({ seed: 4 });
+  assert.equal(extras.buildGym(Object.assign(c, { coins: 1e5 })), false, 'not at school');
+  assert.equal(extras.hirePhysio(c, true), false);
+  Object.assign(c, { ch: 5, path: 'pro' });
+  while (extras.buildGym(c));
+  assert.ok(extras.gymBoost(c) <= 1.1);
+  for (const k of KEYS) c.stats[k] = career.limit(c);
+  assert.equal(career.pace(c, 'smash'), 0);
+  Object.assign(c, { coins: 30, strain: 40 });
+  assert.ok(extras.hirePhysio(c, true));
+  assert.equal(c.coins, 6, 'the first week is paid in advance');
+  assert.equal(extras.physioWeek(c), 'left');
+  assert.equal(c.strain, 40);
+  const saved = career.restore(
+    JSON.parse(JSON.stringify({ ...c, extras: { own: ['gold', 'cheat'], kit: 'candy', gym: 99 } })),
+  );
+  assert.deepEqual(saved.extras, { own: ['gold'], kit: null, paint: null, gym: 3, physio: false });
+});
+
+test('somebody who wins a lot still has something to save for on the world tour', () => {
+  const { extras } = career,
+    left = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    const { c } = live('gymRat', 0.95, seed);
+    left.push(c.coins);
+    const rest = ['kit', 'paint'].flatMap(k => extras.shop(c, k)).reduce((n, x) => n + x.price, 0);
+    assert.ok(c.coins < rest * 0.8, `${c.coins} coins against ${rest} still in the shop`);
+  }
+  const { c } = live('honest', 0.95, 1);
+  assert.ok(c.coins > 950, 'the dearest kit can be had by saving for it');
 });
 
 test('winning moves you on, losing means another season, and nobody is stuck for ever', () => {
