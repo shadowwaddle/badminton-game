@@ -365,6 +365,7 @@ let streak = 0,
   punch = 0,
   hitAt = -9,
   hold = 0,
+  smashes = 0, // in this rally
   blow = 0, // weight of the smash in the air, for where it lands
   nextBeat = 0,
   game = null,
@@ -402,9 +403,11 @@ export function react(e) {
       power = kind === 'full' ? smashPower(e.kmh) : 0,
       clean = mine && Math.abs(e.err) <= who.perfect && !e.held,
       hard = kind === 'kill' || power > 0.12;
+    const came = blow; // the smash this one answers
     blow = kind === 'full' ? Math.max(0.15, power) : 0;
-    // Loud for a smash, and a sound that climbs as a long rally refuses to end.
-    if (smash && e.kmh > 200) sfx.crowd('smash', Math.max(power, 0.2) * (mine ? 1 : 0.75), mine);
+    // Every smash in a rally is worth a little more than the last, and so is getting it back; a long rally that refuses to end climbs as well.
+    if (smash && e.kmh > 200) sfx.crowd('smash', (Math.max(power, 0.2) + smashes++ * 0.12) * (mine ? 1 : 0.8), mine);
+    else if (came > 0.25 && Math.random() < 0.5 + came * 0.3) sfx.crowd('kept', came * 0.7 + smashes * 0.1, mine);
     else if (g.shots >= 9 && g.shots % 4 === 1) sfx.crowd('rally', crowdLevel(g.shots), mine);
     if (mine) {
       buzz(stick ? 16 : hard ? 25 + Math.round(power * 45) : clean ? 14 : 8);
@@ -505,7 +508,9 @@ export function react(e) {
       buzz([60, 60, 60, 60, 120]);
     }
   } else if (e.type === 'next') {
+    smashes = 0;
     if (matchPoint(g.score, g.games, g.target, g.win) >= 0) callout('Match point');
+    else if (Math.random() < 0.55) sfx.crowd('wait', 0.5);
   }
 }
 const you = () => S.game.players[0];

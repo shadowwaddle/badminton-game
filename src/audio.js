@@ -1,17 +1,19 @@
-// All sound is synthesised, so there are no audio files. Three buses (effects, crowd, music), each with its own volume, a short hall echo
+// All sound is synthesised, but for five recorded hits (sounds/). Three buses (effects, crowd, music), each with its own volume, a short hall echo
 // shared between the first two, and a compressor at the end.
 import { pickVariant, pingPitch, volumeGain } from './juice-logic.js';
 import { HITS, RATE, pock } from './strings.js';
 import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
 let ctx, noiseBuf, buses, sends, bed, echo, hits;
+let takes = []; // real hits, once they are loaded
+let hushed = 0; // until when the hall holds its breath
 let quiet = 0; // until when the crowd is busy with its last shout
 const volumes = { effects: 4, crowd: 3, music: 2 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function wire(c) {
   // also lets a test render into an offline context
   ctx = c;
-  quiet = 0;
+  quiet = hushed = 0;
   bed = null;
   noiseBuf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -66,6 +68,9 @@ export function wire(c) {
     sends[k] = c.createGain();
     sends[k].connect(echo);
   }
+  // Hits go round the compressor: it would press the crack flat, and the crack is all there is to them.
+  buses.hit = c.createGain();
+  buses.hit.connect(half);
   // six takes of every kind of hit, so that no two in a row are alike
   hits = {};
   for (const kind in HITS)
@@ -74,9 +79,25 @@ export function wire(c) {
       b.copyToChannel(pock(kind).subarray(0, b.length), 0);
       return b;
     });
+  takes = [];
+  loaded = tapes(c);
   setVolumes(volumes);
   setHall(hallNow());
 }
+// Five real hits from recordings in the public domain (sources in the README), cut out and evened by hand.
+let loaded = null;
+const TAPES = [
+  new URL('./sounds/hit-1.wav', import.meta.url),
+  new URL('./sounds/hit-2.wav', import.meta.url),
+  new URL('./sounds/hit-3.wav', import.meta.url),
+  new URL('./sounds/hit-4.wav', import.meta.url),
+  new URL('./sounds/hit-5.wav', import.meta.url),
+];
+const tapes = c =>
+  Promise.all(TAPES.map(async u => c.decodeAudioData(await (await fetch(u)).arrayBuffer()))).then(
+    list => c === ctx && (takes = list),
+    () => {}, // without them the made ones play
+  );
 // Who is watching, and where: { crowd: 0..1, importance: 0..2, kind }. A big arena answers with more people and a longer echo.
 export function setHall(stage) {
   seat(stage);
@@ -91,6 +112,7 @@ export function setVolumes(v) {
     buses[k].gain.value = { effects: 0.9, crowd: 2.3, music: 1.6 }[k] * volumeGain(volumes[k]);
     sends[k].gain.value = (k === 'crowd' ? 2 : 1) * volumeGain(volumes[k]);
   }
+  if (buses) buses.hit.gain.value = 1.55 * volumeGain(volumes.effects);
 }
 export function unlock() {
   if (!ctx) {
@@ -99,7 +121,7 @@ export function unlock() {
   }
   if (ctx.state !== 'running') ctx.resume();
 }
-export const ready = gather; // for measuring
+export const ready = () => Promise.all([gather(), loaded]); // for measuring
 export const sleep = on => ctx?.[on ? 'suspend' : 'resume']();
 
 // A place in the hall: pan across the court, further away is quieter and echoes more.
@@ -199,13 +221,31 @@ function bell(to, f, gain, dur, delay = 0) {
 }
 
 // The strings: see strings.js. Each take is played a touch higher or lower.
-function strings(to, kind, gain, speed = 1) {
+// Which hits are heard: recordings of real ones, or the ones worked out in strings.js (also until the recordings have arrived).
+let choice = 'real';
+export const setHits = which => void (choice = which);
+// How each kind of stroke uses the recordings: speed of the tape, and where the top is taken off.
+const TAPE = { soft: [0.94, 5200], clean: [1, 20000], stick: [1.14, 20000], smash: [0.95, 20000] };
+function strings(x, far, kind, gain, wet = 0.2) {
   const s = ctx.createBufferSource(),
-    g = ctx.createGain();
-  s.buffer = version(kind, hits[kind]);
-  s.playbackRate.value = speed * rnd(0.97, 1.03);
-  g.gain.value = gain;
-  s.connect(g).connect(to);
+    g = ctx.createGain(),
+    p = ctx.createStereoPanner(),
+    w = ctx.createGain(),
+    real = choice === 'real' && takes.length > 0,
+    [speed, top] = TAPE[kind];
+  s.buffer = real ? version('real', takes) : version(kind, hits[kind]);
+  s.playbackRate.value = (real ? speed : 1) * rnd(0.96, 1.04);
+  g.gain.value = gain * (far ? 0.55 : 1);
+  p.pan.value = Math.max(-0.7, Math.min(0.7, x / 5));
+  w.gain.value = wet * (far ? 1.6 : 1);
+  if (real && top < 20000) {
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = top;
+    s.connect(low).connect(g);
+  } else s.connect(g);
+  g.connect(p).connect(buses.hit);
+  p.connect(w).connect(sends.effects);
   s.start();
 }
 const last = {};
@@ -222,17 +262,18 @@ const on =
   };
 
 // One recorded reaction. The stands come from both sides, a little apart, which is what makes them wide; the people in front from one place.
-function voice(all, name, loud, delay, speed) {
+function voice(all, name, loud, delay, speed, only) {
   const [what, size] = name.split('.'),
-    takes = (what === 'claps' ? all.claps : all.calls[what])[size],
-    take = version(name, takes);
-  for (const side of size === 'many' ? [-0.65, 0.65] : [rnd(-0.6, 0.6)]) {
+    list = (all[what] ?? all.calls[what])[size];
+  if (!list) return; // single voices are the last to arrive
+  const take = version(name, list);
+  for (const side of only ? [only * 0.8] : size === 'many' ? [-0.65, 0.65] : [rnd(-0.8, 0.8)]) {
     const s = ctx.createBufferSource(),
       g = ctx.createGain(),
       to = spot(side * 5, false, size === 'many' ? 0.5 : 0.25, 'crowd');
     s.buffer = take;
     s.playbackRate.value = speed * (size === 'many' ? rnd(0.96, 1.04) : 1);
-    g.gain.value = loud * (size === 'many' ? 2.3 : 1.7);
+    g.gain.value = loud * (size === 'many' ? (only ? 3 : 2.3) : 1.7);
     s.connect(g).connect(to);
     s.start(ctx.currentTime + delay + (side > 0 ? 0.018 : 0));
   }
@@ -243,10 +284,17 @@ const whistle = (v, delay, speed) => {
   tone(to, { f, f1: f * 1.3, dur: 0.16, gain: v * 0.1, type: 'sine', delay, attack: 0.03 });
   tone(to, { f: f * 1.3, f1: f * 0.85, dur: 0.3, gain: v * 0.1, type: 'sine', delay: delay + 0.2, attack: 0.03 });
 };
+// [when, which drum: 1 is the small one]
+const DRUMS = [
+  [[0], [0.27], [0.54], [0.675, 1], [0.81]],
+  [[0], [0.2, 1], [0.4], [0.6, 1], [0.7, 1], [0.8], [1.2]],
+  [[0], [0.5], [0.85, 1], [1.0], [1.35, 1], [1.5]],
+  [[0, 1], [0.1, 1], [0.2, 1], [0.3], [0.6, 1], [0.7, 1], [0.8, 1], [0.9]],
+];
 const drums = (v, delay) => {
   const to = spot(rnd(-3, 3), true, 0.8, 'crowd');
-  [0, 0.27, 0.54, 0.675, 0.81].forEach((t, i) => {
-    weight(to, { f: i === 3 ? 125 : 98, f1: 48, dur: 0.16, gain: v * 1.3, delay: delay + t });
+  version('drums', DRUMS).forEach(([t, small]) => {
+    weight(to, { f: small ? 135 : 98, f1: 48, dur: 0.16, gain: v * 1.3, delay: delay + t });
     noise(to, { dur: 0.05, f: 320, q: 0.7, gain: v * 0.6, delay: delay + t });
   });
 };
@@ -259,33 +307,24 @@ const stomp = (v, delay) => {
   }
 };
 export const sfx = {
-  hit: on(5.6, (kmh, q, name, x, far) => {
+  hit: on(3, (kmh, q, name, x, far) => {
     const p = Math.min(1, kmh / 330),
       n = name.toLowerCase(),
       clean = 0.8 + 0.2 * Math.max(0, Math.min(1, q)); // met in the middle of the strings it rings out
-    if (/stick/.test(n)) {
-      // a flick of the wrist, not the whole body
-      const to = spot(x, far, 0.2);
-      strings(to, 'stick', 0.9 * clean);
-      weight(to, { f: 240, f1: 120, dur: 0.045, gain: 0.05 });
-    } else if (/smash|kill/.test(n)) {
-      // The crack of the strings on top, the boom of a whole body behind it, the hall answering: all of it grows with the speed.
+    if (/stick/.test(n))
+      strings(x, far, 'stick', 0.85 * clean, 0.25); // a flick of the wrist, not the whole body
+    else if (/smash|kill/.test(n)) {
+      // The crack comes first and on its own. The boom of a whole body follows it, and the hall answers: both grow with the speed.
       const big = Math.max(0, Math.min(1, (kmh - 180) / 150)),
         to = spot(x, far, 0.45 + big * 0.55);
-      strings(to, 'smash', (0.85 + big * 0.4) * clean, 1 - big * 0.05);
-      weight(to, { f: 215, f1: 78 - big * 26, dur: 0.09 + big * 0.15, gain: 0.09 + big * 0.24 });
+      strings(x, far, 'smash', (1 + big * 0.5) * clean, 0.4 + big * 0.5);
+      weight(to, { f: 200, f1: 78 - big * 26, dur: 0.08 + big * 0.13, gain: 0.06 + big * 0.2, delay: 0.006 });
       if (big > 0.4) {
-        strings(to, 'stick', big * 0.4, 0.8); // the frame snapping through, right behind it
-        weight(to, { f: 96, f1: 38, dur: 0.3, gain: big * 0.2, delay: 0.008 }); // felt more than heard
-        noise(to, { dur: 0.3, f: 230, f1: 90, q: 0.6, gain: big * 0.35, delay: 0.03, attack: 0.02 }); // rolls away through the hall
+        weight(to, { f: 96, f1: 38, dur: 0.28, gain: big * 0.18, delay: 0.014 }); // felt more than heard
+        noise(to, { dur: 0.3, f: 230, f1: 90, q: 0.6, gain: big * 0.3, delay: 0.035, attack: 0.02 }); // rolls away through the hall
       }
-      noise(to, { dur: 0.14 + big * 0.12, f: 1900, f1: 500, q: 0.7, gain: 0.05 + big * 0.1, delay: 0.02 }); // the shuttle leaving
-    } else if (kmh < 75) strings(spot(x, far, 0.15), 'soft', 0.32 + (kmh / 75) * 0.15);
-    else {
-      const to = spot(x, far, 0.28);
-      strings(to, 'clean', (0.5 + p * 0.45) * clean);
-      weight(to, { f: 225, f1: 105, dur: 0.05 + p * 0.03, gain: 0.025 + p * 0.06 });
-    }
+    } else if (kmh < 75) strings(x, far, 'soft', 0.3 + (kmh / 75) * 0.18, 0.12);
+    else strings(x, far, 'clean', (0.55 + p * 0.35) * clean, 0.22);
   }),
   ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03)),
   swish: on(2.5, (v, x) => noise(spot(x), { dur: 0.12, f: 380, f1: 1150, q: 0.9, gain: v, attack: 0.05 })),
@@ -373,14 +412,15 @@ export const sfx = {
   crowd: on(1, (kind, v = 0.6, mine = true) => {
     const all = gathered(),
       now = ctx.currentTime,
-      grand = /won|lost|point|error/.test(kind);
+      grand = /won|lost|point|error|kept/.test(kind);
     if (!all || (!grand && now < quiet)) return; // they need a breath between two shouts
     quiet = now + (kind === 'rally' ? 1.6 : 0.8);
-    for (const [name, loud, delay, speed] of reaction(kind, Math.max(0, Math.min(1, v)), hallNow(), mine)) {
+    for (const [name, loud, delay, speed, side] of reaction(kind, Math.max(0, Math.min(1, v)), hallNow(), mine)) {
       if (name === 'whistle') whistle(loud, delay, speed);
       else if (name === 'drums') drums(loud, delay);
       else if (name === 'stomp') stomp(loud, delay);
-      else voice(all, name, loud, delay, speed);
+      else if (name === 'hush') hushed = now + loud;
+      else voice(all, name, loud, delay, speed, side);
     }
   }),
   // The umpire's chime after a rally: up for your point, down for theirs, a little run for a game or the match.
@@ -412,6 +452,7 @@ export const sfx = {
 // The murmur between shouts: people talking, over the low rumble of a full hall. Both follow the rally, and fall away when everybody holds their breath.
 let bedAt = 0;
 export function crowdBed(level) {
+  if (ctx && ctx.currentTime < hushed) level *= 0.12;
   if (!ctx || (!bed && !level) || (bed && Math.abs(level - bedAt) < 0.015 && !(level === 0 && bedAt))) return;
   if (!bed) {
     if (!gathered()) return;

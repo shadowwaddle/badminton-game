@@ -27,20 +27,19 @@ const quietAfter = (x, part) => {
   return (last / RATE) * 1000;
 };
 
-test('the strings sound like real ones: at once, crisp, hardly any bass, gone in a few hundredths of a second', () => {
+test('the strings crack like real ones: a spike far above what follows, noise and not a note, gone in a few hundredths of a second', () => {
   const random = seeded(5);
-  for (const kind in HITS) {
-    const x = pock(kind, random),
-      [bass, body, edge, top] = shares(x, [40, 400, 1200, 3000, 11000]),
-      peak = x.findIndex(v => Math.abs(v) > 0.6);
-    assert.ok(bass < 0.08, `${kind}: bass ${bass}`);
-    assert.ok(body > 0.3 && body < 0.9, `${kind}: body ${body}`);
-    assert.ok(edge > 0.08 && edge < 0.5, `${kind}: edge ${edge}`);
-    assert.ok(top < 0.3, `${kind}: top ${top}`);
-    assert.ok(peak < RATE * 0.0025, `${kind} starts late`);
-    const gone = quietAfter(x, 0.1);
-    assert.ok(gone > 7 && gone < 45, `${kind} is quiet after ${gone} ms`);
-  }
-  const top = k => shares(pock(k, seeded(2)), [40, 1200, 11000])[1];
-  assert.ok(top('smash') > top('clean') && top('clean') > top('soft'), 'harder hits are brighter');
+  for (const kind in HITS)
+    for (let take = 0; take < 6; take++) {
+      const x = pock(kind, random),
+        early = x.subarray(0, Math.round(RATE * 0.03)),
+        rms = Math.sqrt(early.reduce((a, v) => a + v * v, 0) / early.length),
+        [bass, , , top] = shares(x, [40, 400, 1200, 3000, 11000]);
+      assert.ok(1 / rms > 5.5 && 1 / rms < 13, `${kind}: the peak is ${1 / rms} times the rest`); // recordings: 6 to 9
+      assert.ok(bass < 0.2, `${kind}: bass ${bass}`);
+      assert.ok(top > 0.08, `${kind}: top ${top}`);
+      assert.ok(x.findIndex(v => Math.abs(v) > 0.6) < RATE * 0.001, `${kind} starts late`);
+      const gone = quietAfter(x, 0.1);
+      assert.ok(gone > 2 && gone < 30, `${kind} is quiet after ${gone} ms`);
+    }
 });

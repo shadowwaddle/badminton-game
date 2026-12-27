@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feather: listen</title>
+<style>
+  body { font: 17px system-ui; background: #101326; color: #fff; margin: 0 auto; padding: 20px; max-width: 760px; }
+  h2 { margin: 26px 0 8px; font-size: 19px; }
+  p { color: #b9bfdc; margin: 4px 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: 600 16px system-ui; color: #fff; background: #2b3160; border: 0; border-radius: 10px; padding: 14px 16px; }
+  button:active { background: #d8433f; }
+  #way { color: #ffd34d; min-height: 1.4em; }
+</style>
+<h1>Listen and choose</h1>
+<p>Tap each one a few times. Tell Claude the letter you like best: A or B.</p>
+<div id="hits"></div>
+<h2>The crowd</h2>
+<p>Tap the same button again and again: it should keep surprising you.</p>
+<div class="row" id="halls"></div>
+<p id="way"></p>
+<div class="row" id="crowd"></div>
+<script type="module">
+  import { unlock, ready, sfx, setHits, setHall, setVolumes } from '/src/audio.js';
+  const button = (to, text, f) => {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.onclick = async () => {
+      unlock();
+      setVolumes({ effects: 4, crowd: 4, music: 0 });
+      way.textContent = 'Getting the sounds ready...';
+      await ready();
+      way.textContent = '';
+      f();
+    };
+    to.append(b);
+  };
+  const way = document.getElementById('way'),
+    HITS = [['Drop', 60], ['Clear', 140], ['Drive', 190], ['Stick smash', 190], ['Smash', 250], ['Full smash', 370]];
+  for (const [which, title] of [['real', 'A. Recorded: real rackets'], ['made', 'B. Made by the game']]) {
+    const h = document.createElement('h2'), row = document.createElement('div');
+    h.textContent = title;
+    row.className = 'row';
+    document.getElementById('hits').append(h, row);
+    for (const [name, kmh] of HITS) button(row, name, () => (setHits(which), sfx.hit(kmh, 0.9, name, 0, false)));
+    button(row, 'A rally', () => {
+      setHits(which);
+      [[140, 'Clear'], [150, 'Clear'], [60, 'Drop'], [120, 'Lift'], [340, 'Smash'], [70, 'Block'], [190, 'Drive'], [190, 'Stick smash']].forEach(([k, n], i) => setTimeout(() => sfx.hit(k, 0.9, n, i % 2 ? 1 : -1, i % 2 === 1), i * 750));
+    });
+  }
+  for (const [name, hall] of [['School gym', { crowd: 0.18, importance: 0, kind: 'school' }], ['Club hall', { crowd: 0.45, importance: 1, kind: 'club' }], ['World final', { crowd: 0.95, importance: 2, kind: 'world' }]])
+    button(document.getElementById('halls'), name, () => (setHall(hall), (way.textContent = `Now in: ${name}`)));
+  for (const [name, kind, v] of [['Smash', 'smash', 0.8], ['Smash comes back', 'kept', 0.7], ['Great save', 'save', 1], ['Small point', 'point', 0.25], ['Great point', 'point', 0.95], ['Mistake', 'error', 0.5], ['Long rally', 'rally', 0.7], ['Between points', 'wait', 0.5], ['Match won', 'won', 1]])
+    button(document.getElementById('crowd'), name, () => sfx.crowd(kind, v, true));
+</script>
