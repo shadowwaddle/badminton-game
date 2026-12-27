@@ -68,20 +68,20 @@ export function skinSheet(k) {
     for (let i = 0; i < w * h * 2; i++)
       box(x + rnd() * w, y + rnd() * h, 0.25, 0.25, rnd() < 0.5 ? 'rgba(255,225,190,.05)' : 'rgba(110,30,20,.045)');
   }
-  // muscle, as flat shapes of light and shade: repeated round the limb, so it reads from any side
-  function muscle(x, y, w, h, n = 4) {
+  // Muscle, as an anime paints it: a few flat shapes of shade and light where one muscle ends and the next begins. Each is [middle, y, half as wide,
+  // half as high, how strong, lean]; more than nothing is light, less is shade. x runs from the back, round the front at the middle, to the back again.
+  function muscle(x, y, w, h, list) {
     const t = tones(k.skin),
-      part = w / n;
-    for (let i = 0; i < n; i++)
-      for (const [at, wide, colour, a] of [
-        [0, 0.16, t.low, 0.6],
-        [0.42, 0.24, t.high, 0.34],
-      ]) {
-        g.fillStyle = css(colour, 1, a);
-        g.beginPath();
-        g.ellipse(x + part * (i + at + wide / 2), y + h / 2, (part * wide) / 2, h * 0.42, 0, 0, 7);
-        g.fill();
-      }
+      power = (k.build === 'slim' ? 0.75 : k.build === 'strong' ? 1.25 : 1) * (k.woman ? 0.72 : 1);
+    clip(x, y, w, h, () => {
+      for (const [mx, my, rx, ry, a, lean = 0] of list)
+        for (const o of [-w, 0, w]) {
+          g.fillStyle = css(a < 0 ? t.low : t.high, 1, Math.min(0.8, Math.abs(a) * power));
+          g.beginPath();
+          g.ellipse(x + mx + o, my, rx, ry, lean, 0, 7);
+          g.fill();
+        }
+    });
   }
   const shadeOver = (x, y, w, h, a0, a1, vertical = true) => {
     const s = vertical ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
@@ -500,9 +500,31 @@ export function skinSheet(k) {
       }
     } else {
       flesh(0, 64, 32, 16);
-      muscle(0, 64, 32, 16, 3);
+      muscle(0, 64, 32, 16, [
+        [16, 70, 3.2, 8, 0.34], // front of the thigh
+        [9.2, 72, 0.7, 7, -0.5, -0.06],
+        [22.8, 72, 0.7, 7, -0.5, 0.06],
+        [12.2, 77, 1.7, 2.6, 0.3, -0.35], // the two drops over the knee
+        [19.8, 77, 1.7, 2.6, 0.3, 0.35],
+        [16, 79.4, 3.4, 0.7, -0.4],
+        [0, 72, 0.6, 7, -0.5], // hamstrings
+        [4.6, 71, 1.6, 6, 0.22],
+        [27.4, 71, 1.6, 6, 0.22],
+      ]);
       flesh(32, 64, 32, 32);
-      box(45, 64.5, 6, 3, 'rgba(255,205,175,.16)'); // kneecap
+      muscle(32, 64, 32, 32, [
+        [16, 65.6, 2.6, 2, 0.42], // kneecap
+        [13.2, 67.6, 0.8, 1.6, -0.5, -0.5],
+        [18.8, 67.6, 0.8, 1.6, -0.5, 0.5],
+        [16, 78, 0.8, 9, 0.35], // shin
+        [0, 73, 0.6, 5, -0.55], // the two halves of the calf, and where they end
+        [3.6, 73, 2, 5.4, 0.3, 0.05],
+        [28.4, 73, 2, 5.4, 0.3, -0.05],
+        [3.4, 79.4, 3, 0.8, -0.5, 0.3],
+        [28.6, 79.4, 3, 0.8, -0.5, -0.3],
+        [8.6, 75, 0.6, 6, -0.4],
+        [23.4, 75, 0.6, 6, -0.4],
+      ]);
       if (k.skirt) {
         fabric(0, 64, 32, 6.4, dip(k.skirt, 0.72));
         box(0, 70.2, 32, 0.3, 'rgba(0,0,30,.3)');
@@ -538,8 +560,27 @@ export function skinSheet(k) {
       box(64, 68, 32, 3, css(light));
       box(64, 67.7, 32, 0.3, 'rgba(0,0,30,.3)');
     } else {
-      if (!k.woman || k.build === 'strong') muscle(64, 40, 32, 16, 3);
-      muscle(64, 56, 32, 10, 3);
+      for (const s of [8, 24])
+        muscle(64, 40, 32, 16, [
+          [s, 43.4, 3, 3.2, 0.3], // shoulder
+          [s, 47, 2.6, 0.7, -0.5],
+        ]);
+      muscle(64, 40, 32, 16, [
+        [16, 49.4, 3, 3.6, 0.34], // biceps
+        [11, 49.6, 0.6, 4.4, -0.5],
+        [21, 49.6, 0.6, 4.4, -0.5],
+        [16, 54.4, 3, 0.7, -0.45],
+        [0, 48.6, 0.6, 4, -0.45], // triceps
+        [4, 48.6, 1.8, 3.8, 0.24],
+        [28, 48.6, 1.8, 3.8, 0.24],
+      ]);
+      muscle(64, 56, 32, 12, [
+        [8, 60, 2.6, 3.6, 0.3],
+        [24, 60, 2.6, 3.6, 0.3],
+        [12.4, 61, 0.6, 4.6, -0.45, 0.08],
+        [19.6, 61, 0.6, 4.6, -0.45, -0.08],
+        [0, 61, 0.6, 5, -0.4],
+      ]);
       if (k.top === 'sleeveless') {
         // the edge of the armhole
         box(64, 40, 32, 1.7, css(arm));
