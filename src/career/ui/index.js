@@ -13,6 +13,7 @@ import { Coach } from './figure.js';
 import { walkOn, finale, breather } from './scenes.js';
 import { openMaker, me, setMe } from '../../maker.js';
 import { randomLook } from '../../looks.js';
+import { cover } from '../../loading.js';
 import '../career.css';
 
 // The editor is only there while developing: a published game does not contain it.
@@ -215,6 +216,10 @@ export function initCareer({ enter, menu }) {
     },
     start() {
       readName();
+      cover({ title: 'Career', line: ui.draft.name || 'You' }, () => (DO.found(), render()));
+      return false;
+    },
+    found() {
       c = career.newCareer({ ...ui.draft, name: ui.draft.name || 'You' });
       if (slot === 'career' && !me()) setMe(ui.draft); // the same face in quick matches, unless there is one already
       ui.draft = null;
@@ -254,7 +259,11 @@ export function initCareer({ enter, menu }) {
       ui.stat = b.dataset.key;
     },
     skip: () => (doActivity(ui.pick, { stat: ui.stat }), false),
-    drill: () => (drill(), false),
+    drill() {
+      unlock();
+      cover({ title: 'Practice', line: career.coach(c).name }, drill);
+      return false;
+    },
     buy(b) {
       if (career.buy(c, b.dataset.key)) store();
     },
@@ -367,12 +376,16 @@ export function initCareer({ enter, menu }) {
       return render();
     }
     const setup = career.matchSetup(c),
-      walk = career.stake.walkFor(c, setup);
-    if (!walk) return court();
-    store();
-    S.stage = stageOf(setup);
-    sfx.crowd('point', 0.5 + setup.level * 0.2);
-    film(on => walkOn(views.walkWords(c, setup), { ...walk, ...on }), court);
+      walk = career.stake.walkFor(c, setup),
+      card = { names: [short(c.name), setup.foe.short], line: [setup.title, setup.round].filter(Boolean).join(', ') };
+    unlock();
+    if (!walk) return void cover(career.between(c) ? {} : card, court);
+    cover(card, () => {
+      store();
+      S.stage = stageOf(setup);
+      sfx.crowd('point', 0.5 + setup.level * 0.2);
+      film(on => walkOn(views.walkWords(c, setup), { ...walk, ...on }), court);
+    });
   }
   const stageOf = ({ venue, level }) => ({ crowd: venue.crowd, importance: level, kind: venue.kind });
   function court() {
@@ -411,10 +424,12 @@ export function initCareer({ enter, menu }) {
     ui.tab = 'Stats';
   }
   $('careerBtn').onclick = () =>
-    beforeCareer(() => {
-      openSlot('career');
-      visit();
-    });
+    beforeCareer(() =>
+      cover({}, () => {
+        openSlot('career');
+        visit();
+      }),
+    );
   if (EDITOR) $('labBtn').hidden = false;
   else $('labBtn').remove();
   if (EDITOR)

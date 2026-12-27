@@ -6,6 +6,7 @@ export const S = {
   game: null,
   mode: 'menu', // 'menu' or 'play'
   paused: false,
+  hold: false, // the loading screen is up: time stands still behind it
   menu: false, // the pause menu is up over an online match, which plays on
   replay: null,
   replayDue: 0,

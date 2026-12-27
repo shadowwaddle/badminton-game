@@ -7,8 +7,193 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Feather" />
-    <meta name="theme-color" content="#0d1024" />
+    <meta name="theme-color" content="#1b1620" />
     <title>Feather</title>
+    <!-- The loading screen is written here in full, so that it is there before anything else has arrived. What it does is in src/loading.js -->
+    <style>
+      @font-face {
+        font-family: Boot; /* a few letters of Jersey 10 */
+        src: url(data:font/woff;base64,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);
+      }
+      html {
+        background: #1b1620;
+      }
+      #load {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 20px;
+        text-align: center;
+        color: #fff3dc;
+        background: #1b1620;
+        font:
+          400 22px/1.15 'Jersey 10',
+          Boot,
+          sans-serif;
+        touch-action: none;
+      }
+      #load.gone {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s;
+      }
+      #load h1 {
+        margin: 0;
+        font:
+          400 clamp(64px, 21vh, 120px)/0.85 Boot,
+          sans-serif;
+      }
+      #load p {
+        margin: 0;
+        min-height: 1.15em;
+        color: #c9b9a4;
+      }
+      #loadRally {
+        position: relative;
+        width: 220px;
+        height: 74px;
+        border-bottom: 3px solid #2f7d67;
+      }
+      #loadRally::before {
+        content: '';
+        position: absolute;
+        left: 108px;
+        bottom: 0;
+        width: 4px;
+        height: 30px;
+        background: #fff3dc;
+      }
+      #loadRally i,
+      #loadRally b {
+        position: absolute;
+        left: 0;
+        bottom: 6px;
+        display: block;
+      }
+      #loadRally i {
+        animation: loadX 1.5s linear infinite;
+      }
+      #loadRally b {
+        animation: loadY 0.75s infinite;
+      }
+      #loadRally svg {
+        display: block;
+        width: 22px;
+        height: 22px;
+        animation: loadTurn 1.5s linear infinite;
+      }
+      @keyframes loadX {
+        50% {
+          transform: translateX(198px);
+        }
+      }
+      @keyframes loadY {
+        0%,
+        100% {
+          transform: none;
+          animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+        }
+        50% {
+          transform: translateY(-46px);
+          animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+        }
+      }
+      @keyframes loadTurn {
+        0% {
+          transform: rotate(-140deg);
+        }
+        49.9% {
+          transform: rotate(-40deg);
+        }
+        50% {
+          transform: rotate(140deg);
+        }
+        100% {
+          transform: rotate(40deg);
+        }
+      }
+      #loadTrack {
+        width: 220px;
+        height: 8px;
+        background: #3a2f3b;
+      }
+      #loadBar {
+        width: 100%;
+        height: 100%;
+        background: #ffc94d;
+        transform: scaleX(0.04);
+        transform-origin: 0 0;
+        transition: transform 0.3s ease-out;
+      }
+      #load.boot #loadBar.away {
+        transform: scaleX(0.55);
+        transition: transform 7s cubic-bezier(0.1, 0.7, 0.3, 1);
+      }
+      #loadVs {
+        display: none;
+        align-items: center;
+        gap: 22px;
+        font-size: clamp(40px, 13vh, 76px);
+        line-height: 0.9;
+      }
+      #loadVs span {
+        padding: 6px 16px 8px;
+        background: #3a2f3b;
+        box-shadow: inset 0 -5px 0 #2f7d67;
+      }
+      #loadVs span:last-child {
+        box-shadow: inset 0 -5px 0 #d8433f;
+      }
+      #loadVs em {
+        font-style: normal;
+        font-size: 0.6em;
+        color: #ffc94d;
+      }
+      #load.match #loadVs {
+        display: flex;
+      }
+      #loadTitle {
+        font-size: clamp(40px, 13vh, 76px);
+        line-height: 0.9;
+      }
+      #loadLine {
+        color: #ffc94d !important;
+      }
+      #load:not(.page) #loadTitle,
+      #load:not(.boot) h1,
+      #load:not(.boot) #loadTrack,
+      #load.quick p,
+      #loadAgain {
+        display: none;
+      }
+      #load.lost #loadRally,
+      #load.lost #loadTrack {
+        display: none;
+      }
+      #load.lost #loadAgain {
+        display: block;
+        padding: 10px 26px 12px;
+        border: 0;
+        color: #fff3dc;
+        background: #d8433f;
+        font: inherit;
+        font-size: 28px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loadRally * {
+          animation: none !important;
+        }
+        #loadRally i {
+          left: 60px;
+          bottom: 40px;
+        }
+      }
+    </style>
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2h10l-3 8H6z' fill='%23fff8e8'/><circle cx='8' cy='12' r='3' fill='%23e8604c'/></svg>"
@@ -18,6 +203,57 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <div id="load" class="boot" role="status">
+      <h1>FEATHER</h1>
+      <div id="loadVs"><span id="loadYou"></span><em>VS</em><span id="loadThem"></span></div>
+      <div id="loadTitle"></div>
+      <p id="loadLine"></p>
+      <div id="loadRally">
+        <i
+          ><b
+            ><svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <path d="M2 1h12v3h-1v3h-2v3H5V7H3V4H2z" fill="#fff3dc" />
+              <path d="M5 1h1v8H5zM10 1h1v8h-1zM3 4h10v1H3z" fill="#c9b9a4" />
+              <path d="M5 10h6v4h-1v1H6v-1H5z" fill="#d8433f" /></svg></b
+        ></i>
+      </div>
+      <div id="loadTrack"><div id="loadBar"></div></div>
+      <p id="loadTip"></p>
+      <button id="loadAgain" onclick="location.reload()">Try again</button>
+    </div>
+    <script>
+      // Before the game itself is there: keep the bar moving, and say so if it cannot come.
+      {
+        const load = document.getElementById('load'),
+          tip = document.getElementById('loadTip'),
+          lost = text => {
+            if (window.feathered) return;
+            load.className = 'boot lost';
+            tip.textContent = text;
+          };
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => document.getElementById('loadBar').classList.add('away')),
+        );
+        setTimeout(
+          () =>
+            window.feathered || load.matches('.lost') || (tip.textContent = 'Still loading. The connection is slow.'),
+          9000,
+        );
+        addEventListener(
+          'error',
+          e => {
+            if (e.target.tagName === 'SCRIPT') lost('The game could not be loaded. Check your connection.');
+            else if (e.error)
+              lost(
+                /webgl/i.test(e.message)
+                  ? 'This browser cannot show 3D graphics.'
+                  : 'Something went wrong while loading.',
+              );
+          },
+          true,
+        );
+      }
+    </script>
     <canvas id="view"></canvas>
     <div id="ring"><i></i></div>
     <div id="burst"></div>

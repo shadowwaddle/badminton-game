@@ -5,6 +5,7 @@ import { Character, OUTLINE } from './player.js';
 import { Picture } from './picture.js';
 import { S, $, save, keep } from './state.js';
 import { PLAIN, CLOTH, dressed } from './looks.js';
+import { step as loaded } from './loading.js';
 
 export const renderer = new THREE.WebGLRenderer({
   canvas: $('view'),
@@ -37,10 +38,12 @@ export const scene = new THREE.Scene(),
   pm.dispose();
 }
 export const picture = new Picture(renderer, scene);
+await loaded(0.65);
 export const hall = buildHall(scene),
   shuttle = new ShuttleView(scene),
   dust = new Dust(scene),
   under = [new Contact(scene), new Contact(scene)];
+await loaded(0.8);
 const looks = [
   dressed({ ...PLAIN, pattern: 'sash' }, { name: 'Feather' }),
   dressed(
@@ -71,6 +74,7 @@ export function dress(i, kit = i ? null : mine()) {
   chars[i] = new Character(scene, look);
 }
 if (save.me) dress(0);
+await loaded(0.92);
 export const spot = new THREE.Mesh(
   new THREE.RingGeometry(0.26, 0.33, 24),
   new THREE.MeshBasicMaterial({ color: 0xcdf5ff, transparent: true, opacity: 0.85 }),

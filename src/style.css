@@ -748,6 +748,16 @@ body {
     0 2px 0 #1b1620,
     0 0 6px #1b1620;
 }
+/* the name of the shot, over the stick */
+.stick b {
+  font: 400 34px/1 var(--pix);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow:
+    0 3px 0 #1b1620,
+    0 0 2px #1b1620,
+    0 5px 12px #000a;
+}
 #legs {
   bottom: max(9px, env(safe-area-inset-bottom));
   font-family: var(--pix);

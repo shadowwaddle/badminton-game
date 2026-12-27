@@ -34,6 +34,7 @@ import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { FX } from './surface.js';
+import { cover, covered, ready } from './loading.js';
 import { openMaker, me, setMe } from './maker.js';
 import { randomLook, dressed } from './looks.js';
 import { initCareer } from './career/ui/index.js';
@@ -90,7 +91,7 @@ const career = initCareer({ enter, menu: () => toMenu() });
 const tutorial = initTutorial({
   enter,
   menu: () => toMenu(),
-  quick: () => begin(),
+  quick: () => start(),
   career: () => $('careerBtn').click(),
   restore: () => juice.openSettings('save'),
 });
@@ -98,15 +99,16 @@ juice.onLearn(() => tutorial.welcome());
 // Playing a friend, loaded the first time it is asked for. `outer` is whoever the match on screen belongs to.
 let online = null;
 const outer = () => (tutorial.active ? tutorial : online?.active ? online : career);
-async function friend(code) {
-  try {
-    online ??= (await import('./online/ui.js')).initOnline({ enter, menu: () => toMenu() });
-  } catch {
-    $('friendBtn').lastChild.textContent = 'No connection';
-    return void setTimeout(() => ($('friendBtn').lastChild.textContent = 'One on one, with a code'), 2500);
-  }
-  online.open(code);
-}
+const friend = code =>
+  cover({}, async () => {
+    try {
+      online ??= (await import('./online/ui.js')).initOnline({ enter, menu: () => toMenu() });
+    } catch {
+      $('friendBtn').lastChild.textContent = 'No connection';
+      return void setTimeout(() => ($('friendBtn').lastChild.textContent = 'One on one, with a code'), 2500);
+    }
+    online.open(code);
+  });
 $('friendBtn').onclick = () => friend();
 {
   const code = new URLSearchParams(location.search).get('join');
@@ -115,8 +117,12 @@ $('friendBtn').onclick = () => friend();
     friend(code); // a friend is waiting: the welcome can come another time
   } else if (!save.tutor) tutorial.welcome();
 }
-function begin() {
+// The sound has to be woken by the tap itself, before anything is waited for.
+function start() {
   unlock();
+  cover({ names: [me()?.name || 'You', opts.level], line: `Exhibition to ${opts.points}` }, begin);
+}
+function begin() {
   // a new face, and a different way of playing, each time
   dress(0);
   dress(1, dressed(randomLook(), { name: opts.level, play: PLAYS[(Math.random() * PLAYS.length) | 0] }));
@@ -167,9 +173,10 @@ function toMenu() {
   rival();
 }
 // A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.
-const again = () => (outer().active ? outer().again() : begin()),
-  quit = () => (outer().active ? outer().quit() : toMenu());
-$('play').onclick = begin;
+const again = () => (outer().active ? outer().again() : start()),
+  leave = () => (outer().active ? outer().quit() : toMenu()),
+  quit = () => (S.game.live ? leave() : cover({}, leave));
+$('play').onclick = start;
 document.body.classList.toggle('touch', touchy);
 const touch = new Touch($('pads'), {
   active: () => S.mode === 'play' && !S.paused && !S.replay && S.game.phase !== 'over',
@@ -229,7 +236,7 @@ const held = new Set(),
 let shotCode = null,
   spaceAt = 0;
 addEventListener('keydown', e => {
-  if (S.mode !== 'play') return;
+  if (S.mode !== 'play' || covered()) return;
   if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
   if (e.repeat || e.metaKey || e.ctrlKey) return;
   if (S.game.phase === 'over') {
@@ -346,14 +353,14 @@ function frame(ms) {
   const real = Math.max(0, Math.min(0.05, (ms - last) / 1000)); // the first frame can be stamped before the page finished loading
   last = ms;
   touch.tick();
-  if (S.mode === 'play' && !S.paused && !document.hidden) watchPace((ms - lastRaw) / 1000);
+  if (S.mode === 'play' && !S.paused && !S.hold && !document.hidden) watchPace((ms - lastRaw) / 1000);
   lastRaw = ms;
   if (S.scene) {
-    S.scene.frame(ms, real);
+    S.scene.frame(ms, S.hold ? 0 : real);
     first = true;
     return draw(ms);
   }
-  const dt = S.paused ? 0 : real * PACE;
+  const dt = S.paused || S.hold ? 0 : real * PACE;
   let sh,
     cut = first;
   first = false;
@@ -541,6 +548,7 @@ function draw(ms) {
   picture.render(camera);
 }
 requestAnimationFrame(frame);
+ready();
 if (import.meta.env.DEV)
   window.feather = {
     chars,

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { S, $, save, keep, touchy } from '../state.js';
 import { scene, hall, dress } from '../stage.js';
 import { unlock } from '../audio.js';
+import { cover } from '../loading.js';
 import { portrait } from '../portrait.js';
 import { openMaker, me, setMe } from '../maker.js';
 import { randomLook } from '../looks.js';
@@ -87,8 +88,8 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
         `${btn('skip', 'I know how to play')}${btn('start', 'Show me', 'tu-main')}`,
       );
     },
-    start: () => begin(LESSONS),
-    tricks: () => begin(TRICKS),
+    start: () => lessons('First lessons', LESSONS),
+    tricks: () => lessons('Three tricks', TRICKS),
     skip() {
       finish('skipped');
       DO.menu();
@@ -119,8 +120,11 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
   el.addEventListener('click', click);
   panel.addEventListener('click', click);
 
-  function begin(lessons) {
+  function lessons(title, which) {
     unlock();
+    cover({ title, line: `with ${COACH.name}` }, () => begin(which));
+  }
+  function begin(lessons) {
     close();
     t = new Tutorial({
       name: me()?.name || 'You',
