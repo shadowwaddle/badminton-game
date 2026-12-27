@@ -1,6 +1,7 @@
 // The screens around an online match, and the glue to the match loop. Loaded only when somebody asks for it.
 import { S, $, save } from '../state.js';
 import { hall, dress } from '../stage.js';
+import { button as clipButton } from '../clip.js';
 import { unlock } from '../audio.js';
 import { portrait } from '../portrait.js';
 import { Session } from './session.js';
@@ -150,8 +151,8 @@ export function initOnline({ enter, menu }) {
         <p>${ended ? (g.phase === 'over' ? 'Good game.' : 'The match is yours.') : `Last game ${g.score[0]} – ${g.score[1]}`}</p>
         ${
           ended
-            ? btn('menu', 'Menu', 'on-main')
-            : `<div class="on-row">${btn('home', 'Leave')}${btn('lobby', 'Change style')}${btn('ready', session.waiting ? `Waiting for ${esc(p.name)}` : 'Rematch', 'on-main', session.waiting ? 'disabled' : '')}</div>
+            ? `<div class="on-row">${clipButton()}${btn('menu', 'Menu', 'on-main')}</div>`
+            : `<div class="on-row">${btn('home', 'Leave')}${clipButton()}${btn('lobby', 'Change style')}${btn('ready', session.waiting ? `Waiting for ${esc(p.name)}` : 'Rematch', 'on-main', session.waiting ? 'disabled' : '')}</div>
         <p class="on-note">${session.asked ? `${esc(p.name)} wants a rematch.` : said}</p>
         <div class="on-row on-say">${chat.innerHTML}</div>`
         }</div>`;

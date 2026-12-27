@@ -28,13 +28,16 @@ import {
   watchPace,
   due,
   dress,
+  wearing,
 } from './stage.js';
 import './front.css';
 import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { FX } from './surface.js';
-import { cover, covered, ready } from './loading.js';
+import { cover, ready } from './loading.js';
+import { KEEP } from './rallies.js';
+import { rallies, offered, tick as clipTick, drop as dropClip, able as filming } from './clip.js';
 import { openMaker, me, setMe } from './maker.js';
 import { randomLook, dressed } from './looks.js';
 import { initCareer } from './career/ui/index.js';
@@ -69,7 +72,8 @@ let frames = [],
 const heights = () => chars.map(c => c.k.height);
 const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21, heights: heights() });
 S.game = demo();
-let foe = opts.level; // the other side's name
+let foe = opts.level, // the other side's name
+  names = ['You', foe];
 // The front page: the two of them play on behind it. Exhibition has a page of its own.
 function front(page) {
   for (const id of ['home', 'versus']) $(id).hidden = id !== page;
@@ -137,8 +141,11 @@ function begin() {
 }
 // Put a match on screen.
 function enter(game, me, them) {
+  dropClip(); // a friend's rematch does not wait for a film
   S.game = game;
   foe = them;
+  names = [me, them];
+  rallies.reset();
   S.mode = 'play';
   first = true;
   S.paused = S.menu = false;
@@ -236,7 +243,7 @@ const held = new Set(),
 let shotCode = null,
   spaceAt = 0;
 addEventListener('keydown', e => {
-  if (S.mode !== 'play' || covered()) return;
+  if (S.mode !== 'play' || S.hold) return;
   if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
   if (e.repeat || e.metaKey || e.ctrlKey) return;
   if (S.game.phase === 'over') {
@@ -356,9 +363,12 @@ function frame(ms) {
   if (S.mode === 'play' && !S.paused && !S.hold && !document.hidden) watchPace((ms - lastRaw) / 1000);
   lastRaw = ms;
   if (S.scene) {
-    S.scene.frame(ms, S.hold ? 0 : real);
+    S.scene.frame(ms, S.hold && !S.scene.fps ? 0 : real); // a film keeps its own time
     first = true;
-    return draw(ms);
+    const film = S.scene;
+    if (S.game.live) online?.frame(); // the friend is still there
+    draw(ms);
+    return film?.drawn?.();
   }
   const dt = S.paused || S.hold ? 0 : real * PACE;
   let sh,
@@ -373,9 +383,11 @@ function frame(ms) {
       S.game.step(1 / 120, inp);
       for (const e of S.game.events.splice(0)) {
         handle(e, { rival: foe, demo });
+        if (S.mode === 'play') rallies.note(e, S.game);
         outer().event(e);
       }
     }
+    if (S.mode === 'play') offered(rallies.ripe(S.game, frames, () => ({ names, kits: wearing(), venue: hall.now() })));
     if (S.replayDue && S.game.now >= S.replayDue) {
       S.replayDue = 0;
       const f = frames.filter(q => q.t > S.game.now - 2.9);
@@ -423,8 +435,8 @@ function frame(ms) {
       return pose;
     });
     if (!S.paused) {
-      frames.push({ t: S.game.now, poses, sh: { x: sh.x, y: sh.y, z: sh.z } });
-      while (frames[0].t < S.game.now - 4) frames.shift();
+      frames.push({ t: S.game.now, poses, sh: { x: sh.x, y: sh.y, z: sh.z }, at: S.game.players.map(p => [p.x, p.z]) });
+      while (frames[0].t < S.game.now - KEEP) frames.shift();
     }
     juice.drawn(frames, poses).forEach((p, i) => {
       chars[i].update(p);
@@ -496,6 +508,7 @@ function frame(ms) {
   ring(sh);
   $('choices').hidden = !(S.mode === 'play' && (S.paused || S.menu || S.game.phase === 'over'));
   text($('again'), S.game.phase === 'over' ? 'Play again' : 'Carry on');
+  $('clipBest').hidden = !(S.game.phase === 'over' && rallies.best && filming());
   if (S.mode === 'play') {
     for (const i of [0, 1]) {
       const el = $('s' + i),
@@ -539,6 +552,7 @@ function frame(ms) {
   career.frame();
   online?.frame();
   tutorial.frame();
+  clipTick();
   draw(ms);
 }
 function draw(ms) {

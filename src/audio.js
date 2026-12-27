@@ -190,6 +190,14 @@ export function unlock() {
   if (ctx.state !== 'running') ctx.resume();
 }
 export const ready = () => Promise.all([gather(), loaded]); // for measuring
+// What is heard, as a stream for a film (clip.js). tap(false) lets go of it.
+let tapped = null;
+export function tap(on) {
+  if (tapped) master.disconnect(tapped);
+  tapped = on && ctx ? ctx.createMediaStreamDestination() : null;
+  if (tapped) master.connect(tapped);
+  return tapped?.stream;
+}
 export const sleep = on => ctx?.[on ? 'suspend' : 'resume']();
 
 // A place in the hall: pan across the court, further away is quieter and echoes more.

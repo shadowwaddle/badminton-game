@@ -73,6 +73,8 @@ export function dress(i, kit = i ? null : mine()) {
   chars[i].dispose();
   chars[i] = new Character(scene, look);
 }
+// what the two of them have on, to put it back later
+export const wearing = () => worn.map(k => (k ? JSON.parse(k) : undefined));
 if (save.me) dress(0);
 await loaded(0.92);
 export const spot = new THREE.Mesh(
@@ -107,19 +109,26 @@ let shown = 0; // when the last frame was drawn
 // Is it time for another frame? A paused match hardly changes, and a menu is only read.
 export function due(ms) {
   const read = S.scene ? S.scene.calm : S.mode !== 'play', // a scene that moves is drawn like a match
-    fps = read ? mode().calm : S.paused && !S.scene ? 5 : mode().fps;
+    fps = S.scene?.fps ? S.scene.fps : read ? mode().calm : S.paused && !S.scene ? 5 : mode().fps;
   if (fps && ms - shown < 1000 / fps - 6 && ms >= shown) return false; // 6: screens are never quite even, and those of 90 a second keep them all
   shown = ms;
   return true;
 }
 // Measured from the page itself: right after a phone is turned, the window can still report its old size.
 export const view = { W: 1, H: 1, fov: 46 };
+let filmed = null; // [width, height] of a film that is being made, whatever the screen
+export function film(size) {
+  filmed = size;
+  resize();
+}
 function resize() {
   const v = $('view');
-  const W = (view.W = v.clientWidth || innerWidth),
-    H = (view.H = v.clientHeight || innerHeight);
+  const W = (view.W = filmed?.[0] ?? (v.clientWidth || innerWidth)),
+    H = (view.H = filmed?.[1] ?? (v.clientHeight || innerHeight));
   shown = 0; // a canvas of a new size is empty until it is drawn
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Math.max(1.5, 1080 / H), Math.sqrt(mode().px / (W * H))) * crisp);
+  renderer.setPixelRatio(
+    filmed ? 1 : Math.min(devicePixelRatio, Math.max(1.5, 1080 / H), Math.sqrt(mode().px / (W * H))) * crisp,
+  );
   renderer.setSize(W, H, false);
   picture.resize();
   camera.aspect = W / H;

@@ -74,6 +74,8 @@ Same gameplay, much more reward. The game already announces every hit, jump, das
 The freeze must be visual only or very short, and must not eat the player's input. Online matches cannot stop the clock.
 
 **Done when:** someone watching with no explanation can tell a great smash from an ordinary one, and the frame rate has not dropped.
+- [x] Loading screens: from the first moment of the page, and over anything slow to put up (`src/loading.js`, drawn in `index.html`)
+- [x] Clip mode: a good rally as a tall video with sound, to share (`src/clip.js`, `src/rallies.js`). Still to try on an iPhone and an iPad
 
 ### 2. Career
 

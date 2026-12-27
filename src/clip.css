@@ -1,0 +1,92 @@
+/* Clip mode: the film on the left, what to do with it on the right */
+#clip {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 5vw, 60px);
+  padding: max(12px, env(safe-area-inset-top)) var(--r) max(12px, env(safe-area-inset-bottom)) var(--l);
+  background: #1b1620;
+  font-family: var(--pix);
+}
+.cl-film {
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  background: #120c0e;
+  box-shadow: 0 0 0 3px #3a2f3b;
+}
+.cl-film canvas,
+.cl-film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cl-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(300px, 44vw);
+}
+.cl-side h2 {
+  margin: 0;
+  font-size: clamp(34px, 10vh, 54px);
+  font-weight: 400;
+  line-height: 0.95;
+}
+.cl-side p {
+  margin: 0 0 6px;
+  color: var(--mute);
+  font-size: 21px;
+}
+.cl-side button {
+  min-height: 54px;
+  border-radius: 0;
+  background: #3a2f3b;
+  font-size: 26px;
+}
+.cl-bar {
+  height: 8px;
+  margin-bottom: 8px;
+  background: #3a2f3b;
+}
+.cl-bar i {
+  display: block;
+  height: 100%;
+  background: var(--sand);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+#clip:not(.making) .cl-bar,
+#clip:not(.can) [data-c='share'],
+#clip:not(.done) [data-c='save'],
+#clip.failed .cl-film {
+  display: none;
+}
+#clip.can [data-c='share'],
+#clip.done:not(.can) [data-c='save'] {
+  background: var(--coral);
+}
+#clipOffer {
+  position: fixed;
+  top: max(64px, calc(env(safe-area-inset-top) + 64px));
+  right: calc(var(--r) + 64px);
+  z-index: 4;
+  min-height: 46px;
+  padding: 4px 18px 6px;
+  border-radius: 0;
+  background: var(--coral);
+  font: 400 24px/1 var(--pix);
+}
+[data-clip] {
+  background: #3a2f3b;
+}
+@media (orientation: portrait) {
+  #clip {
+    flex-direction: column;
+  }
+  .cl-film {
+    height: 62%;
+  }
+}

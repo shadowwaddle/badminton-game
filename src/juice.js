@@ -401,6 +401,17 @@ function setStreak(n) {
   streakEl.classList.toggle('on', n > 1);
   if (n > 1) replayAnim(streakEl, 'bump');
 }
+// Nothing left in the air or on the floor: for a film of the hall.
+export function sweep() {
+  for (const b of bits) b.life = 0;
+  for (const m of marks) m.life = 0;
+  for (const g of ghosts) g.t = 0;
+  rib.life = flashT = punch = wave = 0;
+  shockT = 1;
+  moveBits(0);
+  moveMarks(0);
+  for (const o of [ribbon, ring, flash, ...ghosts.map(g => g.mesh)]) o.visible = false;
+}
 function reset() {
   setStreak(0);
   for (const b of bits) b.life = 0;

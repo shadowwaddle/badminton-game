@@ -67,4 +67,3 @@ export async function cover({ names, title, line, least = names ? 1300 : title ?
     lift();
   }
 }
-export const covered = () => up;

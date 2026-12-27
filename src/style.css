@@ -383,6 +383,12 @@ kbd {
   flex: 1;
   min-height: 50px;
 }
+#choices {
+  flex-wrap: wrap;
+}
+#clipBest {
+  flex-basis: 100% !important;
+}
 #again {
   background: var(--coral);
   color: #1b1015;

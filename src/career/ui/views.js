@@ -511,7 +511,7 @@ export function prematch(c, s) {
     </section>`;
 }
 
-export function result(c, d) {
+export function result(c, d, clip = '') {
   const foe = nameOf(c, d.foe),
     mood = d.won ? 'sad' : 'happy';
   return `<div class="cr-panel cr-result">
@@ -535,7 +535,7 @@ export function result(c, d) {
       <ul class="cr-lines">${d.lines.map((l, i) => `<li style="--i:${i}"><span>${esc(l.label)}</span><b>+${l.coins}</b></li>`).join('')}<li class="cr-total"><span>Coins</span><b>${d.total}</b></li></ul></div>
     </div>
     ${d.next || onward(c) ? `<p class="cr-next">${esc(d.next ?? onward(c))}</p>` : ''}
-    <div class="cr-row">${d.cup ? btn('draw', 'Draw') : ''}${btn('next', 'Continue', 'cr-main')}</div></div>`;
+    <div class="cr-row">${clip}${d.cup ? btn('draw', 'Draw') : ''}${btn('next', 'Continue', 'cr-main')}</div></div>`;
 }
 // still in the cup: who is waiting in the next round
 function onward(c) {

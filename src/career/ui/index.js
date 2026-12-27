@@ -14,6 +14,7 @@ import { walkOn, finale, breather } from './scenes.js';
 import { openMaker, me, setMe } from '../../maker.js';
 import { randomLook } from '../../looks.js';
 import { cover } from '../../loading.js';
+import { button as clipButton } from '../../clip.js';
 import '../career.css';
 
 // The editor is only there while developing: a published game does not contain it.
@@ -97,7 +98,7 @@ export function initCareer({ enter, menu }) {
       [name, html] = {
         title: () => ['card', views.title(c)],
         event: () => ['event', views.event(c, item)],
-        result: () => ['result', views.result(c, item.data)],
+        result: () => ['result', views.result(c, item.data, clipButton())],
         recap: () => ['card', views.recap(c)],
         trait: () => ['cross', views.trait(c, item)],
         crossroads: () => ['cross', views.crossroads(c)],

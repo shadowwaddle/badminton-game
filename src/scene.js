@@ -134,10 +134,14 @@ export function buildHall(scene) {
   frame.layers.enable(MIRRORED);
   net.layers.enable(MIRRORED);
   scene.add(frame);
-  let cheer = 0;
+  let cheer = 0,
+    asked; // the last place asked for
   return {
+    now: () => asked,
     // Go somewhere else: { kind, crowd }. The kinds are in themes.js. No argument: the club, as it was built.
-    venue({ kind = 'club', crowd: share } = {}) {
+    venue(where) {
+      const { kind = 'club', crowd: share } = where ?? {};
+      asked = where;
       if (kind !== place) {
         place = kind;
         room.removeFromParent();
