@@ -54,3 +54,16 @@ test('the held picture is never more than 60 ms behind and soon catches up', () 
   for (let t = 0; t < 0.3; t += 0.004) assert.ok(J.holdLag(t) <= 0.06 && J.holdLag(t) <= t + 1e-9);
   assert.equal(J.holdLag(0.2), 0);
 });
+
+test('only the hardest smashes feel it all, and a stick smash is another thing', () => {
+  assert.equal(J.smashPower(180), 0);
+  assert.ok(J.smashPower(285) < 0.35 && J.smashPower(340) < 0.7 && J.smashPower(390) === 1);
+  assert.deepEqual(['Stick smash', 'Held jump smash', 'Net kill', 'Drive'].map(J.smashKind), [
+    'stick',
+    'full',
+    'kill',
+    null,
+  ]);
+  for (let p = 0; p <= 1; p += 0.1)
+    for (let t = 0; t < 0.4; t += 0.004) assert.ok(J.holdLag(t, J.holdFor(p)) <= 0.06 + 1e-9);
+});

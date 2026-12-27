@@ -148,9 +148,16 @@ export function think(game, p) {
   if (game.traj.net === 'net' || now < p.ai.reactAt - 0.1 * p.ai.known) return stay;
   const i = game.intercept(p, !!p.step?.dash),
     c = game.contact(p);
+  if (p.load) {
+    // Loaded: up when the shuttle will be there at the top of the jump, give or take their timing.
+    if (!i || p.ai.leave) p.load = null;
+    else if (i.t - now < 0.4 + p.ai.err) game.spring(p);
+    if (p.load) return stay;
+  }
   if (p.ai.leave || p.pending) return stay;
   const play = pt => {
     const s = choose(game, p, pt);
+    if (p.y > 0 && p.lift > 0.3 && pt.y > 1.9 && s.key !== 'smash' && rng() < 0.7) s.key = 'smash'; // that is what they went up for
     p.key = s.key;
     p.aim = s.aim;
     p.keyAt = Math.min(p.keyAt, now - (0.3 + rng() * 0.15));
@@ -177,6 +184,22 @@ export function think(game, p) {
   if (back > 1 && far > 1.3 && i.t - now > 0.45 && !p.ai.dashed && !p.key) {
     p.ai.dashed = true;
     if (p.stamina > 0.25 && rng() < 0.12 + level.smart * 0.3) game.explode(p, quick.x - p.x, quick.z - p.z);
+  }
+  // From County up: under a high one with time to spare, load the legs for a big jump smash. They have to stand still for it, in plain sight.
+  if (
+    level.smart > 0.8 &&
+    !p.ai.primed &&
+    !p.key &&
+    i.t - now > 0.62 &&
+    Math.abs(i.pt.z) < 5.4 &&
+    game.under(p, i, 0.45)
+  ) {
+    p.ai.primed = true;
+    if (p.stamina > 0.45 && rng() < level.attack * 0.6) {
+      p.ai.jumped = p.ai.hopped = true;
+      game.crouch(p);
+      return stay;
+    }
   }
   // Jump out to cut off a high shuttle, legs permitting; otherwise step to it.
   if (i.pt.y > 2.1 && i.t - now < 0.4 && !p.ai.jumped && Math.abs(i.pt.z) > 2.5) {

@@ -5,7 +5,7 @@ import { clamp } from '../physics.js';
 import { cleanLook } from './look.js';
 import { STYLES } from './styles.js';
 
-export const VERSION = 1; // raise it whenever the messages change: two different versions do not play each other
+export const VERSION = 2; // raise it whenever the messages change: two different versions do not play each other
 export const PREFIX = `feather-v${VERSION}-`;
 export const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 export const CODE = 5,
@@ -43,7 +43,7 @@ for (const n of NAMES) for (const l of ['Round-the-head', 'Late', 'Backhand']) K
 for (const n of [...KNOWN]) KNOWN.add(`Held ${n.toLowerCase()}`);
 export const shotName = s => (KNOWN.has(s) ? s : 'Shot');
 const WHY = ['Net', 'Short', 'Out', 'Service fault', 'Ace'];
-export const TOP_SPEED = 130; // metres a second: a little above the hardest smash there is
+export const TOP_SPEED = 140; // metres a second: a little above the hardest smash there is
 
 // Any bad field throws, and the whole message is dropped.
 const bad = () => {
@@ -161,6 +161,8 @@ export function packState(g) {
     sp: r4(p.splitAt),
     st: p.stance === 'square' ? 1 : 0,
     i: p.idle > 0.3 ? 1 : 0,
+    c: p.load ? r4(p.load.at) : 0, // knees bent for a big jump since, and how big the one they are in is
+    j: p.y > 0 ? r3(p.lift) : 0,
     w: w
       ? [
           r4(w.from),
@@ -180,7 +182,7 @@ export function cleanState(s) {
       near = v => (Math.abs(when(v) - t) < 12 ? v : t - 9),
       [vx, vy, vz] = arr(s.v, 3).map(n => num(n, -12, 12)),
       p = spot(s.p, 6, 9);
-    p.y = Math.min(p.y, 1.2);
+    p.y = Math.min(p.y, 1.5);
     // Always on the far side of the net.
     p.z = Math.min(p.z, -0.4);
     const w = s.w === 0 ? null : arr(s.w, 7),
@@ -201,6 +203,8 @@ export function cleanState(s) {
       hold: s.h === 0 ? 0 : near(s.h),
       splitAt: near(s.sp),
       idle: s.i === 1 ? 9 : 0,
+      load: s.c === 0 ? 0 : near(s.c),
+      lift: num(s.j, 0, 1),
       stance: s.st === 1 ? 'square' : 'long',
       swing: w && {
         from: near(w[0]),

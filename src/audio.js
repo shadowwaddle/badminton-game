@@ -313,6 +313,17 @@ export const sfx = {
     squeak(to, hard ? 0.2 : 0.1, hard ? rnd(0.1, 0.16) : rnd(0.05, 0.08), 0.015);
   }),
   // Off the mat: it is pushed down, and throws them up. v: how high they are going.
+  // knees bending under a high shuttle: the floor gives and the soles grip
+  load: on(1.6, (x, far) => {
+    const to = spot(x, far, 0.2);
+    thud(to, 0.3);
+    squeak(to, 0.1, 0.12, 0.03);
+  }),
+  // a racket knocked back by a hard smash: a low, dull frame under the strings
+  jarred: on(1.6, (by, x, far) => {
+    const to = spot(x, far, 0.2);
+    weight(to, { f: 170, f1: 95, dur: 0.12, gain: 0.12 + by * 0.2, delay: 0.004 });
+  }),
   jump: on(2.2, (x, far, v = 0) => {
     const to = spot(x, far, 0.45);
     mat(to, 0.5 + v * 0.5);

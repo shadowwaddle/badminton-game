@@ -69,6 +69,8 @@ export function handle(e, { rival, demo }) {
   } else if (e.type === 'step' && loud) sfx.step(e.soft ? 0.1 : far ? 0.2 : 0.26, x, far);
   else if (loud && /^(plant|landed|dive|slide|jump)$/.test(e.type)) sfx[e.type](x, far, e.charge ?? e.hard);
   else if ((e.type === 'lunge' || e.type === 'dash') && loud) sfx.push(x, far, e.type === 'dash' ? 1 : 0.75);
+  else if (e.type === 'charge' && loud) sfx.load(x, far);
+  else if (e.type === 'jarred' && loud) sfx.jarred(e.by, x, far);
   else if (e.type === 'point') {
     const joy = Math.min(1, 0.25 + e.shots / 22 + (e.clean ? 0.2 : 0));
     hall.cheer(joy * 1.6);

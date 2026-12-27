@@ -221,7 +221,8 @@ const held = new Set(),
     ArrowLeft: 'drive',
     KeyJ: 'drive',
   };
-let shotCode = null;
+let shotCode = null,
+  spaceAt = 0;
 addEventListener('keydown', e => {
   if (S.mode !== 'play') return;
   if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
@@ -251,8 +252,13 @@ addEventListener('keydown', e => {
     }
   } else if (S.paused || S.replay) return;
   else if (S.game.phase === 'point') nudge(S.game, me);
-  else if (e.code === 'Space') S.game.hop(me);
-  else if (SHOTS[e.code]) {
+  else if (e.code === 'Space') {
+    // under a high shuttle, holding it loads the legs and letting go jumps; otherwise there is nothing to wait for
+    if (S.game.under(me)) {
+      held.add('Space');
+      spaceAt = performance.now();
+    } else S.game.hop(me);
+  } else if (SHOTS[e.code]) {
     S.game.press(me, SHOTS[e.code]);
     if (me.key) {
       shotCode = e.code;
@@ -260,6 +266,11 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => {
+  if (e.code === 'Space' && held.has('Space') && S.mode === 'play' && !S.paused && !S.replay) {
+    const me = S.game.players[0];
+    if (me.load && performance.now() - spaceAt >= 240) S.game.spring(me);
+    else if (performance.now() - spaceAt < 240) S.game.hop(me);
+  }
   held.delete(e.code);
   fresh.delete(e.code);
   if (e.code === shotCode) {
@@ -276,7 +287,14 @@ const axes = s => ({ x: s.has('KeyD') - s.has('KeyA'), y: s.has('KeyW') - s.has(
 function input() {
   const m = axes(new Set([...held].filter(k => !fresh.has(k)))),
     a = axes(fresh);
-  return { x: m.x, y: m.y, aimX: a.x, aimY: a.y, stick: touchy && !held.size ? touch.axes() : null };
+  return {
+    x: m.x,
+    y: m.y,
+    aimX: a.x,
+    aimY: a.y,
+    crouch: held.has('Space'),
+    stick: touchy && !held.size ? touch.axes() : null,
+  };
 }
 
 function ring(sh) {
@@ -408,7 +426,7 @@ function frame(ms) {
   if (S.shake > 0.01) {
     camera.position.x += Math.sin(ms * 0.09) * S.shake * 0.032;
     camera.position.y += Math.cos(ms * 0.11) * S.shake * 0.032;
-    S.shake *= Math.exp(-real * 11);
+    S.shake *= Math.exp(-real * 15);
   }
   shuttle.update(
     sh,

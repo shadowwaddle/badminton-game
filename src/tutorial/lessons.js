@@ -121,6 +121,21 @@ export const TRICKS = [
     hint: ['Jump first, then let go of the smash in the air.', 'Jump first, then let go of the smash in the air.'],
   },
   {
+    id: 'charge',
+    title: 'Big jump',
+    say: [
+      'Get under it, then rest your left thumb in the middle: your legs load. Lift it, and smash from up there.',
+      'Get under it and hold Space: your legs load. Let go of it, and smash with → from up there.',
+    ],
+    show: 'wait',
+    keys: 'Hold Space, then →',
+    need: 2,
+    hint: [
+      'Thumb still in the middle until the ring at your feet is green. Lift it as the shuttle comes down.',
+      'Keep Space down until the ring at your feet is green. Let go as the shuttle comes down.',
+    ],
+  },
+  {
     id: 'fake',
     title: 'Hold and fool',
     say: [
@@ -262,6 +277,7 @@ export class Tutorial {
         clean: Math.abs(err) <= (this.stuck ? 4 : 1.35),
         held: e.held,
         air: me.y > 0,
+        lift: me.lift,
       };
       if (id === 'time') {
         if (this.hit.clean || this.assist) this.good('Good timing');
@@ -273,6 +289,7 @@ export class Tutorial {
     const h = this.hit;
     if (!h) return this.miss(id === 'serve' ? null : 'Missed it. Go to the light on the floor, and hold.');
     if (shot && !shot.test(h.name)) return this.miss();
+    if (id === 'charge' && !(h.lift > 0.4 && /smash|kill/i.test(h.name))) return this.miss();
     if (id === 'jump' && !(h.air && /smash|kill/i.test(h.name))) return this.miss();
     if (e.winner !== 0) {
       const off = h.clean ? '' : h.early ? ' You were early.' : ' You were late.';
