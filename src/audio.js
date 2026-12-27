@@ -1,9 +1,10 @@
 // All sound is synthesised, so there are no audio files. Three buses (effects, crowd, music), each with its own volume, a short hall echo
 // shared between the first two, and a compressor at the end.
 import { pickVariant, pingPitch, volumeGain } from './juice-logic.js';
+import { HITS, RATE, pock } from './strings.js';
 import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
-let ctx, noiseBuf, buses, sends, bed, echo;
+let ctx, noiseBuf, buses, sends, bed, echo, hits;
 let quiet = 0; // until when the crowd is busy with its last shout
 const volumes = { effects: 4, crowd: 3, music: 2 };
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -16,11 +17,22 @@ export function wire(c) {
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const press = c.createDynamicsCompressor();
-  press.threshold.value = -14;
-  press.ratio.value = 5;
-  press.attack.value = 0.002;
+  press.threshold.value = -12;
+  press.ratio.value = 4;
+  press.attack.value = 0.003;
   press.release.value = 0.12;
-  press.connect(c.destination);
+  // The browser turns everything up behind a compressor, so a hit out of silence would hit the ceiling and crackle. It is turned back down, and what
+  // still goes too high is rounded off instead of cut.
+  const down = c.createGain(),
+    round = c.createWaveShaper();
+  down.gain.value = 0.5;
+  round.curve = Float32Array.from({ length: 1025 }, (_, i) => {
+    const x = (i / 512 - 1) * 2;
+    return Math.sign(x) * (Math.abs(x) < 0.6 ? Math.abs(x) : 0.6 + 0.38 * Math.tanh((Math.abs(x) - 0.6) / 0.38));
+  });
+  const half = c.createGain();
+  half.gain.value = 0.5; // the curve above covers twice full volume
+  press.connect(down).connect(half).connect(round).connect(c.destination);
   const n = (c.sampleRate * 0.9) | 0,
     ir = c.createBuffer(2, n, c.sampleRate);
   for (let k = 0; k < 2; k++) {
@@ -54,6 +66,14 @@ export function wire(c) {
     sends[k] = c.createGain();
     sends[k].connect(echo);
   }
+  // six takes of every kind of hit, so that no two in a row are alike
+  hits = {};
+  for (const kind in HITS)
+    hits[kind] = Array.from({ length: 6 }, () => {
+      const b = c.createBuffer(1, RATE * 0.12, RATE);
+      b.copyToChannel(pock(kind).subarray(0, b.length), 0);
+      return b;
+    });
   setVolumes(volumes);
   setHall(hallNow());
 }
@@ -68,8 +88,8 @@ export function setVolumes(v) {
   for (const k in volumes) {
     volumes[k] = v[k] ?? volumes[k];
     if (!buses) continue;
-    buses[k].gain.value = 0.9 * volumeGain(volumes[k]);
-    sends[k].gain.value = volumeGain(volumes[k]);
+    buses[k].gain.value = { effects: 0.9, crowd: 2.3, music: 1.6 }[k] * volumeGain(volumes[k]);
+    sends[k].gain.value = (k === 'crowd' ? 2 : 1) * volumeGain(volumes[k]);
   }
 }
 export function unlock() {
@@ -158,6 +178,12 @@ function thud(to, v, delay = 0) {
   weight(to, { f: rnd(135, 170), f1: 56, dur: 0.085, gain: v * 1.05, delay });
   noise(to, { dur: 0.035, f: rnd(330, 520), q: 0.8, gain: v * 0.7, delay });
 }
+// A body's weight going into the mat: the sprung floor under it gives and booms, low and round, and the mat slaps on top. v: how much weight, 0 to 1.
+function mat(to, v, delay = 0) {
+  weight(to, { f: 172 - v * 30, f1: 66 - v * 14, dur: 0.1 + v * 0.11, gain: 0.25 + v * 0.5, delay });
+  noise(to, { dur: 0.05 + v * 0.05, f: 420, f1: 190, q: 0.7, gain: 0.45 + v * 1.1, delay, attack: 0.003 });
+  noise(to, { dur: 0.018, f: 1100, q: 0.7, gain: 0.25 + v * 0.45, delay });
+}
 // The low end of a hit. A phone's speaker cannot play the lowest notes, but the ear fills them in from the ones an octave and more above, so
 // those are played along, quieter.
 function weight(to, { f, f1, dur, gain, delay = 0 }) {
@@ -172,22 +198,16 @@ function bell(to, f, gain, dur, delay = 0) {
   tone(to, { f: f * 3.02, dur: dur * 0.25, gain: gain * 0.12, type: 'sine', delay });
 }
 
-// Three versions of every kind of hit, each with its own strings and frame.
-const SMASH = [
-    { snap: 3000, crack: 1700, ring: 720, body: 300, air: 1700 },
-    { snap: 3500, crack: 2000, ring: 640, body: 270, air: 2000 },
-    { snap: 2700, crack: 1450, ring: 810, body: 330, air: 1500 },
-  ],
-  DRIVE = [
-    { f: 1350, ring: 520, fall: 210, body: 235 },
-    { f: 1600, ring: 590, fall: 240, body: 255 },
-    { f: 1150, ring: 450, fall: 190, body: 215 },
-  ],
-  SOFT = [
-    { f: 1000, ring: 400, fall: 240, body: 190 },
-    { f: 820, ring: 350, fall: 220, body: 175 },
-    { f: 1200, ring: 450, fall: 260, body: 205 },
-  ];
+// The strings: see strings.js. Each take is played a touch higher or lower.
+function strings(to, kind, gain, speed = 1) {
+  const s = ctx.createBufferSource(),
+    g = ctx.createGain();
+  s.buffer = version(kind, hits[kind]);
+  s.playbackRate.value = speed * rnd(0.97, 1.03);
+  g.gain.value = gain;
+  s.connect(g).connect(to);
+  s.start();
+}
 const last = {};
 const version = (kind, list) => list[(last[kind] = pickVariant(list.length, last[kind]))];
 
@@ -239,101 +259,94 @@ const stomp = (v, delay) => {
   }
 };
 export const sfx = {
-  hit: on(2.3, (kmh, q, name, x, far) => {
+  hit: on(5.6, (kmh, q, name, x, far) => {
     const p = Math.min(1, kmh / 330),
       n = name.toLowerCase(),
-      jitter = rnd(0.95, 1.06);
+      clean = 0.8 + 0.2 * Math.max(0, Math.min(1, q)); // met in the middle of the strings it rings out
     if (/stick/.test(n)) {
-      // short, tight and dry: a flick of the wrist, not the whole body
-      vol = 3.2;
-      const k = version('smash', SMASH),
-        to = spot(x, far, 0.25);
-      noise(to, { dur: 0.012, f: k.snap, q: 0.5, gain: 1.1, type: 'highpass' });
-      noise(to, { dur: 0.035, f: k.crack * jitter, f1: 800, q: 1.1, gain: 1.5 });
-      weight(to, { f: k.body * 0.95, f1: 120, dur: 0.06, gain: 0.7 });
+      // a flick of the wrist, not the whole body
+      const to = spot(x, far, 0.2);
+      strings(to, 'stick', 0.9 * clean);
+      weight(to, { f: 240, f1: 120, dur: 0.045, gain: 0.05 });
     } else if (/smash|kill/.test(n)) {
-      // The boom of a whole body behind it, the crack of the strings on top, the hall answering: all of it grows with the speed.
-      const big = Math.max(0, Math.min(1, (kmh - 180) / 150));
-      vol = 2.05 - big; // the layers pile up: keep the hardest smash just under what a speaker can play cleanly
-      const k = version('smash', SMASH),
-        to = spot(x, far, 0.5 + big * 0.5),
-        v = 0.5 + p * 0.45 + big * 0.3;
-      noise(to, { dur: 0.014, f: k.snap, q: 0.5, gain: 2 * v, type: 'highpass' });
-      noise(to, { dur: 0.05 + big * 0.03, f: k.crack * jitter, f1: 600, q: 0.7, gain: 2.7 * v });
-      tone(to, { f: k.ring * jitter, f1: 260, dur: 0.06, gain: 0.5 * v });
-      weight(to, { f: k.body * 0.8, f1: 70 - big * 24, dur: 0.14 + big * 0.18, gain: (0.95 + big * 0.55) * v });
+      // The crack of the strings on top, the boom of a whole body behind it, the hall answering: all of it grows with the speed.
+      const big = Math.max(0, Math.min(1, (kmh - 180) / 150)),
+        to = spot(x, far, 0.45 + big * 0.55);
+      strings(to, 'smash', (0.85 + big * 0.4) * clean, 1 - big * 0.05);
+      weight(to, { f: 215, f1: 78 - big * 26, dur: 0.09 + big * 0.15, gain: 0.09 + big * 0.24 });
       if (big > 0.4) {
-        weight(to, { f: 92, f1: 34, dur: 0.38, gain: big * 1.05, delay: 0.008 }); // felt more than heard
-        noise(to, { dur: 0.012, f: 3800, type: 'highpass', gain: big * 0.9, delay: 0.022 }); // a second snap, like a whip
-        noise(to, { dur: 0.3, f: 210, f1: 80, q: 0.6, gain: big * 0.9, delay: 0.03, attack: 0.02 }); // rolls away through the hall
+        strings(to, 'stick', big * 0.4, 0.8); // the frame snapping through, right behind it
+        weight(to, { f: 96, f1: 38, dur: 0.3, gain: big * 0.2, delay: 0.008 }); // felt more than heard
+        noise(to, { dur: 0.3, f: 230, f1: 90, q: 0.6, gain: big * 0.35, delay: 0.03, attack: 0.02 }); // rolls away through the hall
       }
-      noise(to, { dur: 0.16 + big * 0.14, f: k.air, f1: 450, q: 0.7, gain: 0.1 + big * 0.14, delay: 0.02 }); // the shuttle leaving
-    } else if (kmh < 75) {
-      vol = 6;
-      const k = version('soft', SOFT),
-        to = spot(x, far);
-      noise(to, { dur: 0.03, f: k.f * jitter, q: 1.1, gain: 0.62 });
-      tone(to, { f: k.ring * jitter, f1: k.fall, dur: 0.05, gain: 0.2 });
-      weight(to, { f: k.body * jitter, f1: 105, dur: 0.06, gain: 0.2 });
-    } // a brush of the strings
+      noise(to, { dur: 0.14 + big * 0.12, f: 1900, f1: 500, q: 0.7, gain: 0.05 + big * 0.1, delay: 0.02 }); // the shuttle leaving
+    } else if (kmh < 75) strings(spot(x, far, 0.15), 'soft', 0.32 + (kmh / 75) * 0.15);
     else {
-      vol = 4.2;
-      const k = version('drive', DRIVE),
-        to = spot(x, far, 0.35);
-      noise(to, { dur: 0.045, f: k.f * jitter + p * 450, f1: 750, q: 0.8, gain: 1.25 + p * 0.75 });
-      tone(to, { f: k.ring * jitter, f1: k.fall, dur: 0.055, gain: 0.34 + p * 0.2 });
-      weight(to, { f: k.body * jitter, f1: 88, dur: 0.08 + p * 0.03, gain: 0.36 + p * 0.3 });
+      const to = spot(x, far, 0.28);
+      strings(to, 'clean', (0.5 + p * 0.45) * clean);
+      weight(to, { f: 225, f1: 105, dur: 0.05 + p * 0.03, gain: 0.025 + p * 0.06 });
     }
   }),
-  ping: on(0.9, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03)),
+  ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03)),
   swish: on(2.5, (v, x) => noise(spot(x), { dur: 0.12, f: 380, f1: 1150, q: 0.9, gain: v, attack: 0.05 })),
-  step: on(4, (v, x, far) => {
+  step: on(2.1, (v, x, far) => {
     const to = spot(x, far);
     thud(to, v);
     if (Math.random() < 0.12) squeak(to, v * 0.3, rnd(0.04, 0.07), 0.01);
   }),
-  split: on(4, (x, far) => {
+  split: on(2.2, (x, far) => {
     const to = spot(x, far);
     thud(to, 0.2);
     thud(to, 0.16, 0.018);
   }), // two feet, almost together
-  push: on(3.4, (x, far) => {
-    const to = spot(x, far);
-    thud(to, 0.42);
-    squeak(to, 0.13, 0.08);
-    noise(to, { dur: 0.09, f: 900, f1: 2100, q: 0.8, gain: 0.08, attack: 0.02 }); // the sole scuffing off
+  push: on(2.2, (x, far, big = 0) => {
+    const to = spot(x, far, 0.2 + big * 0.3);
+    if (big) mat(to, big * 0.45);
+    else thud(to, 0.42);
+    squeak(to, 0.1, 0.08);
+    noise(to, { dur: 0.09, f: 500, f1: 1200, q: 0.8, gain: 0.08 + big * 0.08, attack: 0.02 }); // the sole scuffing off
   }),
-  plant: on(3.4, (x, far, hard) => {
-    const to = spot(x, far);
-    thud(to, hard ? 0.5 : 0.3);
-    squeak(to, hard ? 0.24 : 0.14, hard ? rnd(0.12, 0.18) : rnd(0.06, 0.1), 0.015);
+  plant: on(2.1, (x, far, hard) => {
+    const to = spot(x, far, hard ? 0.4 : 0.2);
+    if (hard) mat(to, 0.35);
+    else thud(to, 0.3);
+    squeak(to, hard ? 0.2 : 0.1, hard ? rnd(0.1, 0.16) : rnd(0.05, 0.08), 0.015);
   }),
-  jump: on(3.2, (x, far) => {
-    const to = spot(x, far);
-    thud(to, 0.5);
-    squeak(to, 0.12, 0.05);
-    noise(to, { dur: 0.14, f: rnd(380, 470), f1: 900, q: 0.7, gain: 0.12, attack: 0.05 }); // breath
+  // Off the mat: it is pushed down, and throws them up. v: how high they are going.
+  jump: on(2.2, (x, far, v = 0) => {
+    const to = spot(x, far, 0.45);
+    mat(to, 0.5 + v * 0.5);
+    noise(to, {
+      dur: 0.2 + v * 0.12,
+      f: 190,
+      f1: 620 + v * 250,
+      q: 0.7,
+      gain: 0.2 + v * 0.18,
+      attack: 0.05,
+      delay: 0.02,
+    }); // the air they rise through
+    if (v > 0.5) weight(to, { f: 84, f1: 42, dur: 0.22, gain: v * 0.22, delay: 0.01 });
   }),
-  landed: on(1.25, (x, far) => {
-    const to = spot(x, far, 0.4);
-    thud(to, 0.75);
-    thud(to, 0.5, rnd(0.035, 0.06));
-    squeak(to, 0.12, 0.06, 0.06);
-  }),
-  dive: on(4, (x, far) => {
-    const to = spot(x, far);
-    thud(to, 0.5);
-    squeak(to, 0.2, 0.1);
-    noise(to, { dur: 0.22, f: 500, f1: 1100, q: 0.8, gain: 0.16, attack: 0.08 });
-  }),
-  slide: on(1.35, (x, far) => {
-    // chest and arms down, then skidding along the mat
+  landed: on(1.9, (x, far, v = 0) => {
+    // two feet, the first one lighter
     const to = spot(x, far, 0.5);
-    tone(to, { f: 140, f1: 48, dur: 0.16, gain: 1, type: 'sine' });
-    noise(to, { dur: 0.08, f: 380, q: 0.7, gain: 0.9 });
-    thud(to, 0.4, 0.07);
-    noise(to, { dur: 0.42, f: 1700, f1: 450, q: 0.9, gain: 0.32, attack: 0.03, delay: 0.03 });
-    squeak(to, 0.1, 0.2, 0.08);
+    mat(to, 0.4 + v * 0.2);
+    mat(to, 0.7 + v * 0.3, rnd(0.035, 0.055));
+    squeak(to, 0.08, 0.06, 0.07);
+  }),
+  dive: on(1.9, (x, far) => {
+    const to = spot(x, far, 0.4);
+    mat(to, 0.7);
+    squeak(to, 0.12, 0.1);
+    noise(to, { dur: 0.24, f: 260, f1: 760, q: 0.8, gain: 0.24, attack: 0.08 });
+  }),
+  slide: on(1.9, (x, far) => {
+    // chest and arms down, then skidding along the mat
+    const to = spot(x, far, 0.6);
+    mat(to, 1);
+    mat(to, 0.45, 0.075);
+    noise(to, { dur: 0.42, f: 1000, f1: 320, q: 0.9, gain: 0.4, attack: 0.03, delay: 0.03 });
+    squeak(to, 0.08, 0.2, 0.08);
   }),
   land: on(8, x => {
     const to = spot(x);
@@ -360,7 +373,7 @@ export const sfx = {
     }
   }),
   // The umpire's chime after a rally: up for your point, down for theirs, a little run for a game or the match.
-  chime: on(1, (kind, delay = 0.45) => {
+  chime: on(2.4, (kind, delay = 0.45) => {
     const notes = {
         you: [659, 880],
         them: [659, 494],
@@ -375,7 +388,7 @@ export const sfx = {
     weight(to, { f: 230, f1: 130, dur: 0.05, gain: 0.55 });
     tone(to, { f: 520, f1: 330, dur: 0.03, gain: 0.3 });
   }),
-  beat: on(1, () => {
+  beat: on(1.4, () => {
     const to = spot(0, false, 0.1, 'crowd');
     for (const [delay, g] of [
       [0, 0.9],

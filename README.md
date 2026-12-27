@@ -63,6 +63,7 @@ Same gameplay, much more reward. The game already announces every hit, jump, das
 - [x] Effects system with one strength setting, and a "reduced motion" option
 - [x] Effects for each row above (except slow motion on a dive save and a camera lift on jumps)
 - [x] New sound set: several versions of each hit so none repeats, shoes, crowd, umpire calls, menu sounds, music
+- [x] The shuttle on the strings is modelled on measured recordings of real hits (`strings.js`): crisp, 400 to 3000 Hz, gone in 20 to 40 ms. Bass is for the full smash, the mat under big movements, and the crowd
 - [x] A crowd made of voices, hands and drums that reacts differently to a smash, a save, a long rally, a mistake and a win, and is as big as the hall
 - [x] Separate volume for effects, crowd and music
 - [x] Point-won and match-won celebrations
@@ -217,7 +218,7 @@ The menu has an **Editor** button while developing (`npm run dev`). A published 
 | `scene.js`, `room.js`                     | Court, hall, crowd                                                                                                                       |
 | `surface.js`, `picture.js`                | Materials, reflections, glow, automatic quality                                                                                          |
 | `touch.js`                                | Thumb controls                                                                                                                           |
-| `audio.js`, `crowd.js`                    | Sound, all generated in code; the people in the hall: their voices, and what they do at a smash, a save, a point, by size of hall        |
+| `audio.js`, `strings.js`, `crowd.js`      | Sound, all generated in code; the people in the hall: their voices, and what they do at a smash, a save, a point, by size of hall        |
 | `effects.js`, `juice.js`                  | What you see, hear and feel when something happens, and its settings. Juice goes here                                                    |
 | `juice-logic.js`                          | The sums behind the effects (streaks, volume, match point), tested without graphics                                                      |
 | `camera.js`, `stage.js`                   | Camera; renderer, hall and picture quality                                                                                               |
