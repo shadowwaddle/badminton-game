@@ -2,6 +2,7 @@
 // the pose is worked out here from a few points, so it costs next to nothing.
 import * as THREE from 'three';
 import { Character } from '../../player.js';
+import { box, merge } from '../../shapes.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   UP = V(0, 1, 0);
@@ -148,7 +149,22 @@ class Body {
   }
 }
 
-export const CHAIR = { x: 5.35, z: 1.7, turn: -Math.PI / 2, sit: true }; // one of the red chairs that stand there anyway
+export const SEAT = { x: 5.35, z: 1.7, turn: -Math.PI / 2, sit: true }, // the player's own, one of the red chairs that stand there
+  CHAIR = { x: 4.75, z: -0.8, turn: -Math.PI / 2 + 0.45, sit: true }; // the coach's, beside the net: a tablet shows no more of the side than that
+function chair() {
+  const red = 0xc23b38,
+    m = new THREE.Mesh(
+      merge([
+        box(0.46, 0.05, 0.44, red, 0, 0.45, 0),
+        box(0.46, 0.42, 0.05, red, 0, 0.72, -0.21),
+        ...[-0.2, 0.2].flatMap(a => [-0.19, 0.19].map(b => box(0.035, 0.45, 0.035, 0x9aa3a6, a, 0.22, b))),
+      ]),
+      new THREE.MeshLambertMaterial({ vertexColors: true }),
+    );
+  m.position.set(CHAIR.x, 0, CHAIR.z);
+  m.rotation.y = CHAIR.turn;
+  return m;
+}
 // The coach. Drawn plainly, once a frame at most: no ink, no shadow cast, no picture in the floor. Poses only change now and then.
 export class Coach {
   constructor(scene, look) {
@@ -160,9 +176,18 @@ export class Coach {
       o.castShadow = false;
       o.layers.set(0);
     });
+    // across the court a simple material does; close up, in the break, the real one
+    const { body } = this.man;
+    this.fine = body.material;
+    this.plain = new THREE.MeshLambertMaterial({ map: this.fine.map, side: THREE.DoubleSide });
+    scene.add((this.chair = chair()));
     this.sit(CHAIR);
   }
   sit(at) {
+    const { body } = this.man,
+      far = at === CHAIR;
+    body.material = far ? this.plain : this.fine;
+    body.receiveShadow = !far;
     this.body = new Body(at);
     this.mood = 'watch';
     this.until = 0;
@@ -187,6 +212,11 @@ export class Coach {
     this.wait = 0;
   }
   dispose() {
+    this.man.body.material = this.fine;
+    this.plain.dispose();
+    this.chair.removeFromParent();
+    this.chair.geometry.dispose();
+    this.chair.material.dispose();
     this.man.dispose();
   }
 }

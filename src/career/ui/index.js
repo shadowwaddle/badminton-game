@@ -102,6 +102,7 @@ export function initCareer({ enter, menu }) {
         crossroads: () => ['cross', views.crossroads(c)],
         ending: () => ['card', views.ending(c)],
       }[item.t]();
+    S.stage = name === 'break' ? stageOf(career.fixture(c)) : null;
     if (name === 'break') {
       if (!S.scene) breather(seat());
     } else S.scene?.end();
@@ -121,7 +122,8 @@ export function initCareer({ enter, menu }) {
     $('menu').hidden = true;
   }
   // Out of a match (or from the main menu) to the career screens.
-  let moving = false; // between a match and the screens: everybody stays dressed, and the hall stays up
+  let last = null, // the setup of the match that was on screen
+    moving = false; // between a match and the screens: everybody stays dressed, and the hall stays up
   function backstage() {
     moving = true;
     menu();
@@ -140,6 +142,8 @@ export function initCareer({ enter, menu }) {
     const words = views.finalWords(c, data);
     store();
     backstage();
+    dressUp(data.foe, last?.venue);
+    if (last) S.stage = stageOf(last);
     film(on => finale(data.won, data.champion, words, on), visit);
   }
   function next() {
@@ -321,6 +325,15 @@ export function initCareer({ enter, menu }) {
         },
       })),
   };
+  // won or lost from the editor, with the ending that a final has
+  if (EDITOR)
+    DO.settle = b => {
+      last = career.matchSetup(c);
+      career.editor.settle(c, !!b.dataset.won);
+      store();
+      curtain();
+      return false;
+    };
   const readName = () => ($('cr-name') ? (ui.draft.name = $('cr-name').value) : null);
   el.addEventListener('click', e => {
     if (S.scene && !S.scene.calm) return S.scene.end();
@@ -340,6 +353,7 @@ export function initCareer({ enter, menu }) {
     over = null;
     enter(game, short(c.name), them);
     live = extra;
+    last = extra.setup ?? null;
     live.game = game;
     $('hud').classList.toggle('drill', !!extra.drill);
   }

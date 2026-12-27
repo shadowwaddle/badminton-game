@@ -99,6 +99,5 @@ export function actions({ ui, get, copy, fresh, show }) {
       // none left in this chapter: on to its end
       if (!editor.toMatch(c)) editor.skipWeek(c);
     }),
-    settle: go((c, d) => editor.settle(c, !!d.won)),
   };
 }

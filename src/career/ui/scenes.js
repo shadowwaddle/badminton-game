@@ -6,7 +6,7 @@ import { Game } from '../../game.js';
 import { LEVELS } from '../../ai.js';
 import { makePose } from '../../character.js';
 import { turned, tint, merge } from '../../shapes.js';
-import { Body, CHAIR } from './figure.js';
+import { Body, CHAIR, SEAT } from './figure.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
   still = () => save.settings.effects !== 'Full', // less movement was asked for
@@ -302,7 +302,7 @@ export function finale(won, title, lines, { words, done }) {
 
 // The break between two games: you on the chair, the coach in front of you. Behind a screen that is read, so it is drawn at the pace of a menu.
 export function breather(coach) {
-  const you = new Body(CHAIR),
+  const you = new Body(SEAT),
     them = { x: 4.35, z: 1.95, turn: Math.PI / 2 + 0.25, sit: false };
   coach.sit(them);
   coach.mood = 'talk';
