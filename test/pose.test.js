@@ -7,6 +7,7 @@ import { seeded } from '../tools/simulate.js';
 import { legs } from '../tools/legs.js';
 import { PLAYS, BANK, strokeOf } from '../src/strokes.js';
 import { ORDER, sizeOf } from '../src/heights.js';
+import { survey } from '../tools/arms.js';
 
 test('a frame with a strange length never breaks a body', () => {
   const g = new Game({ level: LEVELS.Club, cpu: [true, true], rng: seeded(4) }),
@@ -429,4 +430,19 @@ test('defending a smash: a hop when it is close, a side lunge when it is wide, l
         }
       }
     }
+});
+
+test('arms do only what arms can: no joint turned too far, no hand through the body, no elbow swinging right round', () => {
+  PLAYS.forEach((play, i) => {
+    const rows = survey({ play, seconds: 40, seed: 3 + i, hand: i % 2 ? -1 : 1 });
+    for (const racket of [true, false]) {
+      const mine = rows.filter(r => r.racket === racket),
+        part = f => mine.filter(f).length / mine.length,
+        name = `${play}, ${racket ? 'racket' : 'free'} arm`;
+      assert.ok(part(r => r.strain > 0.5) < 0.02, `${name}: out of joint in ${part(r => r.strain > 0.5)} of frames`);
+      assert.ok(part(r => r.through) < 0.003, `${name}: hand in the body in ${part(r => r.through)}`);
+      assert.ok(part(r => r.swing > 0.5 && r.when !== 'hit') < 0.012, `${name}: elbow whips round`);
+      assert.ok(Math.max(...mine.map(r => r.wrist)) < 2.55, `${name}: wrist bent double`);
+    }
+  });
 });

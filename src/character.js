@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { DROP } from './game.js';
 import { entry, strokeOf, manner } from './strokes.js';
+import { fit, grip, elbow, WRIST } from './arm.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const mix = (a, b, t) => a.clone().lerp(b, t);
 const lerp = (a, b, t) => a + (b - a) * t,
@@ -928,6 +929,12 @@ function pose(p, game, m, dt) {
       .addScaledVector(up, -0.8)
       .addScaledVector(fwd, back ? 0.4 : -0.2),
     mixed = (a, b, u) => [...blend(a, b, u), mix(a[2] ?? elbow0, b[2] ?? elbow0, ease(u)).normalize()];
+  // Something low and close is met with the hand out in front of them and the racket down or across, not with the hand pulled back into the shoulder.
+  const close = to => {
+    const hand = back ? at(-0.1, -0.2, 0.4) : at(0.24, -0.26, 0.32),
+      d = to.clone().normalize();
+    return d.lerp(to.clone().sub(hand).normalize(), within((1.12 - to.length()) / 0.3, 0, 1)).normalize();
+  };
   let pose = pose0 ?? ready,
     exact = 0,
     snap = rally || wind >= 0 ? (settling ? 10 : 30) : 13; // no hurry between points, or straight after a stroke
@@ -940,7 +947,7 @@ function pose(p, game, m, dt) {
           ? pt.clone().sub(R).normalize().multiplyScalar(0.6).addScaledVector(up, 0.6).normalize()
           : held
             ? toward(pt.clone().sub(R), put(act.lag)[1])
-            : pt.clone().sub(R).normalize();
+            : close(pt.clone().sub(R));
     const through = put(act.lag)[2],
       hit = [
         ...(pt ? [pt.clone().addScaledVector(dir, -HEAD).sub(R), dir] : [at(0.1, 0.25, 0.4), dir]),
@@ -1022,17 +1029,48 @@ function pose(p, game, m, dt) {
   const k = Math.max(damp(snap, dt), exact);
   m.arm.lerp(pose[0], k);
   m.dir.lerp(pose[1], k).normalize();
-  const bendy = (m.bendy ??= [{}, {}]);
-  bendy[1].most = sw || setting ? 9 : 9 * dt; // in a swing it goes where it must
-  bendy[0].most = sw || setting ? 9 : 9 * dt;
-  const [elbowR, handR] = bend(R, R.clone().add(m.arm), 0.29, 0.3, m.pole, bendy[1]);
+  // Arms are worked out as the shoulder sees them (arm.js), so that they only ever do what an arm can do, however the body leans.
+  const spine = chest.clone().sub(hip).normalize();
+  spine.addScaledVector(right, -spine.dot(right)).normalize();
+  const front_ = V().crossVectors(spine, right).normalize();
+  if (front_.dot(fwd) < 0) front_.negate();
+  const limb = (i, S, to, want, stick, meet) => {
+    const o = i ? 1 : -1,
+      see = v => [v.dot(right) * o, v.dot(spine), v.dot(front_)],
+      place = ([x, y, z]) =>
+        S.clone()
+          .addScaledVector(right, x * o)
+          .addScaledVector(spine, y)
+          .addScaledVector(front_, z),
+      kept = (m.limbs ??= [null, null]);
+    let h = fit(see(to));
+    if (meet) h = grip(h, see(meet), HEAD, exact);
+    const e = elbow(h, see(want), kept[i], stick && see(stick), (sw && t < 0.2 ? 42 : 13) * Math.max(dt, 0.004));
+    kept[i] = e.map(v => v / 0.29);
+    return [place(e), place(h)];
+  };
+  const [elbowR, handR] = limb(1, R, m.arm, m.pole, m.dir, pt && exact > 0 ? pt.clone().sub(R) : null);
   const racket = m.dir.clone();
   if (pt && exact > 0) racket.lerp(pt.clone().sub(handR).normalize(), exact).normalize(); // strings meet the shuttle
+  {
+    // A wrist only cocks so far, a little further where it meets the shuttle.
+    const f = handR.clone().sub(elbowR).normalize(),
+      off = f.angleTo(racket),
+      too = off - lerp(WRIST, 2.5, exact);
+    if (too > 0) racket.applyAxisAngle(racket.clone().cross(f).normalize(), too);
+  }
 
   // Free arm points at the shuttle on overheads, counterbalances otherwise.
   const L = shoulders[0],
     let0 = serving && p.key && fore > 0.5 && wind > DROP,
     hand = serving ? game.serveHold() : sh; // the fingers open and stay where they were
+  // Away from where they lunge, for balance, but never across their own chest: then it goes out to the side instead.
+  const trailing = () => {
+    const to = dirD.clone().multiplyScalar(-1),
+      out = -to.dot(right);
+    if (out < 0.55) to.addScaledVector(right, out - 0.55);
+    return to.setLength(0.52 * Math.min(1.1, how.air)).addScaledVector(up, 0.06);
+  };
   const leftTo =
     (serving || holds) && !(holds && stoopU > 0 && stoopU < 0.12)
       ? V(hand.x, hand.y + (let0 ? 0.05 : 0.02), hand.z).sub(L)
@@ -1053,10 +1091,7 @@ function pose(p, game, m, dt) {
                     ? at(-0.16, 0.02 + Math.max(0, Math.sin(since * 11)) * 0.14, 0.32)
                     : at(-0.1, -0.54, 0.04)
                   : lunging && !diving
-                    ? dirD
-                        .clone()
-                        .multiplyScalar(-0.5 * Math.min(1.1, how.air))
-                        .addScaledVector(up, 0.12)
+                    ? trailing()
                     : diving
                       ? dirD.clone().multiplyScalar(0.2).addScaledVector(up, -0.3).addScaledVector(right, -0.25)
                       : air || hop > 0.2
@@ -1085,14 +1120,7 @@ function pose(p, game, m, dt) {
     if (holds && m.grab < 0.9) go.clampLength(0, Math.min(far, (2 + m.grab * 7) * dt)); // reaching down for it, faster and faster
     m.free.add(go);
   }
-  const [elbowL, handL] = bend(
-    L,
-    L.clone().add(m.free),
-    0.29,
-    0.3,
-    right.clone().multiplyScalar(-0.6).addScaledVector(up, -0.8),
-    bendy[0],
-  );
+  const [elbowL, handL] = limb(0, L, m.free, right.clone().multiplyScalar(-0.6).addScaledVector(up, -0.8));
   const foe = game.players[1 - p.index],
     eyes = serving
       ? wind > 0.3 && fore > 0.5
