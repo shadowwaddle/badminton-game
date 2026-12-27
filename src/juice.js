@@ -414,6 +414,7 @@ export function react(e) {
       if (mine) buzz(90);
     }
     rib.life = 0;
+    if (smash) shuttle.past = []; // the streak starts at the racket, not up where the shuttle came from
     if (!fx) return;
     // kick of the camera: much more for your own smash than for theirs
     const kick = stick ? 0.16 : smash ? (0.3 + power * 1.7) * (mine ? 1 : 0.45) : 0;

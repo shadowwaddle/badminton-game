@@ -890,8 +890,8 @@ export class Game {
     const a = sample(traj, t),
       b = sample(traj, t - 1 / 60),
       pace = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 60,
-      by = clamp((pace - 13) / 16, 0, 1) * clamp(1.25 - q, 0.3, 1);
-    if (by < 0.15) return;
+      by = clamp((this.last.kmh - 220) / 150, 0, 1) * clamp((pace - 8) / 9, 0, 1) * clamp(1.3 - q, 0.4, 1);
+    if (by < 0.2) return;
     p.jarred = { at: t, by };
     this.emit('jarred', { player: p.index, by });
   }

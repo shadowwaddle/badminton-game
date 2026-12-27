@@ -145,3 +145,29 @@ test('computer players load their legs from County up, and never below', () => {
   assert.ok(seen('County') > 0);
   assert.ok(seen('Elite') > 2);
 });
+
+test('only a hard smash jars the racket of whoever keeps it out, and it never holds them up', () => {
+  const block = (kmh, name) => {
+    const { g, p } = lifted();
+    g.launch(
+      g.players[1],
+      { x: 0, y: 2.8, z: -4 },
+      { x: 0.3, z: 4 },
+      { kind: 'smash', speed: kmh / 3.6, deepest: 6 },
+      1,
+      name,
+      0.06,
+      0,
+    );
+    g.last.kmh = kmh;
+    g.events.length = 0;
+    const free = p.freeAt,
+      t = g.traj.pts.find(q => q.z > 2.6).t;
+    g.jar(p, g.traj, t, 0.4);
+    assert.equal(p.freeAt, free);
+    return g.events.find(e => e.type === 'jarred')?.by ?? 0;
+  };
+  assert.equal(block(190, 'Smash'), 0);
+  assert.equal(block(380, 'Clear'), 0);
+  assert.ok(block(380, 'Jump smash') > block(300, 'Smash') && block(380, 'Jump smash') > 0.5);
+});

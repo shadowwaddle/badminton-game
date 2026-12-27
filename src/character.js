@@ -403,8 +403,8 @@ function pose(p, game, m, dt) {
   // Knocked back by a smash they only just kept out: hips and shoulders give, and the racket is driven back and shivers.
   const since0 = p.jarred ? now - p.jarred.at : 9,
     jar = since0 >= 0 && since0 < 0.5 ? p.jarred.by * Math.min(1, since0 / 0.05) * (1 - since0 / 0.5) ** 1.5 : 0;
-  hip.addScaledVector(fwd0, -0.17 * jar);
-  lean.addScaledVector(fwd0, -0.24 * jar);
+  hip.addScaledVector(fwd0, -0.2 * jar);
+  lean.addScaledVector(fwd0, -0.34 * jar);
   let chest = hip.clone().addScaledVector(up, 0.47).add(lean);
   if (stoop > 0.01) chest.lerp(hip.clone().addScaledVector(fwd, 0.4).addScaledVector(up, 0.27), stoop);
   const dirD = dirT ? V(dirT.x, 0, dirT.z) : m.legs ? V(m.legs.x, 0, m.legs.z) : fwd0;
@@ -813,11 +813,11 @@ function pose(p, game, m, dt) {
     pose = [
       pose[0]
         .clone()
-        .addScaledVector(fwd, -0.26 * jar)
+        .addScaledVector(fwd, -0.34 * jar)
         .addScaledVector(up, 0.05 * shiver),
       pose[1]
         .clone()
-        .addScaledVector(fwd, -0.9 * jar)
+        .addScaledVector(fwd, -1.5 * jar)
         .addScaledVector(right, 0.45 * shiver)
         .normalize(),
       pose[2],

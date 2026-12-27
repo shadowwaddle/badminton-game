@@ -50,14 +50,15 @@ export function smash(charge, { depth = 4.2, seed = 1 } = {}) {
   }
   return null;
 }
-export function duel(level, matches) {
+// who: 1 only one side charges, 0 nobody does (the same matches, to compare with)
+export function duel(level, matches, who = 1) {
   const won = [0, 0],
     n = { bend: 0, jump: 0, smash: 0, winner: 0 };
   for (let s = 1; s <= matches; s++) {
     const g = new Game({ level: LEVELS[level], cpu: [true, true], rng: seeded(s * 31), target: 11 }),
       plain = s % 2,
       under = g.under;
-    g.under = (p, ...a) => p.index !== plain && under.call(g, p, ...a);
+    g.under = (p, ...a) => who && p.index !== plain && under.call(g, p, ...a);
     let big = false;
     while (g.phase !== 'over') {
       g.step(1 / 120);
