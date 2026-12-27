@@ -1,5 +1,6 @@
 // The extra reward on top of the match: particles, streaks, the camera's kick, callouts, the crowd, and the settings that tone it all down.
 // Everything here is for show and hangs off events the rules already announce. Pools are made once; nothing is created while playing.
+import { ducking } from './ai.js';
 import * as THREE from 'three';
 import './juice.css';
 import { sfx, unlock, sleep, setVolumes, setHall, crowdBed, music } from './audio.js';
@@ -556,8 +557,14 @@ export function react(e) {
     }
   } else if (e.type === 'next') {
     smashes = 0;
+    const foe = g.players[1],
+      onto = foe.level?.wits ? ducking(foe) : 0; // a career opponent who has learned what is coming: say so, once for each time
+    if (onto < 0.2) foe.warned = false;
     if (matchPoint(g.score, g.games, g.target, g.win) >= 0) callout('Match point');
-    else if (Math.random() < 0.55) sfx.crowd('wait', 0.5);
+    else if (onto > 0.6 && !foe.warned) {
+      foe.warned = true;
+      callout('They expect the smash');
+    } else if (Math.random() < 0.55) sfx.crowd('wait', 0.5);
   }
 }
 const you = () => S.game.players[0];

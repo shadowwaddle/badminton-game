@@ -30,6 +30,7 @@ function plan(game, p, pt) {
     x0 = foe.x + foe.vx * 0.3,
     z0 = Math.abs(foe.z + foe.vz * 0.3),
     rushed = Math.hypot(p.x, Math.abs(p.z) - 3.8) > 2 && pt.y < 1.2;
+  const wary = 1 - 0.65 * p.level.wits * ducking(p);
   let best = null;
   for (const [key, shot] of Object.entries(SHOTS)) {
     if (key === 'smash' && !(depth > 2 ? pt.y > 1.9 && depth < 5.4 : pt.y > 1.5)) continue;
@@ -39,7 +40,7 @@ function plan(game, p, pt) {
         run = Math.hypot(x * 2.3 - x0, shot.z - z0);
       let worth = run / (shot.time + 0.4);
       if (key === 'smash') worth *= depth < 4.4 ? 1.5 : 1.15;
-      if (key === 'clear' && rushed) worth *= 1.8; // buy time to get back
+      if (key === 'clear') worth *= (rushed ? 1.8 : 1) * wary; // buys time to get back, unless it is only going to be smashed
       if (side === -foe.side * foe.hand) worth *= 1.08; // their backhand
       worth *= 0.8 + rng() * 0.4; // never the same answer every time
       if (!best || worth > best.worth) best = { key, x, worth };
@@ -50,16 +51,25 @@ function plan(game, p, pt) {
 // Where the other one keeps hitting. They wait a little that way, and are quicker off the mark for a shot they expected.
 // Somebody who mixes their shots gives nothing away.
 const sure = (v = 0) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.4) * 1.67; // only a clear habit counts
-function study(p, land) {
-  const book = (p.book ??= { x: 0, deep: 0 }),
+function study(p, land, last) {
+  const book = (p.book ??= { x: 0, deep: 0, smash: 0.3 }),
     x = clamp(land.x / 2, -1, 1),
     z = Math.abs(land.z),
     deep = z > 4.8 ? 1 : z < 2.8 ? -1 : 0,
     expected = Math.max(0, sure(book.x) * x) * 0.5 + Math.max(0, sure(book.deep) * deep) * 0.5;
   book.x += (x - book.x) * 0.25;
   book.deep += (deep - book.deep) * 0.25;
+  // what they do with a high one: only overhead shots count
+  const smashed = /smash/i.test(last?.name ?? '');
+  if (smashed) return Math.max(expected, ducking(p) * KNOWN, noted(book, 1));
+  if (/clear|drop/i.test(last?.name ?? '')) noted(book, 0);
   return expected;
 }
+// Somebody who smashes nearly every high shuttle is expected to: whoever has wits starts early, waits a step deeper and stops lifting to them.
+// Mixing in clears and drops makes them forget it again. 0 to 1.
+const KNOWN = 2.2; // how much more a smash they saw coming is worth than any other shot they expected
+const noted = (book, v) => ((book.smash += (v - book.smash) * 0.2), 0);
+export const ducking = p => clamp(((p.book?.smash ?? 0) - 0.45) / 0.35, 0, 1);
 
 function choose(game, p, pt) {
   if (p.level.wits && game.rng() < p.level.wits * 0.85) return plan(game, p, pt);
@@ -67,7 +77,8 @@ function choose(game, p, pt) {
     { level } = p,
     foe = game.players[1 - p.index],
     depth = Math.abs(pt.z),
-    foeDepth = Math.abs(foe.z);
+    foeDepth = Math.abs(foe.z),
+    wary = 1 - 0.65 * (level.wits ?? 0) * ducking(p);
   const up = clamp((4 - foeDepth) / 2, 0, 1),
     think = rng() < level.smart; // how far up the court they have been drawn
   let key;
@@ -75,19 +86,19 @@ function choose(game, p, pt) {
     key = pick(rng, [
       ['smash', level.attack * (depth < 4.4 ? 1.6 + 2.4 * level.smart : depth < 5.2 ? 1.6 : 0.8)],
       ['drop', think ? 0.15 + 0.6 * (1 - up) : 0.35],
-      ['clear', think ? 0.15 + 0.7 * up : 0.35],
+      ['clear', (think ? 0.15 + 0.7 * up : 0.35) * wary],
     ]);
   else if (depth < 2 && pt.y > 1.62) key = 'smash';
   else if (depth < 3)
     key = pick(rng, [
       ['drop', think ? 0.2 + 0.6 * (1 - up) : 0.45],
       ['smash', (pt.y > 0.8 ? 0.35 : 0.1) * (think ? 0.4 + 2 * up : 1)],
-      ['clear', pt.y < 0.9 ? 0.5 : 0.25],
+      ['clear', (pt.y < 0.9 ? 0.5 : 0.25) * wary],
       ['drive', pt.y > 1.2 ? 0.1 : 0.02],
     ]);
   else
     key = pick(rng, [
-      ['clear', pt.y < 1 ? 0.75 : 0.35],
+      ['clear', (pt.y < 1 ? 0.75 : 0.35) * wary],
       ['drive', pt.y > 1 ? 0.5 : 0.1],
       ['drop', 0.35],
     ]);
@@ -133,7 +144,7 @@ export function think(game, p) {
     const b = game.baseOf(p);
     const { wits = 0 } = level,
       lean = { x: sure(p.book?.x), deep: sure(p.book?.deep) };
-    return goTo(b.x + wits * 0.6 * lean.x, b.z + p.side * wits * 0.6 * lean.deep, 0.35);
+    return goTo(b.x + wits * 0.6 * lean.x, b.z + p.side * wits * (0.6 * lean.deep + 0.35 * ducking(p)), 0.35);
   }
 
   p.ai ??= {
@@ -143,9 +154,10 @@ export function think(game, p) {
     leave:
       (Math.abs(game.traj.land.x) > 2.59 + 0.12 || Math.abs(game.traj.land.z) > 6.7 + 0.12) &&
       rng() < 0.35 + level.smart * 0.6,
-    known: level.wits ? level.wits * study(p, game.traj.land) : 0,
+    known: level.wits ? level.wits * study(p, game.traj.land, game.last) : 0,
   };
-  if (game.traj.net === 'net' || now < p.ai.reactAt - 0.1 * p.ai.known) return stay;
+  if (game.traj.net === 'net' || now < Math.max(game.traj.pts[0].t + 0.06, p.ai.reactAt - 0.1 * p.ai.known))
+    return stay; // expecting it is a head start, never seeing it before it is hit
   const i = game.intercept(p, !!p.step?.dash),
     c = game.contact(p);
   if (p.load) {
