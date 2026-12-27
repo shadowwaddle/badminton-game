@@ -42,7 +42,7 @@ const PLAIN = { spurt: 1, swing: 1, reachy: 1, steep: 1, settle: 1, linger: 1, g
 // arm: how far and how high they reach beside somebody of medium height (heights.js)
 export function abilities(stats = {}, traits = [], height) {
   const out = { ...PLAIN, arm: sizeOf(height), guard: heightOf(height).guard },
-    grown = heightOf(height).stats;
+    { stats: grown, does = {} } = heightOf(height);
   for (const [stat, effects] of Object.entries(RANGE)) {
     const n = Math.max(1, Math.min(10, stats[stat] ?? STANDARD)) + (grown[stat] ?? 0);
     for (const [k, [low, high]] of Object.entries(effects))
@@ -51,6 +51,7 @@ export function abilities(stats = {}, traits = [], height) {
           ? 1 + ((low - 1) * (STANDARD - n)) / (STANDARD - 1)
           : 1 + ((high - 1) * (n - STANDARD)) / (10 - STANDARD);
   }
+  for (const [k, v] of Object.entries(does)) out[k] *= v;
   for (const t of traits) for (const [k, v] of Object.entries(TRAITS[t].does)) out[k] *= v;
   return out;
 }

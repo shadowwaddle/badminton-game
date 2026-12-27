@@ -1,20 +1,23 @@
 // How tall somebody is, and what that is worth on court. A choice, not a prize: tools/heights.js plays them against each other to keep them level.
 // Tall: reaches further, meets the shuttle higher and hits harder, but is slower off the mark. Short: first to everything, with a little less behind the
 // smash, and down there already when one comes back. guard: how fast, how wide and how steadily they meet somebody else's smash (guard() in game.js).
+// does: a light body is cheap to throw about; the same names as in stats.js, times what they would be.
 // stats: points on the scale of ten, on top of what has been trained, even past the ends of it. No graphics.
 export const HEIGHTS = {
   short: {
     cm: 160,
     name: 'Short',
-    tag: 'First to everything, and hard to smash past.',
+    tag: 'Jumps and dashes all day without tiring, and hard to smash past.',
     guard: 1.2,
+    does: { legs: 0.6, spurt: 0.75, leap: 1.1, settle: 0.75 },
     stats: { speed: 1.5, footwork: 1.5, stamina: 1, smash: -0.5 },
   },
   compact: {
     cm: 168,
     name: 'Compact',
-    tag: 'Light feet, a good guard, and still a proper smash.',
+    tag: 'Light feet, easy jumps, a good guard, and still a proper smash.',
     guard: 1.1,
+    does: { legs: 0.8, spurt: 0.88, leap: 1.05, settle: 0.88 },
     stats: { speed: 0.5, footwork: 1, smash: -0.5 },
   },
   medium: { cm: 176, name: 'Medium', tag: 'No weak side.', guard: 1, stats: {} },

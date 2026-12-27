@@ -53,6 +53,15 @@ test('a fast smash is easier for a short one to keep out, a slow one is no diffe
   assert.equal(guardOf('medium'), 6);
 });
 
+test('short ones can jump about: it costs them far less', () => {
+  const cost = ORDER.map(h => abilities(evenStats(), [], h)).map(a => [a.tire * a.legs, a.tire * a.spurt, 1 / a.leap]);
+  for (const i of [0, 1, 2]) {
+    assert.ok(cost[0][i] < cost[1][i] && cost[1][i] < cost[2][i]);
+    assert.equal(cost[2][i], 1);
+  }
+  assert.ok(cost[0][0] < 0.62, 'a jump for a short one');
+});
+
 test('the rules give long arms their reach', () => {
   const g = new Game({ level: LEVELS.Club, heights: ['short', 'towering'] });
   assert.ok(Math.abs(g.reach(g.players[0]) - REACH * (160 / 176)) < 1e-9);
