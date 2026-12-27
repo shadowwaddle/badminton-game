@@ -1,7 +1,7 @@
 // Plays whole careers without graphics: how often does a player win in each chapter, and is there a wall or a build that breaks it?
 // The human is not the computer. A middling computer player (Club) stands in for them, with sensible weekly choices, so these numbers say how the
 // career rises, not how hard a real person will find it.
-// Usage: node tools/ladder.js [careers] [path]   or   node tools/ladder.js builds [careers]
+// Usage: node tools/ladder.js [careers] [path], or: node tools/ladder.js builds [careers], or: node tools/ladder.js diff [careers]
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -11,15 +11,34 @@ import * as career from '../src/career/index.js';
 import { seeded } from './simulate.js';
 
 export const STANDIN = LEVELS.Club;
-export function playMatch(setup, rng) {
-  const g = new Game({ ...setup.options, levels: [STANDIN, setup.options.levels[1]], cpu: [true, true], rng }),
-    tally = career.newTally();
-  for (let i = 0; i < 120 * 60 * 40 && g.phase !== 'over'; i++) {
-    g.step(1 / 120);
-    for (const e of g.events.splice(0)) career.tally(tally, e, g);
-  }
+// who plays each difficulty in the report: somebody who picks hard is a better player
+const TRIALS = [
+  ['easy', 'Beginner'],
+  ['easy', 'Club'],
+  ['medium', 'Club'],
+  ['hard', 'Club'],
+  ['hard', 'County'],
+];
+// Game by game, as on screen: between two games of a best of three both get their breath back.
+export function playMatch(setup, rng, standin = STANDIN) {
+  const tally = career.newTally(),
+    games = [];
+  let g;
+  do {
+    g = new Game({ ...setup.options, levels: [standin, setup.options.levels[1]], cpu: [true, true], rng });
+    career.carryOn(g, games);
+    const had = games.length;
+    for (let i = 0; i < 120 * 60 * 40 && games.length === had; i++) {
+      g.step(1 / 120);
+      for (const e of g.events.splice(0)) {
+        career.tally(tally, e, g);
+        if (e.type === 'game' || e.type === 'match') games.push(e.score);
+      }
+    }
+    if (games.length === had) break;
+  } while (g.phase !== 'over');
   const won = g.games[0] > g.games[1];
-  return { won, score: [...g.score], tally };
+  return { won, score: setup.win > 1 ? career.gamesWon(games) : [...games[0]], games, tally };
 }
 // No shuttle is struck: a coin toss that leans with the stats. For tests of the story.
 export function tossMatch(setup, rng, p = 0.6) {
@@ -27,7 +46,9 @@ export function tossMatch(setup, rng, p = 0.6) {
     low = Math.floor(rng() * (setup.target - 1)),
     tally = career.newTally();
   Object.assign(tally, { long: 2, perfect: 6, net: 3, smash: 2, clean: 3, run: 3, tidy: 2 });
-  return { won, score: won ? [setup.target, low] : [low, setup.target], tally };
+  const top = setup.win > 1 ? 2 : setup.target,
+    less = setup.win > 1 ? low % 2 : low;
+  return { won, score: won ? [top, less] : [less, top], tally };
 }
 
 const ORDER = ['speed', 'control', 'smash', 'footwork', 'stamina', 'timing', 'jump'];
@@ -82,9 +103,20 @@ function plan(c, build, rng) {
 }
 
 // Plays one career. path: which way to go at the crossroads. play: how a match is decided.
-export function run(seed, { path = null, build = 'sensible', play = playMatch, limit = 600, pick = null } = {}) {
+export function run(
+  seed,
+  {
+    path = null,
+    build = 'sensible',
+    play = playMatch,
+    limit = 600,
+    pick = null,
+    diff = 'medium',
+    standin = 'Club',
+  } = {},
+) {
   const rng = seeded(seed * 7919 + 3),
-    c = career.newCareer({ seed }),
+    c = career.newCareer({ seed, diff }),
     chapters = {},
     spec = BUILDS[build],
     matches = [];
@@ -107,12 +139,22 @@ export function run(seed, { path = null, build = 'sensible', play = playMatch, l
       continue;
     } else if (item.t === 'match') {
       const setup = career.matchSetup(c),
-        result = play(setup, rng),
-        s = (chapters[c.ch] ??= { played: 0, won: 0, worst: 0, stats: 0, foes: 0, goals: 0, seasons: 0 });
+        result = play(setup, rng, LEVELS[standin]),
+        s = (chapters[c.ch] ??= {
+          played: 0,
+          won: 0,
+          worst: 0,
+          stats: 0,
+          foes: 0,
+          goals: 0,
+          seasons: 0,
+          levels: [0, 0, 0],
+        });
       s.stats = career.average(c.stats);
       s.foes = career.powerNow(c);
       s.seasons = c.again + 1;
       s.played++;
+      s.levels[setup.level]++;
       if (result.won) s.won++;
       losses = result.won ? 0 : losses + 1;
       s.worst = Math.max(s.worst, losses);
@@ -189,6 +231,7 @@ if (process.argv[1] === me) {
             `seasons ${(sum('seasons') / q.length).toFixed(1)}`,
             `goals ${((100 * sum('goals')) / sum('played')).toFixed(0)}%`,
             `worst run ${Math.max(...q.map(x => x.worst))}`,
+            `ordinary, big, huge ${[0, 1, 2].map(l => (q.reduce((a, x) => a + x.levels[l], 0) / q.length).toFixed(1)).join(' ')}`,
           );
         }
         const count = k => runs.reduce((o, r) => ((o[r[k]] = (o[r[k]] ?? 0) + 1), o), {});
@@ -200,7 +243,16 @@ if (process.argv[1] === me) {
         );
       };
     const seeds = n => Array.from({ length: n }, (_, i) => i + 1);
-    if (mode === 'builds') {
+    if (mode === 'diff') {
+      const n = +(arg ?? 4),
+        paths = ['college', 'academy', 'pro'],
+        runs = await all(
+          TRIALS.flatMap(([diff, standin]) =>
+            seeds(n).map(seed => ({ seed, opt: { diff, standin, path: paths[seed % 3] } })),
+          ),
+        );
+      TRIALS.forEach(([diff, standin], i) => report(`${diff}, played by ${standin}`, runs.slice(i * n, (i + 1) * n)));
+    } else if (mode === 'builds') {
       const n = +(arg ?? 3),
         kinds = Object.keys(BUILDS),
         runs = await all(kinds.flatMap(build => seeds(n).map(seed => ({ seed, opt: { build } }))));

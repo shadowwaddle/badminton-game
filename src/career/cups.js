@@ -71,6 +71,11 @@ export function playRound(c, cup, result) {
       m.score = m.a === 'you' ? result.score : [result.score[1], result.score[0]];
     } else {
       Object.assign(m, simulateMatch(c, m.a, m.b, targetFor(c, final)));
+      // finals are best of three: a close one went to the third game
+      if (final) {
+        const close = Math.min(...m.score) > targetFor(c, final) * 0.6 ? 1 : 0;
+        m.score = m.score[0] > m.score[1] ? [2, close] : [close, 2];
+      }
       // Nico gets to the final if you are still in it
       if (!cup.out && (m.a === 'nico' || m.b === 'nico') && !final && m.winner !== 'nico') {
         m.winner = 'nico';
