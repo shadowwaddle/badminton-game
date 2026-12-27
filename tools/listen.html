@@ -86,7 +86,7 @@
         const v = /mash/.test(name) ? (kmh > 200 ? 1 : 0.8) : Math.min(0.65, 0.1 + kmh / 320);
         setHits(which);
         sfx.whip(v, 0.1, 0, false);
-        setTimeout(() => (sfx.hit(kmh, 0.9, name, 0, false), /mash/.test(name) && sfx.whip(v, 0, 0, false)), 100);
+        setTimeout(() => sfx.hit(kmh, 0.9, name, 0, false), 100);
       });
     button(row, 'A rally', () => {
       setHits(which);
@@ -102,6 +102,19 @@
       ].forEach(([k, n], i) => setTimeout(() => sfx.hit(k, 0.9, n, i % 2 ? 1 : -1, i % 2 === 1), i * 750));
     });
   }
+  {
+    const h = document.createElement('h2'),
+      row = document.createElement('div');
+    h.textContent = 'Only the racket through the air';
+    row.className = 'row';
+    document.getElementById('hits').append(h, row);
+    for (const [name, v] of [
+      ['Drop', 0.35],
+      ['Clear', 0.7],
+      ['Full smash', 1],
+    ])
+      button(row, name, () => sfx.whip(v, 0.13, 0, false));
+  }
   for (const [name, hall] of [
     ['School gym', { crowd: 0.18, importance: 0, kind: 'school' }],
     ['Club hall', { crowd: 0.45, importance: 1, kind: 'club' }],
@@ -112,15 +125,7 @@
     sfx.rise(0.3);
     setTimeout(() => (sfx.rise(1), sfx.jump(0, false, 1)), 900);
     setTimeout(() => sfx.whip(1, 0.1, 0, false), 1300);
-    setTimeout(
-      () => (
-        sfx.fall(0.05),
-        sfx.hit(385, 1, 'Jump smash', 0, false),
-        sfx.whip(1, 0, 0, false),
-        sfx.crowd('smash', 1, true)
-      ),
-      1400,
-    );
+    setTimeout(() => (sfx.fall(0.05), sfx.hit(385, 1, 'Jump smash', 0, false), sfx.crowd('smash', 1, true)), 1400);
   });
   for (const [name, kind, v] of [
     ['Smash', 'smash', 0.8],

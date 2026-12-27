@@ -1,13 +1,13 @@
-// All sound is synthesised, but for five recorded hits and six swings (sounds/). A bus for every kind, each with its own volume, a short hall echo
+// All sound is synthesised, but for five recorded hits (sounds/). A bus for every kind, each with its own volume, a short hall echo
 // shared between the first two, and a compressor at the end.
 import { pickVariant, pingPitch, volumeGain } from './juice-logic.js';
 import { HITS, RATE, pock } from './strings.js';
+import { swish } from './swish.js';
 import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
 let ctx, noiseBuf, buses, sends, bed, echo, hits, master, others, slap;
-let flying = [null, null]; // the swing in the air on either side of the net: a new one takes its place
 let takes = [], // real hits, once they are loaded
-  swings = []; // and real rackets swung through the air
+  swishes = []; // a racket through the air: slow, brisk and hard, a few takes of each
 let hushed = 0; // until when the hall holds its breath
 let quiet = 0; // until when the crowd is busy with its last shout
 // Every kind of sound has a volume of its own, 0 to 4, and `all` is over the lot. The numbers are how loud each is at full, measured against the others.
@@ -141,39 +141,32 @@ export function wire(c) {
       b.copyToChannel(pock(kind).subarray(0, b.length), 0);
       return b;
     });
-  flying = [null, null];
+  swishes = [0.3, 0.65, 1].map(v =>
+    Array.from({ length: 5 }, () => {
+      const { sound, peak } = swish(RATE, v),
+        buffer = c.createBuffer(1, sound.length, RATE);
+      buffer.copyToChannel(sound, 0);
+      return { buffer, peak };
+    }),
+  );
   takes = [];
-  swings = [];
   loaded = tapes(c);
   setVolumes(volumes);
   setHall(hallNow());
 }
-// Five real hits and six real swings from recordings in the public domain (sources in the README), cut out and evened by hand.
+// Five real hits from recordings in the public domain (sources in the README), cut out and evened by hand.
 let loaded = null;
 const HIT_TAPES = [
-    new URL('./sounds/hit-1.wav', import.meta.url),
-    new URL('./sounds/hit-2.wav', import.meta.url),
-    new URL('./sounds/hit-3.wav', import.meta.url),
-    new URL('./sounds/hit-4.wav', import.meta.url),
-    new URL('./sounds/hit-5.wav', import.meta.url),
-  ],
-  // the quick, bright ones first
-  SWING_TAPES = [
-    new URL('./sounds/swing-2.wav', import.meta.url),
-    new URL('./sounds/swing-5.wav', import.meta.url),
-    new URL('./sounds/swing-6.wav', import.meta.url),
-    new URL('./sounds/swing-1.wav', import.meta.url),
-    new URL('./sounds/swing-3.wav', import.meta.url),
-    new URL('./sounds/swing-4.wav', import.meta.url),
-  ];
+  new URL('./sounds/hit-1.wav', import.meta.url),
+  new URL('./sounds/hit-2.wav', import.meta.url),
+  new URL('./sounds/hit-3.wav', import.meta.url),
+  new URL('./sounds/hit-4.wav', import.meta.url),
+  new URL('./sounds/hit-5.wav', import.meta.url),
+];
 const tapes = c =>
-  Promise.all(
-    [HIT_TAPES, SWING_TAPES].map(list =>
-      Promise.all(list.map(async u => c.decodeAudioData(await (await fetch(u)).arrayBuffer()))),
-    ),
-  ).then(
-    ([a, b]) => {
-      if (c === ctx) [takes, swings] = [a, b];
+  Promise.all(HIT_TAPES.map(async u => c.decodeAudioData(await (await fetch(u)).arrayBuffer()))).then(
+    list => {
+      if (c === ctx) takes = list;
     },
     () => {}, // without them the made ones play
   );
@@ -402,48 +395,24 @@ const stomp = (v, delay) => {
     noise(to, { dur: 0.06, f: rnd(150, 280), q: 0.7, gain: v * 0.22, delay: t });
   }
 };
-// A racket cutting the air: it whistles up to the shuttle and is loudest just as it gets there. The recordings all peak 0.11 seconds in, so one is started
-// early enough to peak `lead` seconds from now, or further along if there is no time left. v: how hard the swing is, 0 to 1.
-const PEAK = 0.11;
+// A racket cutting the air: one long breath of it, loudest `lead` seconds from now, or already past its loudest part if there is no time left. v: how hard
+// the swing is, 0 to 1. A soft shot is a soft one, but it is heard.
 function whip(v, lead, x, far) {
   const s = ctx.createBufferSource(),
     g = ctx.createGain(),
     p = ctx.createStereoPanner(),
     t = ctx.currentTime,
-    speed = (0.8 + v * 0.5) * rnd(0.94, 1.06),
-    before = PEAK / speed, // how long it takes to its peak at this speed
-    skip = Math.max(0, before - Math.max(0, lead));
-  if (swings.length) s.buffer = v > 0.6 ? version('whip', swings.slice(0, 3)) : version('swing', swings.slice(3));
-  else s.buffer = noiseBuf;
+    made = version(`swish${v > 0.8 ? 2 : v > 0.45 ? 1 : 0}`, swishes[v > 0.8 ? 2 : v > 0.45 ? 1 : 0]),
+    speed = rnd(0.95, 1.05),
+    skip = Math.max(0, made.peak / speed - Math.max(0, lead)),
+    wait = Math.max(0, lead - made.peak / speed);
+  s.buffer = made.buffer;
   s.playbackRate.value = speed;
   p.pan.value = Math.max(-0.7, Math.min(0.7, x / 5));
-  const loud = (0.14 + v * v * 1.15) * (far ? 0.5 : 1),
-    top = t + before - skip;
-  if (swings.length) {
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(loud, t + Math.min(0.004, Math.max(0.001, lead)));
-    s.connect(g);
-  } else {
-    // until the recordings are here: noise through a rising band
-    const b = ctx.createBiquadFilter();
-    b.type = 'bandpass';
-    b.Q.value = 1.4;
-    b.frequency.setValueAtTime(900, t);
-    b.frequency.exponentialRampToValueAtTime(3400, top + 0.005);
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.exponentialRampToValueAtTime(loud * 0.35, top + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.001, top + 0.07);
-    s.connect(b).connect(g);
-  }
-  g.connect(p).connect(buses.swing);
-  const other = flying[far ? 1 : 0];
-  if (other && other.until > t) {
-    other.g.gain.cancelScheduledValues(t);
-    other.g.gain.setTargetAtTime(0, t, 0.006);
-  }
-  flying[far ? 1 : 0] = { g, until: t + 0.3 };
-  s.start(t, skip * speed);
-  s.stop(t + 0.35);
+  g.gain.setValueAtTime(0, t + wait);
+  g.gain.linearRampToValueAtTime((0.28 + v * 0.62) * (far ? 0.5 : 1), t + wait + (skip ? 0.02 : 0.002));
+  s.connect(g).connect(p).connect(buses.swing);
+  s.start(t + wait, skip * speed);
 }
 // What a big smash leaves behind the crack: air torn open, bright and gone at once, and one short punch underneath, felt more than heard. The hall does
 // the rest (slap). No long boom: that only makes it dull. Everything else steps back for a moment, which makes it bigger than any volume could.
