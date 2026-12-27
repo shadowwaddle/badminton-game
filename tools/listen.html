@@ -41,7 +41,7 @@
   }
 </style>
 <h1>Listen and choose</h1>
-<p>Tap each one a few times. Tell Claude the letter you like best: A or B.</p>
+<p>Tap each one a few times. A is the one in the game; B plays until the recordings are loaded.</p>
 <div id="hits"></div>
 <h2>The crowd</h2>
 <p>Tap the same button again and again: it should keep surprising you.</p>
@@ -55,7 +55,7 @@
     b.textContent = text;
     b.onclick = async () => {
       unlock();
-      setVolumes({ effects: 4, crowd: 4, music: 0 });
+      setVolumes({ crowd: 4, music: 0 });
       way.textContent = 'Getting the sounds ready...';
       await ready();
       way.textContent = '';
@@ -102,6 +102,11 @@
     ['World final', { crowd: 0.95, importance: 2, kind: 'world' }],
   ])
     button(document.getElementById('halls'), name, () => (setHall(hall), (way.textContent = `Now in: ${name}`)));
+  button(document.getElementById('crowd'), 'Jump, then a full smash', () => {
+    sfx.rise(0.3);
+    setTimeout(() => (sfx.rise(1), sfx.jump(0, false, 1)), 900);
+    setTimeout(() => (sfx.fall(0.05), sfx.hit(385, 1, 'Jump smash', 0, false), sfx.crowd('smash', 1, true)), 1400);
+  });
   for (const [name, kind, v] of [
     ['Smash', 'smash', 0.8],
     ['Smash comes back', 'kept', 0.7],

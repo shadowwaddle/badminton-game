@@ -4,6 +4,29 @@ import { fromOld } from './career/legacy.js';
 const KEY = 'feather-save',
   BEFORE = 'feather-before'; // what a backup code or a reset replaced
 export const VERSION = 2;
+// How loud each kind of sound is, from 0 to 4.
+export const VOLUMES = {
+  allVol: 4,
+  hitVol: 4,
+  blastVol: 4,
+  moveVol: 4,
+  crowdVol: 3,
+  chatVol: 3,
+  chimeVol: 4,
+  heartVol: 4,
+  clickVol: 4,
+  musicVol: 2,
+};
+// Before 2026-12-27 one number stood for all but crowd and music.
+function volumes(old = {}) {
+  const from = { crowdVol: old.crowdVol, chatVol: old.crowdVol, musicVol: old.musicVol, allVol: undefined };
+  return Object.fromEntries(
+    Object.entries(VOLUMES).map(([k, usual]) => {
+      const v = [old[k], k in from ? from[k] : old.effectsVol].find(n => Number.isFinite(n));
+      return [k, Math.min(4, Math.max(0, v ?? usual))];
+    }),
+  );
+}
 const fresh = () => ({
   version: VERSION,
   settings: {
@@ -12,11 +35,9 @@ const fresh = () => ({
     assist: '0',
     // effects and sound; volumes go from 0 to 4
     effects: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'Low' : 'Full',
-    effectsVol: 4,
     // how much work goes into the picture: phones and tablets get warm
     picture: globalThis.matchMedia?.('(pointer: coarse)').matches ? 'Balanced' : 'Best',
-    crowdVol: 3,
-    musicVol: 2,
+    ...VOLUMES,
     vibrate: true,
   },
   quality: null,
@@ -50,7 +71,7 @@ export function load(store) {
   while (UPGRADES[data.version]) data = { ...UPGRADES[data.version](data), version: data.version + 1 };
   const base = fresh();
   if (data.tutor === undefined && (data.me || data.career)) data.tutor = 'skipped'; // they were here before there was one
-  return { ...base, ...data, settings: { ...base.settings, ...data.settings } };
+  return { ...base, ...data, settings: { ...base.settings, ...data.settings, ...volumes(data.settings) } };
 }
 export function write(store, data) {
   try {

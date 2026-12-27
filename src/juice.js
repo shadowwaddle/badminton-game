@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import './juice.css';
 import { sfx, unlock, sleep, setVolumes, setHall, crowdBed, music } from './audio.js';
 import { S, $, save, keep } from './state.js';
+import { VOLUMES } from './save.js';
 import { savePage } from './safe.js';
 import { scene, camera, hall, shuttle, dust, repaint } from './stage.js';
 import {
   EFFECTS,
-  STEPS,
   amount,
   nextStreak,
   smashPower,
@@ -238,6 +238,27 @@ const flash = show(
 );
 let flashT = 0,
   flashSize = 0;
+// The air itself gives way: a ring that opens from the racket when a really big smash goes off.
+const ring = show(
+  new THREE.Mesh(
+    new THREE.RingGeometry(0.82, 1, 40),
+    new THREE.MeshBasicMaterial({
+      color: 0xfff0c8,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  ),
+);
+ring.visible = false;
+let shockT = 1,
+  shockBy = 0;
+function shock(p, by) {
+  ring.position.set(p.x, p.y, p.z);
+  shockT = 0;
+  shockBy = by;
+}
 
 // The streak behind a hard smash (warm, wide) or a perfectly timed hit (mint), laid along the shuttle's recent path.
 const LEN = 16,
@@ -365,6 +386,7 @@ let streak = 0,
   punch = 0,
   hitAt = -9,
   hold = 0,
+  rising = false, // the crowd is drawing its breath
   smashes = 0, // in this rally
   blow = 0, // weight of the smash in the air, for where it lands
   nextBeat = 0,
@@ -403,6 +425,10 @@ export function react(e) {
       power = kind === 'full' ? smashPower(e.kmh) : 0,
       clean = mine && Math.abs(e.err) <= who.perfect && !e.held,
       hard = kind === 'kill' || power > 0.12;
+    if (rising) {
+      rising = false;
+      sfx.fall(smash ? 0.05 : 0.3); // cut off by the crack
+    }
     const came = blow; // the smash this one answers
     blow = kind === 'full' ? Math.max(0.15, power) : 0;
     // Every smash in a rally is worth a little more than the last, and so is getting it back; a long rally that refuses to end climbs as well.
@@ -438,9 +464,10 @@ export function react(e) {
     if (smash || clean) {
       flash.position.set(e.pt.x, e.pt.y, e.pt.z);
       flashT = 0.11;
-      flashSize = stick ? 0.16 : smash ? 0.2 + power * 0.26 : 0.18;
+      flashSize = stick ? 0.16 : smash ? 0.2 + power * 0.55 : 0.18;
+      if (power > 0.25) shock(e.pt, power * (mine ? 1 : 0.7));
       if (stick) shards(e.pt, 5, 0xdff4ff, 4.5);
-      else shards(e.pt, smash ? 5 + power * 17 : 7, smash ? 0xffe2a0 : 0xbdffe2, 2 + power * 3.5);
+      else shards(e.pt, smash ? 5 + power * 34 : 7, smash ? 0xffe2a0 : 0xbdffe2, 2 + power * 5);
     }
     if (!stick && smash && e.kmh > 250) {
       speedEl.style.setProperty('--big', 1 + power * 0.35);
@@ -456,6 +483,10 @@ export function react(e) {
     if (mine && e.type === 'landed') buzz(12);
     const c = e.charge ?? 0;
     if (mine && c > 0.3 && e.type === 'jump') buzz(22);
+    if (e.type === 'jump' && (c > 0.15 || Math.random() < 0.4)) {
+      rising = true;
+      sfx.rise((0.35 + c * 0.65) * (mine ? 1 : 0.8));
+    }
     if (fx) {
       mark(
         who.x,
@@ -469,6 +500,9 @@ export function react(e) {
       if (c > 0.3) dust.puff(who.x, who.z, Math.round((3 + c * 5) * fx));
       if (c > 0.6 && e.type === 'jump') ghost(e.player);
     }
+  } else if (e.type === 'charge') {
+    rising = true;
+    sfx.rise(mine ? 0.3 : 0.22);
   } else if (e.type === 'jarred') {
     // they only just got a racket on it: shaken strings, and chalk behind the heels
     if (mine) buzz([20, 25, 20]);
@@ -547,6 +581,13 @@ export function update(real, dt, ms) {
     punch *= Math.exp(-real * 12);
   }
   if (flashT > 0) flashT -= dt;
+  if (shockT < 1) shockT = Math.min(1, shockT + dt / 0.32);
+  ring.visible = shockT < 1 && !S.replay;
+  if (ring.visible) {
+    ring.quaternion.copy(camera.quaternion);
+    ring.scale.setScalar(0.15 + (1 - (1 - shockT) ** 3) * (0.7 + shockBy * 1.3));
+    ring.material.opacity = 0.75 * (1 - shockT) ** 1.6;
+  }
   flash.visible = flashT > 0 && !S.replay;
   if (flash.visible) {
     flash.quaternion.copy(camera.quaternion);
@@ -580,17 +621,41 @@ export function update(real, dt, ms) {
   if (live && heat > 0.15) hall.cheer(heat * (tense ? 0.15 : 0.4) * strength());
   const grow = rally && strength() ? 1 + heat * 0.45 : 1;
   if (grow !== update.grow) $('rally').style.setProperty('--grow', (update.grow = grow));
-  const show = S.scene && !S.scene.calm; // a walk on or a prize giving: the hall is alive, and there is no menu tune over it
-  crowdBed(show ? 0.4 : !playing || S.paused ? 0 : tense ? 0.05 : 0.14 + heat * 0.6);
+  const scenic = S.scene && !S.scene.calm; // a walk on or a prize giving: the hall is alive, and there is no menu tune over it
+  crowdBed(
+    scenic ? 0.4 : performance.now() < tasting ? 0.5 : !playing || S.paused ? 0 : tense ? 0.05 : 0.14 + heat * 0.6,
+  );
   if (tense && live && ms > nextBeat) {
     nextBeat = ms + 950;
     sfx.beat();
   }
-  music(!playing && !show && !S.stage);
+  music(!playing && !scenic && !S.stage);
+  // A crowd that drew its breath for a jump lets it go if nothing comes of it.
+  if (rising && !(playing && S.game.players.some(p => p.load || p.y > 0.02))) {
+    rising = false;
+    sfx.fall(0.35);
+  }
 }
 
 // Settings, reached from the menu and from the pause screen.
-const VOLUMES = Array.from({ length: STEPS + 1 }, (_, i) => [i, i ? `${i}` : 'Off']),
+// Every kind of sound: its setting, its name, what it is, and a taste of it when you let go of the slider.
+const SOUNDS = [
+    ['allVol', 'Everything', 'All of it together', () => sfx.hit(200, 0.9, 'drive', 0, false)],
+    ['hitVol', 'Racket', 'Strings, net, shuttle on the floor', () => sfx.hit(200, 0.9, 'drive', 0, false)],
+    ['blastVol', 'Smash blast', 'The boom behind a big smash', () => sfx.hit(370, 0.9, 'smash', 0, false)],
+    [
+      'moveVol',
+      'Movement',
+      'Steps, jumps, landings, the mat',
+      () => (sfx.jump(0, false, 0.8), setTimeout(() => sfx.landed(0, false, 0.6), 450)),
+    ],
+    ['crowdVol', 'Crowd reactions', 'Shouts, claps, drums', () => sfx.crowd('point', 0.8)],
+    ['chatVol', 'Crowd chatter', 'The murmur of the hall', () => taste()],
+    ['musicVol', 'Music', 'In the menus', null],
+    ['chimeVol', 'Chimes', 'Points and perfect streaks', () => sfx.chime('you', 0)],
+    ['heartVol', 'Heartbeat', 'At match point', () => sfx.beat()],
+    ['clickVol', 'Buttons', 'Every tap in the menus', () => sfx.click()],
+  ],
   ROWS = [
     [
       'assist',
@@ -610,9 +675,6 @@ const VOLUMES = Array.from({ length: STEPS + 1 }, (_, i) => [i, i ? `${i}` : 'Of
       ],
     ],
     ['effects', 'Effects', EFFECTS.map(v => [v, v])],
-    ['effectsVol', 'Sound', VOLUMES],
-    ['crowdVol', 'Crowd', VOLUMES],
-    ['musicVol', 'Music', VOLUMES],
     [
       'vibrate',
       'Vibration',
@@ -627,15 +689,17 @@ panel.hidden = true;
 const box = document.createElement('div');
 box.className = 'panel';
 box.innerHTML =
-  '<header><button data-tab="options">Options</button><button data-tab="tips">How to play</button><button data-tab="save">Save & reset</button></header><div class="options"></div><div class="sf-page"></div>';
+  '<header><button data-tab="options">Options</button><button data-tab="sound">Sound</button><button data-tab="tips">How to play</button><button data-tab="save">Save & reset</button></header><div class="options"></div><div class="sounds"></div><div class="sf-page"></div>';
 panel.append(box);
 const general = box.querySelector('.options'),
+  sounds = box.querySelector('.sounds'),
   tips = $('tips'),
   saving = box.querySelector('.sf-page'),
   drawSaving = savePage(saving);
 box.append(tips);
 function tab(name) {
   general.hidden = name !== 'options';
+  sounds.hidden = name !== 'sound';
   tips.hidden = name !== 'tips';
   saving.hidden = name !== 'save';
   if (name === 'save') drawSaving();
@@ -644,11 +708,15 @@ function tab(name) {
 }
 box.firstChild.onclick = e => e.target.dataset.tab && tab(e.target.dataset.tab);
 const apply = () => {
-  setVolumes({ effects: set.effectsVol, crowd: set.crowdVol, music: set.musicVol });
+  setVolumes(Object.fromEntries(SOUNDS.map(([k]) => [k.slice(0, -3), set[k]])));
   if (!strength()) dim.classList.remove('on');
   isMatchPoint = false;
 };
 function paint() {
+  for (const s of box.querySelectorAll('[data-vol]')) {
+    s.value = set[s.dataset.vol];
+    share(s);
+  }
   for (const b of box.querySelectorAll('[data-k]')) {
     const on = String(set[b.dataset.k]) === b.dataset.v;
     b.classList.toggle('on', on);
@@ -672,14 +740,46 @@ for (const [key, label, options] of ROWS) {
       paint();
       if (key === 'picture') repaint();
       if (key === 'assist' && S.game && !S.game.live) S.game.assist = value === '1';
-      if (key === 'effectsVol') sfx.hit(200, 0.9, 'drive', 0, false);
-      if (key === 'crowdVol') sfx.crowd('point', 0.5);
       if (key === 'vibrate') buzz(40);
     };
     row.append(b);
   }
   general.append(row);
 }
+let tasting = 0; // until when the murmur is let through although no match is on
+const taste = () => (tasting = performance.now() + 2500);
+for (const [key, label, what, play] of SOUNDS) {
+  const row = document.createElement('label');
+  row.className = 'vol';
+  row.innerHTML = `<span>${label}<small>${what}</small></span><input type="range" min="0" max="4" step="0.2" data-vol="${key}" /><output></output>`;
+  const slide = row.querySelector('input');
+  slide.oninput = () => {
+    set[key] = +slide.value;
+    apply();
+    share(slide);
+  };
+  slide.onchange = () => {
+    keep();
+    unlock();
+    if (set[key]) play?.();
+  };
+  sounds.append(row);
+}
+function share(slide) {
+  const part = slide.value / 4;
+  slide.style.setProperty('--at', `${part * 100}%`);
+  slide.nextElementSibling.textContent = part ? `${Math.round(part * 100)}%` : 'Off';
+}
+const usual = document.createElement('button');
+usual.className = 'usual';
+usual.textContent = 'Put the sound back as it was made';
+usual.onclick = () => {
+  Object.assign(set, VOLUMES);
+  keep();
+  apply();
+  paint();
+};
+sounds.append(usual);
 const done = document.createElement('button');
 done.className = 'done';
 done.textContent = 'Done';

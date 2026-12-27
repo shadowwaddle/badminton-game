@@ -64,9 +64,10 @@ Same gameplay, much more reward. The game already announces every hit, jump, das
 - [x] Effects for each row above (except slow motion on a dive save and a camera lift on jumps)
 - [x] New sound set: several versions of each hit so none repeats, shoes, crowd, umpire calls, menu sounds, music
 - [x] The shuttle on the strings: five recordings of real hits, cut out and evened (`src/sounds/`), and a version worked out in `strings.js` that plays until they are loaded. All from Freesound, in the public domain (CC0): 324244 by PerMagnusLindborg, 418533 by 14FPanskaBubik_Lukas, 379325 by 13FPanska_Marval_Lukas, 734893 by lastraindrop, 629922 by kyles. Hits go round the compressor, which would flatten the crack. `tools/listen.html` on the dev server compares them
+- [x] A full smash goes off like a blast, on a channel of its own that is driven instead of compressed, while everything else steps back for a moment. The crowd draws its breath as somebody loads and jumps, and is cut off by the hit
+- [x] Settings, Sound: a slider each for everything, racket, smash blast, movement, crowd reactions, crowd chatter, music, chimes, heartbeat and buttons (`VOLUMES` in `save.js`)
 - [x] The crowd has several ways to take everything (nine for a smash) and never uses the last three again; it also answers a smash that comes back, and fills the silence between points
 - [x] A crowd made of voices, hands and drums that reacts differently to a smash, a save, a long rally, a mistake and a win, and is as big as the hall
-- [x] Separate volume for effects, crowd and music
 - [x] Point-won and match-won celebrations
 
 The freeze must be visual only or very short, and must not eat the player's input. Online matches cannot stop the clock.

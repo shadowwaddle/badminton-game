@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as J from '../src/juice-logic.js';
-import { load } from '../src/save.js';
+import { load, VOLUMES } from '../src/save.js';
 
 test('the perfect streak counts up, resets on a miss, and its ping only rises', () => {
   let s = 0;
@@ -22,8 +22,23 @@ test('volume steps map from silent to full', () => {
 
 test('effect and sound settings have defaults, and old saves gain them', () => {
   const s = load({ getItem: k => (k === 'feather-save' ? '{"version":1,"settings":{"level":"Elite"}}' : null) });
-  const { level, effects, effectsVol, crowdVol, musicVol, vibrate } = s.settings;
-  assert.deepEqual([level, effects, effectsVol, crowdVol, musicVol, vibrate], ['Elite', 'Full', 4, 3, 2, true]);
+  const { level, effects, crowdVol, musicVol, vibrate } = s.settings;
+  assert.deepEqual([level, effects, crowdVol, musicVol, vibrate], ['Elite', 'Full', 3, 2, true]);
+});
+
+test('every kind of sound has a volume, and one that was turned down before stays down', () => {
+  const from = settings =>
+    load({ getItem: k => (k === 'feather-save' ? JSON.stringify({ version: 2, settings }) : null) }).settings;
+  assert.ok(Object.entries(VOLUMES).every(([k, v]) => from({})[k] === v));
+  const old = from({ effectsVol: 0, crowdVol: 1, musicVol: 0 });
+  for (const k of ['hitVol', 'blastVol', 'moveVol', 'chimeVol', 'heartVol', 'clickVol', 'musicVol'])
+    assert.equal(old[k], 0, k);
+  assert.deepEqual([old.crowdVol, old.chatVol, old.allVol], [1, 1, 4]);
+  assert.equal(from({ effectsVol: 0, hitVol: 2.4 }).hitVol, 2.4);
+  assert.deepEqual(
+    [from({ hitVol: 'loud' }).hitVol, from({ hitVol: 99 }).hitVol, from({ hitVol: -1 }).hitVol],
+    [4, 4, 0],
+  );
 });
 
 test('reduced motion starts the effects on Low', () => {

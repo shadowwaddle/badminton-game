@@ -38,14 +38,13 @@ const CALLS = {
   yeah: { vowel: 'eh', to: 'ah', secs: 1.3, late: 0.25, swell: 0.07, tune: [[0, 1.15], [0.2, 1.5], [1.1, 1.05]], air: 0.35 },
   roar: { vowel: 'ah', to: 'ah', secs: 2.8, late: 0.5, swell: 0.18, tune: [[0, 1.2], [0.5, 1.6], [2.6, 1.15]], air: 0.7 },
   hey: { vowel: 'eh', to: 'eh', secs: 0.34, late: 0.035, swell: 0.02, tune: [[0, 1.35], [0.08, 1.55], [0.3, 1.3]], air: 0.4 }, // all together, short
-  whoa: { vowel: 'oo', to: 'ah', secs: 1.15, late: 0.2, swell: 0.1, tune: [[0, 0.85], [0.35, 1.5], [1.0, 0.95]], air: 0.25 }, // cannot believe it
+  whoa: { vowel: 'oh', to: 'ah', secs: 1.1, late: 0.24, swell: 0.14, tune: [[0, 0.95], [0.4, 1.18], [1.0, 0.92]], air: 0.45 }, // cannot believe it
   aww: { vowel: 'ah', to: 'oo', secs: 1.1, late: 0.28, swell: 0.14, tune: [[0, 1.25], [0.9, 0.8]], air: 0.15 },
-  woo: { vowel: 'oo', to: 'oo', secs: 1.0, late: 0.35, swell: 0.08, tune: [[0, 1.5], [0.25, 2.3], [0.9, 2.0]], air: 0.12 }, // the high ones
-  laugh: { vowel: 'eh', to: 'ah', secs: 1.1, late: 0.3, swell: 0.04, tune: [[0, 1.5], [0.9, 1.05]], air: 0.9, pulse: 5.2 },
+  ahh: { vowel: 'oh', to: 'ah', secs: 2.7, late: 0.3, swell: 0.5, tune: [[0, 0.85], [1.2, 1.15], [2.5, 1.7]], air: 0.5, hold: 0.9 }, // up they go: it climbs until the hit
   murmur: { vowel: 'oh', to: 'eh', secs: 1.5, late: 0.5, swell: 0.3, tune: [[0, 1], [0.5, 1.12], [1.4, 0.9]], air: 0.5, pulse: 3.1 },
 }; // prettier-ignore
-const SIZES = { few: 7, many: 34 },
-  ALONE = ['yeah', 'woo', 'hey', 'laugh', 'whoa']; // what a single voice may call out
+// Never one voice alone: by itself a made voice is a buzzer, and only together do they sound like people.
+const SIZES = { few: 9, many: 34 };
 
 function hiss(c, secs) {
   const b = c.createBuffer(1, Math.ceil(c.sampleRate * secs), c.sampleRate),
@@ -99,7 +98,7 @@ async function voices(call, n) {
     wob.connect(deepen).connect(o.frequency);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(loud, t + k.swell * rnd(0.7, 1.4));
-    g.gain.setValueAtTime(loud, t + Math.max(long * 0.45, k.swell * 1.5));
+    g.gain.setValueAtTime(loud, t + Math.max(long * (k.hold ?? 0.45), k.swell * 1.5));
     g.gain.exponentialRampToValueAtTime(0.001, t + long + 0.3);
     if (k.pulse) {
       // ha-ha-ha: the voice opens and shuts, everybody at a pace of their own
@@ -125,6 +124,7 @@ async function voices(call, n) {
     a.loop = true;
     ag.gain.setValueAtTime(0.0001, t);
     ag.gain.linearRampToValueAtTime(loud * k.air, t + k.swell);
+    if (k.hold) ag.gain.setValueAtTime(loud * k.air, t + long * k.hold);
     ag.gain.exponentialRampToValueAtTime(0.001, t + long);
     a.connect(ag).connect(throats[size]);
     a.start(t, rnd(0, 0.9));
@@ -235,10 +235,8 @@ export function gather() {
       for (const call in CALLS) (out.calls[call] ??= {})[size] = [await voices(call, SIZES[size])];
     }
     made = out; // enough to play with; second takes follow, so nothing is heard twice running
-    for (const call of ALONE)
-      out.calls[call].one = [await voices(call, 1), await voices(call, 1), await voices(call, 2)];
     for (const size in SIZES) {
-      for (const call of ['oh', 'hey', 'whoa', 'ooh', 'yeah', 'gasp', 'groan', 'oh', 'hey', 'roar'])
+      for (const call of ['oh', 'hey', 'whoa', 'ooh', 'yeah', 'ahh', 'gasp', 'groan', 'oh', 'hey', 'roar', 'ahh'])
         out.calls[call][size].push(await voices(call, SIZES[size]));
       out.claps[size].push(await claps(SIZES[size], 1.2, true), await claps(SIZES[size], 2.6, true));
     }
@@ -276,7 +274,7 @@ const WAYS = {
       w: c => (c.big > 0.35 ? 2 : 0),
       go: c => [c.side('hey', 0.5 + c.v * 0.4, 0.06, -1), c.side('oh', 0.4 + c.v * 0.4, 0.3, 1)],
     },
-    alone: { w: c => 1.8 - c.big, go: c => [c.one('yeah', 0.5 + c.v * 0.3, 0.2), c.few('oh', 0.25, 0.1)] },
+    near: { w: c => 1.8 - c.big, go: c => [c.few('oh', 0.45 + c.v * 0.3, 0.08), c.few('claps', 0.25, 0.3)] },
     feet: {
       w: c => (c.v > 0.5 && c.big > 0.4 ? 2 : 0),
       go: c => [['stomp', c.v * c.big, 0.07, 1], c.call('hey', 0.35 + c.v * 0.4, 0.09)],
@@ -291,8 +289,8 @@ const WAYS = {
   kept: {
     whoa: { w: () => 2, go: c => c.call('whoa', 0.35 + c.v * 0.6, 0.05, 1.04) },
     rise: { w: () => 1.5, go: c => c.call('ooh', 0.35 + c.v * 0.5, 0, 1.12) },
-    laugh: { w: c => 1.2 - c.importance * 0.5, go: c => [c.few('laugh', 0.5, 0.15), c.call('oh', 0.35, 0.02, 1.1)] },
-    hands: { w: () => 1, go: c => [c.few('claps', 0.5, 0.1), c.one('woo', 0.5, 0.25)] },
+    gasp: { w: () => 1.4, go: c => [c.call('gasp', 0.4 + c.v * 0.3), c.few('murmur', 0.4, 0.35)] },
+    hands: { w: () => 1.2, go: c => c.call('claps', 0.35 + c.v * 0.2, 0.1) },
     sides: { w: c => c.big * 2, go: c => [c.side('whoa', 0.6, 0, 1), c.side('ooh', 0.5, 0.35, -1)] },
   },
   save: {
@@ -301,16 +299,13 @@ const WAYS = {
       w: () => 2,
       go: c => [c.call('whoa', 0.5 + c.v * 0.4, 0.05), c.v > 0.5 && c.call('claps', c.v * 0.5, 0.55)],
     },
-    shriek: {
-      w: () => 1.2,
-      go: c => [c.call('woo', 0.4 + c.v * 0.3, 0.1), c.few('gasp', 0.6), c.few('claps', 0.5, 0.5)],
-    },
-    laugh: { w: c => 1 - c.importance * 0.4, go: c => [c.call('gasp', 0.5), c.few('laugh', 0.6, 0.4)] },
+    hands: { w: () => 1.4, go: c => [c.few('gasp', 0.6), c.call('claps', 0.5 + c.v * 0.3, 0.35)] },
+    yeah: { w: c => (c.mine ? 1.4 : 0.6), go: c => [c.call('oh', 0.5, 0), c.call('yeah', 0.3 + c.v * 0.4, 0.4)] },
   },
   rally: {
     ooh: { w: () => 2, go: c => c.call('ooh', 0.18 + c.v * 0.55, 0, 0.92 + c.v * 0.22) },
     murmur: { w: c => 1.6 - c.v, go: c => c.call('murmur', 0.4 + c.v * 0.4) },
-    alone: { w: () => 1.2, go: c => c.one(c.dice() < 0.5 ? 'woo' : 'hey', 0.5, 0.1) },
+    hands: { w: c => c.v, go: c => c.few('claps', 0.4, 0.05) },
     still: { w: c => 0.6 + c.importance * 0.6, go: c => c.hush(1.6) },
     whoa: { w: c => c.v * 2, go: c => c.call('whoa', 0.2 + c.v * 0.5, 0, 0.95 + c.v * 0.15) },
     clapping: { w: c => (c.v > 0.4 ? c.big * 2 : 0), go: c => c.beat('clap', [0, 0.42, 0.84, 1.26], 0.35 + c.v * 0.3) },
@@ -319,7 +314,10 @@ const WAYS = {
     // hands for an ordinary point
     ripple: { w: c => (c.v < 0.55 ? 3 : 0), go: c => c.call('claps', 0.3 + c.v * 0.6, 0.12) },
     nod: { w: c => (c.v < 0.45 ? 2 : 0), go: c => [c.few('claps', 0.4, 0.2), c.few('murmur', 0.4, 0.1)] },
-    called: { w: c => (c.v < 0.6 && c.mine ? 1.6 : 0), go: c => [c.one('yeah', 0.6, 0.15), c.call('claps', 0.4, 0.3)] },
+    called: {
+      w: c => (c.v < 0.6 && c.mine ? 1.6 : 0),
+      go: c => [c.few('yeah', 0.45, 0.15), c.call('claps', 0.4, 0.3)],
+    },
     cheer: {
       w: c => (c.v > 0.3 ? 2.5 : 0),
       go: c => [
@@ -327,10 +325,10 @@ const WAYS = {
         c.call('claps', 0.3 + c.v * 0.5, 0.2),
       ],
     },
-    woo: {
+    whistled: {
       w: c => (c.v > 0.35 ? 1.8 : 0),
       go: c => [
-        c.call('woo', c.v * 0.6, 0.1),
+        c.call('hey', c.v * 0.5, 0.06),
         c.call('claps', 0.3 + c.v * 0.5, 0.1),
         c.mine && ['whistle', 0.35 * c.v, 0.5, 1],
       ],
@@ -340,7 +338,7 @@ const WAYS = {
       go: c => [
         c.call('roar', (c.v - 0.3) * (c.mine ? 1.1 : 0.7), 0.06),
         c.call('claps', 0.8, 0.5),
-        c.one('woo', 0.6, 0.7),
+        ['whistle', 0.3, 0.9, 1],
       ],
     },
     // half a second of nothing while they take it in, and then all of it
@@ -368,7 +366,7 @@ const WAYS = {
     aww: { w: () => 2, go: c => [c.call('aww', 0.3 + c.v * 0.45, 0.08), c.few('claps', 0.3, 0.7)] },
     polite: { w: c => 1.6 - c.v, go: c => c.few('claps', 0.4, 0.3) },
     murmur: { w: () => 1.4, go: c => c.call('murmur', 0.5, 0.1) },
-    oh: { w: c => c.v * 2, go: c => [c.call('oh', 0.3 + c.v * 0.3, 0.03, 0.9), c.few('laugh', 0.3, 0.6)] },
+    oh: { w: c => c.v * 2, go: c => [c.call('oh', 0.3 + c.v * 0.3, 0.03, 0.9), c.few('murmur', 0.4, 0.5)] },
     cheer: {
       w: c => (c.mine && c.importance ? 1.5 : 0),
       go: c => [c.call('yeah', 0.4, 0.1), c.few('claps', 0.5, 0.2)],
@@ -377,8 +375,8 @@ const WAYS = {
   // nothing is happening: somebody will fill the silence
   wait: {
     nobody: { w: c => 3 - c.big * 2, go: () => [] },
-    one: { w: () => 2, go: c => c.one(c.any(['yeah', 'woo', 'hey', 'whoa']), 0.45, 0, c.r(0.9, 1.1)) },
-    laugh: { w: c => 1.2 - c.importance * 0.4, go: c => c.few('laugh', 0.3) },
+    talk: { w: () => 2, go: c => c.call('murmur', 0.45) },
+    hands: { w: () => 1, go: c => c.few('claps', 0.3) },
     whistle: { w: () => 0.8, go: c => [['whistle', 0.25, 0, c.r(0.9, 1.15)]] },
     clapping: { w: c => 0.4 + c.big, go: c => c.beat('clap', c.any(PATTERNS), 0.5) },
     chant: {
@@ -414,9 +412,6 @@ export function reaction(kind, v, { crowd, importance }, mine = true, dice = Mat
       any: list => list[Math.min(list.length - 1, (dice() * list.length) | 0)],
       call: (name, loud, delay = 0, speed = 1) => [...few(name, loud, delay, speed), ...many(name, loud, delay, speed)],
       side: (name, loud, delay, side) => [...few(name, loud * 0.7, delay), ...many(name, loud * 1.3, delay, 1, side)],
-      one: (name, loud, delay = 0, speed = 1) => [
-        [`${name}.one`, loud * (0.5 + near * 0.4), delay, speed * r(0.92, 1.12)],
-      ],
       hush: secs => [['hush', secs, 0, 1]],
       // a rhythm: the nearest start it, and in a big hall everybody joins
       beat: (what, times, loud, delay = 0) =>
@@ -430,7 +425,7 @@ export function reaction(kind, v, { crowd, importance }, mine = true, dice = Mat
       ...c.call('roar', 1, 0.05),
       ...c.call('yeah', 0.8, 0.25, 1.05),
       ...c.call('claps', 0.9, 0.15),
-      ...c.call('woo', 0.5, 0.9),
+      ...c.call('hey', 0.6, 0.9),
       ...c.call('claps', 0.8, 1.6, 0.96),
       ...c.call('roar', 0.7, 1.7, 0.94),
       ...c.beat('clap', c.any(PATTERNS), 0.7, 3),

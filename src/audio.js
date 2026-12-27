@@ -1,19 +1,34 @@
-// All sound is synthesised, but for five recorded hits (sounds/). Three buses (effects, crowd, music), each with its own volume, a short hall echo
+// All sound is synthesised, but for five recorded hits (sounds/). Ten buses, each with its own volume, a short hall echo
 // shared between the first two, and a compressor at the end.
 import { pickVariant, pingPitch, volumeGain } from './juice-logic.js';
 import { HITS, RATE, pock } from './strings.js';
 import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
-let ctx, noiseBuf, buses, sends, bed, echo, hits;
+let ctx, noiseBuf, buses, sends, bed, echo, hits, master, others;
 let takes = []; // real hits, once they are loaded
 let hushed = 0; // until when the hall holds its breath
 let quiet = 0; // until when the crowd is busy with its last shout
-const volumes = { effects: 4, crowd: 3, music: 2 };
+// Every kind of sound has a volume of its own, 0 to 4, and `all` is over the lot. The numbers are how loud each is at full, measured against the others.
+const LEVEL = {
+  hit: 1.55,
+  shuttle: 0.9,
+  blast: 1,
+  move: 0.9,
+  chime: 0.9,
+  heart: 1.6,
+  click: 0.9,
+  crowd: 2.3,
+  chat: 2.3,
+  music: 1.6,
+};
+const volumes = { all: 4, hit: 4, blast: 4, move: 4, crowd: 3, chat: 3, chime: 4, heart: 4, click: 4, music: 2 };
+const WHOSE = { shuttle: 'hit' }; // the net and the floor go with the racket
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function wire(c) {
   // also lets a test render into an offline context
   ctx = c;
   quiet = hushed = 0;
+  up = null;
   bed = null;
   noiseBuf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -34,7 +49,9 @@ export function wire(c) {
   });
   const half = c.createGain();
   half.gain.value = 0.5; // the curve above covers twice full volume
-  press.connect(down).connect(half).connect(round).connect(c.destination);
+  master = c.createGain();
+  others = c.createGain(); // everything but the hits and the blast: it steps back for a moment when a big smash lands
+  press.connect(others).connect(down).connect(half).connect(round).connect(master).connect(c.destination);
   const n = (c.sampleRate * 0.9) | 0,
     ir = c.createBuffer(2, n, c.sampleRate);
   for (let k = 0; k < 2; k++) {
@@ -51,26 +68,27 @@ export function wire(c) {
   echo.connect(room).connect(press);
   buses = {};
   sends = {};
-  for (const k in volumes) {
+  // weight at the bottom, and the edge taken off the top
+  const low = c.createBiquadFilter(),
+    high = c.createBiquadFilter();
+  low.type = 'lowshelf';
+  low.frequency.value = 190;
+  low.gain.value = 3;
+  high.type = 'highshelf';
+  high.frequency.value = 3200;
+  high.gain.value = -2.5;
+  low.connect(high).connect(press);
+  // The blast of a big smash is driven until it growls: that is what makes a small speaker sound as if something had blown up.
+  const drive = c.createWaveShaper();
+  drive.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 3.2) * 0.95);
+  drive.connect(half);
+  for (const k in LEVEL) {
     buses[k] = c.createGain();
-    if (k === 'effects') {
-      // weight at the bottom, and the edge taken off the top
-      const low = c.createBiquadFilter(),
-        high = c.createBiquadFilter();
-      low.type = 'lowshelf';
-      low.frequency.value = 190;
-      low.gain.value = 3;
-      high.type = 'highshelf';
-      high.frequency.value = 3200;
-      high.gain.value = -2.5;
-      buses[k].connect(low).connect(high).connect(press);
-    } else buses[k].connect(press);
+    // Hits go round the compressor: it would press the crack flat, and the crack is all there is to them.
+    buses[k].connect(k === 'hit' ? half : k === 'blast' ? drive : /crowd|chat|music|heart/.test(k) ? press : low);
     sends[k] = c.createGain();
     sends[k].connect(echo);
   }
-  // Hits go round the compressor: it would press the crack flat, and the crack is all there is to them.
-  buses.hit = c.createGain();
-  buses.hit.connect(half);
   // six takes of every kind of hit, so that no two in a row are alike
   hits = {};
   for (const kind in HITS)
@@ -104,15 +122,17 @@ export function setHall(stage) {
   const { crowd, kind } = hallNow();
   if (echo) echo.gain.value = 0.38 + crowd * 0.35 + (/world|national/.test(kind) ? 0.15 : 0);
 }
-// Steps from 0 to 4 for each of effects, crowd and music.
+// Steps from 0 to 4 for each kind of sound.
 export function setVolumes(v) {
-  for (const k in volumes) {
-    volumes[k] = v[k] ?? volumes[k];
-    if (!buses) continue;
-    buses[k].gain.value = { effects: 0.9, crowd: 2.3, music: 1.6 }[k] * volumeGain(volumes[k]);
-    sends[k].gain.value = (k === 'crowd' ? 2 : 1) * volumeGain(volumes[k]);
+  for (const k in volumes) volumes[k] = v[k] ?? volumes[k];
+  if (!buses) return;
+  master.gain.value = volumeGain(volumes.all);
+  for (const k in LEVEL) {
+    const g = volumeGain(volumes[WHOSE[k] ?? k]);
+    // the blast is turned down after it has been driven, or a quieter one would only growl less
+    buses[k].gain.value = LEVEL[k] * g;
+    sends[k].gain.value = (k === 'crowd' ? 2 : 1) * g;
   }
-  if (buses) buses.hit.gain.value = 1.55 * volumeGain(volumes.effects);
 }
 export function unlock() {
   if (!ctx) {
@@ -125,7 +145,7 @@ export const ready = () => Promise.all([gather(), loaded]); // for measuring
 export const sleep = on => ctx?.[on ? 'suspend' : 'resume']();
 
 // A place in the hall: pan across the court, further away is quieter and echoes more.
-function spot(x = 0, far = false, wet = 0.2, bus = 'effects') {
+function spot(x = 0, far = false, wet = 0.2, bus = group) {
   const p = ctx.createStereoPanner(),
     g = ctx.createGain(),
     w = ctx.createGain();
@@ -226,7 +246,7 @@ let choice = 'real';
 export const setHits = which => void (choice = which);
 // How each kind of stroke uses the recordings: speed of the tape, and where the top is taken off.
 const TAPE = { soft: [0.94, 5200], clean: [1, 20000], stick: [1.14, 20000], smash: [0.95, 20000] };
-function strings(x, far, kind, gain, wet = 0.2) {
+function strings(x, far, kind, gain, wet = 0.2, slow = 1) {
   const s = ctx.createBufferSource(),
     g = ctx.createGain(),
     p = ctx.createStereoPanner(),
@@ -234,7 +254,7 @@ function strings(x, far, kind, gain, wet = 0.2) {
     real = choice === 'real' && takes.length > 0,
     [speed, top] = TAPE[kind];
   s.buffer = real ? version('real', takes) : version(kind, hits[kind]);
-  s.playbackRate.value = (real ? speed : 1) * rnd(0.96, 1.04);
+  s.playbackRate.value = (real ? speed : 1) * slow * rnd(0.96, 1.04);
   g.gain.value = gain * (far ? 0.55 : 1);
   p.pan.value = Math.max(-0.7, Math.min(0.7, x / 5));
   w.gain.value = wet * (far ? 1.6 : 1);
@@ -245,18 +265,20 @@ function strings(x, far, kind, gain, wet = 0.2) {
     s.connect(low).connect(g);
   } else s.connect(g);
   g.connect(p).connect(buses.hit);
-  p.connect(w).connect(sends.effects);
-  s.start();
+  p.connect(w).connect(sends.hit);
+  s.start(ctx.currentTime + (slow < 1 ? 0.004 : 0));
 }
 const last = {};
 const version = (kind, list) => list[(last[kind] = pickVariant(list.length, last[kind]))];
 
+let group = 'move'; // whose volume it goes by
 let vol = 1; // evens out the sounds against each other; measured, not guessed
 const on =
-  (level, f) =>
+  (level, f, of = 'move') =>
   (...a) => {
     if (ctx) {
       vol = level;
+      group = of;
       f(...a);
     }
   };
@@ -306,7 +328,76 @@ const stomp = (v, delay) => {
     noise(to, { dur: 0.06, f: rnd(150, 280), q: 0.7, gain: v * 0.22, delay: t });
   }
 };
+// A big smash goes off: a push of air that drops through the floor, a burst that closes from bright to dark, and the hall rolling on after it. Everything
+// else steps back for a moment, which makes it bigger than any volume could. big: 0 to 1 from 180 to 330 km/h. huge: the last stretch, up to 390.
+function blast(x, far, big, huge) {
+  const was = [vol, group];
+  [vol, group] = [1, 'blast'];
+  const k = (0.1 + big * 0.55 + huge * 0.35) * (far ? 0.8 : 1),
+    to = spot(x * 0.5, false, 0.5 + big * 0.9 + huge * 0.8),
+    long = 0.6 + big * 0.3 + huge * 0.5;
+  tone(to, { f: 210, f1: 44, dur: 0.34 * long, gain: k * 0.72, type: 'sine', attack: 0.002, delay: 0.003 });
+  tone(to, { f: 520, f1: 130, dur: 0.2 * long, gain: k * 0.75, attack: 0.001, delay: 0.002 }); // what a phone can play of it
+  noise(to, { dur: 0.42 * long, f: 5200, f1: 190, q: 0.4, gain: k * 1.15, type: 'lowpass', delay: 0.002 });
+  noise(to, { dur: 0.24 * long, f: 1300, f1: 360, q: 0.6, gain: k * 1.7, delay: 0.004 });
+  if (big > 0.4) {
+    noise(to, { dur: 0.9 * long, f: 210, f1: 75, q: 0.5, gain: k * 0.75, attack: 0.05, delay: 0.05 }); // rolls away through the hall
+    noise(to, { dur: 0.22, f: 3600, q: 0.6, gain: k * 0.13, attack: 0.02, delay: 0.03 }); // grit in the air
+    const t = ctx.currentTime,
+      g = others.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(1 - big * 0.6, t);
+    g.linearRampToValueAtTime(1 - big * 0.6, t + 0.09);
+    g.linearRampToValueAtTime(1, t + 0.3 + huge * 0.15);
+  }
+  [vol, group] = was;
+}
+// The breath a crowd draws while somebody rises for a big smash. It climbs until the racket meets the shuttle, and is cut off right there.
+let up = null;
+function rise(v) {
+  const all = gathered(),
+    t = ctx.currentTime;
+  if (!all) return;
+  if (up) {
+    up.gain.setTargetAtTime(v, t, 0.07); // from bent knees into the air: louder
+    return;
+  }
+  const { crowd, importance } = hallNow(),
+    big = Math.min(1, crowd * 0.85 + importance * 0.12),
+    g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.setTargetAtTime(v, t, 0.1);
+  g.connect(buses.crowd);
+  g.connect(sends.crowd);
+  up = { gain: g.gain, on: [] };
+  for (const [size, loud, pan] of [
+    ['few', 1.5 - big * 0.7, rnd(-0.5, 0.5)],
+    ['many', 2.2 * big ** 1.2, -0.6],
+    ['many', 2.2 * big ** 1.2, 0.6],
+  ]) {
+    const s = ctx.createBufferSource(),
+      l = ctx.createGain(),
+      p = ctx.createStereoPanner();
+    s.buffer = version(`ahh.${size}`, all.calls.ahh[size]);
+    s.playbackRate.value = rnd(0.94, 1.08);
+    l.gain.value = loud;
+    p.pan.value = pan;
+    s.connect(l).connect(p).connect(g);
+    s.start(t, v > 0.32 ? 0.35 : 0); // straight into the air without bending first: they are late, and catch up
+    up.on.push(s);
+  }
+}
+function fall(secs) {
+  if (!up) return;
+  const t = ctx.currentTime;
+  up.gain.cancelScheduledValues(t);
+  up.gain.setTargetAtTime(0, t, secs / 3);
+  for (const s of up.on) s.stop(t + secs * 1.6);
+  up = null;
+}
 export const sfx = {
+  rise: on(1, rise, 'crowd'),
+  fall: on(1, fall, 'crowd'),
   hit: on(3, (kmh, q, name, x, far) => {
     const p = Math.min(1, kmh / 330),
       n = name.toLowerCase(),
@@ -314,20 +405,16 @@ export const sfx = {
     if (/stick/.test(n))
       strings(x, far, 'stick', 0.85 * clean, 0.25); // a flick of the wrist, not the whole body
     else if (/smash|kill/.test(n)) {
-      // The crack comes first and on its own. The boom of a whole body follows it, and the hall answers: both grow with the speed.
-      const big = Math.max(0, Math.min(1, (kmh - 180) / 150)),
-        to = spot(x, far, 0.45 + big * 0.55);
-      strings(x, far, 'smash', (1 + big * 0.5) * clean, 0.4 + big * 0.5);
-      weight(to, { f: 200, f1: 78 - big * 26, dur: 0.08 + big * 0.13, gain: 0.06 + big * 0.2, delay: 0.006 });
-      if (big > 0.4) {
-        weight(to, { f: 96, f1: 38, dur: 0.28, gain: big * 0.18, delay: 0.014 }); // felt more than heard
-        noise(to, { dur: 0.3, f: 230, f1: 90, q: 0.6, gain: big * 0.3, delay: 0.035, attack: 0.02 }); // rolls away through the hall
-      }
+      // The crack comes first; everything behind it is the blast.
+      const big = Math.max(0, Math.min(1, (kmh - 180) / 150));
+      strings(x, far, 'smash', (1 + big * 0.6) * clean, 0.4 + big * 0.6);
+      if (big > 0.5) strings(x, far, 'smash', big * 0.8, 0.6, 0.78); // a second, deeper one on its heels makes it split the air
+      blast(x, far, big, Math.max(0, Math.min(1, (kmh - 300) / 90)));
     } else if (kmh < 75) strings(x, far, 'soft', 0.3 + (kmh / 75) * 0.18, 0.12);
     else strings(x, far, 'clean', (0.55 + p * 0.35) * clean, 0.22);
   }),
-  ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03)),
-  swish: on(2.5, (v, x) => noise(spot(x), { dur: 0.12, f: 380, f1: 1150, q: 0.9, gain: v, attack: 0.05 })),
+  ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03), 'chime'),
+  swish: on(2.5, (v, x) => noise(spot(x), { dur: 0.12, f: 380, f1: 1150, q: 0.9, gain: v, attack: 0.05 }), 'shuttle'),
   step: on(2.1, (v, x, far) => {
     const to = spot(x, far);
     thud(to, v);
@@ -398,16 +485,24 @@ export const sfx = {
     noise(to, { dur: 0.42, f: 1000, f1: 320, q: 0.9, gain: 0.4, attack: 0.03, delay: 0.03 });
     squeak(to, 0.08, 0.2, 0.08);
   }),
-  land: on(8, x => {
-    const to = spot(x);
-    noise(to, { dur: 0.03, f: 900, q: 1, gain: 0.4 });
-    tone(to, { f: 300, f1: 180, dur: 0.04, gain: 0.2 });
-  }),
-  net: on(10, () => {
-    const to = spot(0);
-    noise(to, { dur: 0.16, f: 420, q: 0.8, gain: 0.45 });
-    noise(to, { dur: 0.08, f: 2400, q: 1, gain: 0.08, delay: 0.02 });
-  }),
+  land: on(
+    8,
+    x => {
+      const to = spot(x);
+      noise(to, { dur: 0.03, f: 900, q: 1, gain: 0.4 });
+      tone(to, { f: 300, f1: 180, dur: 0.04, gain: 0.2 });
+    },
+    'shuttle',
+  ),
+  net: on(
+    10,
+    () => {
+      const to = spot(0);
+      noise(to, { dur: 0.16, f: 420, q: 0.8, gain: 0.45 });
+      noise(to, { dur: 0.08, f: 2400, q: 1, gain: 0.08, delay: 0.02 });
+    },
+    'shuttle',
+  ),
   // The people watching. kind: smash, save, rally, point, error, won, lost (crowd.js). v: how much they feel it. mine: it went your way.
   crowd: on(1, (kind, v = 0.6, mine = true) => {
     const all = gathered(),
@@ -424,29 +519,41 @@ export const sfx = {
     }
   }),
   // The umpire's chime after a rally: up for your point, down for theirs, a little run for a game or the match.
-  chime: on(2.4, (kind, delay = 0.45) => {
-    const notes = {
-        you: [659, 880],
-        them: [659, 494],
-        game: [523, 659, 784],
-        match: [523, 659, 784, 1047, 784, 1047],
-      }[kind],
-      to = spot(0, false, 0.5);
-    notes.forEach((f, i) => bell(to, f / 2, 0.17, 0.55, delay + i * 0.15));
-  }),
-  click: on(1, () => {
-    const to = spot(0, false, 0);
-    weight(to, { f: 230, f1: 130, dur: 0.05, gain: 0.55 });
-    tone(to, { f: 520, f1: 330, dur: 0.03, gain: 0.3 });
-  }),
-  beat: on(1.4, () => {
-    const to = spot(0, false, 0.1, 'crowd');
-    for (const [delay, g] of [
-      [0, 0.9],
-      [0.22, 0.6],
-    ])
-      weight(to, { f: 84, f1: 40, dur: 0.16, gain: g, delay });
-  }),
+  chime: on(
+    2.4,
+    (kind, delay = 0.45) => {
+      const notes = {
+          you: [659, 880],
+          them: [659, 494],
+          game: [523, 659, 784],
+          match: [523, 659, 784, 1047, 784, 1047],
+        }[kind],
+        to = spot(0, false, 0.5);
+      notes.forEach((f, i) => bell(to, f / 2, 0.17, 0.55, delay + i * 0.15));
+    },
+    'chime',
+  ),
+  click: on(
+    1,
+    () => {
+      const to = spot(0, false, 0);
+      weight(to, { f: 230, f1: 130, dur: 0.05, gain: 0.55 });
+      tone(to, { f: 520, f1: 330, dur: 0.03, gain: 0.3 });
+    },
+    'click',
+  ),
+  beat: on(
+    1.4,
+    () => {
+      const to = spot(0, false, 0.1);
+      for (const [delay, g] of [
+        [0, 0.9],
+        [0.22, 0.6],
+      ])
+        weight(to, { f: 84, f1: 40, dur: 0.16, gain: g, delay });
+    },
+    'heart',
+  ),
 };
 
 // The murmur between shouts: people talking, over the low rumble of a full hall. Both follow the rally, and fall away when everybody holds their breath.
@@ -466,7 +573,7 @@ export function crowdBed(level) {
       b.frequency.value = f;
       b.Q.value = q;
       g.gain.value = 0;
-      s.connect(b).connect(g).connect(buses.crowd);
+      s.connect(b).connect(g).connect(buses.chat);
       s.start();
       return { g: g.gain, f: b.frequency };
     };
