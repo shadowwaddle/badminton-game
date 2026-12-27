@@ -12,6 +12,7 @@ const KEY = {
   aim: 'clear',
   run: 'clear',
   jump: 'smash',
+  charge: 'smash',
   fake: 'drop',
 };
 // A pupil with a thumb on each stick. late: seconds after green that they let go. wrong: always plays the same shot.
@@ -33,6 +34,10 @@ function pupil(t, { late = 0, wrong = null, idle = false } = {}) {
   if (g.phase !== 'rally' || g.hitter === 0) return { stick: { x: 0, y: 0, mag: 0 } };
   const i = g.intercept(p),
     c = g.contact(p);
+  if (id === 'charge' && i && p.y <= 0) {
+    if (p.load && i.t - g.now < 0.4) g.spring(p);
+    else if (Math.hypot(i.x - p.x, i.z - p.z) < 0.5) return { stick: { x: 0, y: 0, mag: 0, rest: true } };
+  }
   if (id === 'jump' && i && i.t - g.now < 0.4 && p.y <= 0) g.hop(p);
   if (c && !p.key && c.t - g.now < 0.6) g.press(p, wrong ?? KEY[id] ?? (c.pt.y > 1.9 ? 'smash' : 'drop'));
   if (p.key && t.side && id === 'aim') p.aim = { x: t.side * 0.8, y: 0 };

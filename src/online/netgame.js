@@ -266,6 +266,7 @@ export class NetGame extends Game {
     e.v.z = Math.max(e.v.z, 0.5);
     const old = this.traj,
       late = this.late();
+    if (old && !serve) this.jar(far, old, t, e.q);
     this.traj = trajectory(from, e.v, t);
     this.phase = 'rally';
     this.hitter = 1;
@@ -421,6 +422,8 @@ export class NetGame extends Game {
     p.keyAt = a.keyAt + by;
     p.hold = a.hold ? a.hold + by : 0;
     p.stance = a.stance;
+    p.load = a.load ? { at: a.load + by } : null;
+    p.lift = a.lift;
     p.splitAt = a.splitAt + by;
     p.swing = a.swing && { ...a.swing, from: a.swing.from + by, at: a.swing.at + by };
     p.step = a.step && { ...a.step, t0: a.step.t0 + by };
@@ -438,7 +441,9 @@ export class NetGame extends Game {
     const s = this.seen,
       say = (type, more) => this.emit(type, { player: 1, ...more }),
       kind = a.step ? `${a.step.kind}${a.step.t0}` : '';
-    if (p.y > 0 && y <= 0) say('jump');
+    if (p.load && !s.load) say('charge');
+    s.load = !!p.load;
+    if (p.y > 0 && y <= 0) say('jump', { charge: a.lift });
     if (p.y <= 0 && y > 0) say('landed');
     if (kind !== s.kind) {
       const was = s.step?.kind;

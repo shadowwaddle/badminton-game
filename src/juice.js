@@ -14,8 +14,9 @@ import {
   smashPower,
   crowdLevel,
   matchPoint,
+  smashKind,
   holdLag,
-  HOLD_FOR,
+  holdFor,
   CATCH_UP,
 } from './juice-logic.js';
 
@@ -158,6 +159,7 @@ const markMesh = show(
       fragmentShader: `varying vec2 vUv, vI;
         void main() { vec2 p = (floor(vUv * 24.) + .5) / 12. - 1.; float a;
           if (vI.y < .5) { float r = length(p); a = step(.68, r) * step(r, 1.); }
+          else if (vI.y > 1.5) { float r = length(p), s = abs(fract(atan(p.y, p.x) * 1.2732) - .5); a = step(r, .3) + step(s, .5 * (1. - r)) * step(.3, r) * .8; }
           else a = step(abs(abs(p.x) - .45), .22) * (1. - abs(p.y)) * 1.3;
           if (a <= 0.) discard;
           gl_FragColor = vec4(.93, .98, .95, a * vI.x); }`,
@@ -178,12 +180,36 @@ function moveMarks(dt) {
     const u = 1 - Math.max(0, m.life / m.max),
       s = m.from + (m.to - m.from) * (1 - (1 - u) ** 3);
     Q.setFromAxisAngle(UP, m.turn);
-    markMesh.setMatrixAt(n, M.compose(P.set(m.x, 0.018, m.z), Q, Sc.set(m.kind ? 0.55 : s, 1, m.kind ? s : s)));
+    markMesh.setMatrixAt(n, M.compose(P.set(m.x, 0.018, m.z), Q, Sc.set(m.kind === 1 ? 0.55 : s, 1, s)));
     markInfo.setXY(n++, m.alpha * (1 - u * u), m.kind);
   }
   markMesh.count = n;
   markMesh.visible = n > 0;
   if (n) markMesh.instanceMatrix.needsUpdate = markInfo.needsUpdate = true;
+}
+
+// The legs loading for a big jump: a ring on the floor that closes in on the feet, and turns green when there is no more to be had.
+const loads = [0, 1].map(() => {
+  const mesh = show(
+    new THREE.Mesh(
+      new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+    ),
+  );
+  mesh.renderOrder = 3;
+  return mesh;
+});
+function showLoads() {
+  loads.forEach((mesh, i) => {
+    const p = S.game.players[i],
+      c = S.mode === 'play' && !S.replay ? S.game.loading(p) : 0;
+    mesh.visible = c > 0;
+    if (!c) return;
+    mesh.position.set(p.x, 0.024, p.z);
+    mesh.scale.setScalar(0.95 - 0.5 * c);
+    mesh.material.opacity = (i ? 0.45 : 0.5) + 0.4 * c;
+    mesh.material.color.setHex(c < 1 ? 0xffc15e : 0x6ff0bd);
+  });
 }
 
 // The flash at contact: a small pixel star.
@@ -338,6 +364,8 @@ function callout(text) {
 let streak = 0,
   punch = 0,
   hitAt = -9,
+  hold = 0,
+  blow = 0, // weight of the smash in the air, for where it lands
   nextBeat = 0,
   game = null,
   isMatchPoint = false,
@@ -353,7 +381,7 @@ function reset() {
   for (const b of bits) b.life = 0;
   for (const m of marks) m.life = 0;
   for (const g of ghosts) g.t = 0;
-  rib.life = flashT = punch = wave = 0;
+  rib.life = flashT = punch = wave = blow = 0;
   hitAt = -9;
   isMatchPoint = false;
   for (const e of [speedEl, calloutEl]) e.classList.remove('go');
@@ -368,12 +396,15 @@ export function react(e) {
     mine = e.player === 0,
     fx = strength();
   if (e.type === 'hit') {
-    const smash = /mash|kill/.test(e.name),
-      power = smash ? smashPower(e.kmh) : 0,
+    const kind = smashKind(e.name),
+      smash = kind !== null,
+      stick = kind === 'stick',
+      power = kind === 'full' ? smashPower(e.kmh) : 0,
       clean = mine && Math.abs(e.err) <= who.perfect && !e.held,
-      hard = smash && (e.kmh >= 240 || /kill/.test(e.name));
+      hard = kind === 'kill' || power > 0.12;
+    blow = kind === 'full' ? Math.max(0.15, power) : 0;
     if (mine) {
-      buzz(hard ? 45 : clean ? 14 : 8);
+      buzz(stick ? 16 : hard ? 25 + Math.round(power * 45) : clean ? 14 : 8);
       setStreak(nextStreak(streak, clean));
       if (clean) sfx.ping(streak, e.pt.x);
     }
@@ -385,21 +416,27 @@ export function react(e) {
     rib.life = 0;
     if (!fx) return;
     // kick of the camera: much more for your own smash than for theirs
-    const kick = smash ? (0.35 + power) * (mine ? 1 : 0.4) : 0;
+    const kick = stick ? 0.16 : smash ? (0.3 + power * 1.7) * (mine ? 1 : 0.45) : 0;
     if (set.effects === 'Full') {
       punch = Math.max(punch, kick);
       S.shake = Math.max(S.shake, kick);
-      if (mine && hard) hitAt = g.now;
+      if (hard && (mine || power > 0.5)) {
+        hitAt = g.now;
+        hold = holdFor(power) * (mine ? 1 : 0.6);
+      }
     }
-    if (hard) streakShuttle(0xfff2c0, 0xff6a2a, 0.07 + power * 0.1, 0.9, 0.55);
+    if (stick) streakShuttle(0xffffff, 0x8fd8ff, 0.035, 0.95, 0.2);
+    else if (hard) streakShuttle(0xfff2c0, 0xff6a2a, 0.06 + power * 0.13, 0.9, 0.35 + power * 0.3);
     else if (clean) streakShuttle(0xeafff5, 0x2fd99a, 0.06, 0.8, 0.5);
     if (smash || clean) {
       flash.position.set(e.pt.x, e.pt.y, e.pt.z);
       flashT = 0.11;
-      flashSize = smash ? 0.2 + power * 0.18 : 0.18;
-      shards(e.pt, smash ? 8 + power * 14 : 7, smash ? 0xffe2a0 : 0xbdffe2, 2 + power * 3);
+      flashSize = stick ? 0.16 : smash ? 0.2 + power * 0.26 : 0.18;
+      if (stick) shards(e.pt, 5, 0xdff4ff, 4.5);
+      else shards(e.pt, smash ? 5 + power * 17 : 7, smash ? 0xffe2a0 : 0xbdffe2, 2 + power * 3.5);
     }
-    if (smash && e.kmh > 250) {
+    if (!stick && smash && e.kmh > 250) {
+      speedEl.style.setProperty('--big', 1 + power * 0.35);
       speedEl.textContent = e.kmh;
       const unit = document.createElement('small');
       unit.textContent = 'km/h';
@@ -410,7 +447,27 @@ export function react(e) {
   } else if (e.type === 'whiff' && mine) setStreak(0);
   else if (e.type === 'jump' || e.type === 'landed') {
     if (mine && e.type === 'landed') buzz(12);
-    if (fx) mark(who.x, who.z, 0, 0.25, e.type === 'landed' ? 1.25 : 0.95, 0.38, e.type === 'landed' ? 0.6 : 0.4);
+    const c = e.charge ?? 0;
+    if (mine && c > 0.3 && e.type === 'jump') buzz(22);
+    if (fx) {
+      mark(
+        who.x,
+        who.z,
+        0,
+        0.25,
+        (e.type === 'landed' ? 1.25 : 0.95) + c * 0.75,
+        0.38 + c * 0.1,
+        (e.type === 'landed' ? 0.6 : 0.4) + c * 0.25,
+      );
+      if (c > 0.3) dust.puff(who.x, who.z, Math.round((3 + c * 5) * fx));
+      if (c > 0.6 && e.type === 'jump') ghost(e.player);
+    }
+  } else if (e.type === 'jarred') {
+    // they only just got a racket on it: shaken strings, and chalk behind the heels
+    if (mine) buzz([20, 25, 20]);
+    if (!fx) return;
+    dust.puff(who.x, who.z + who.side * 0.2, Math.round(2 + e.by * 4 * fx), 0, who.side * (0.5 + e.by));
+    if (set.effects === 'Full' && mine) S.shake = Math.max(S.shake, 0.3 + e.by * 0.6);
   } else if (e.type === 'dash' || e.type === 'lunge' || e.type === 'dive') {
     if (mine) buzz(8);
     if (fx) {
@@ -423,6 +480,14 @@ export function react(e) {
     if (fx && d) mark(who.x - d.x * 0.45, who.z - d.z * 0.45, 1, 0.7, 1.5, 1.1, 0.4, Math.atan2(d.x, d.z));
   } else if (e.type === 'point') {
     sfx.chime(e.winner === 0 ? 'you' : 'them');
+    if (fx && e.clean && blow) {
+      // a smash that nobody reached leaves its mark on the floor
+      mark(e.spot.x, e.spot.z, 2, 0.12, 0.3 + blow * 0.5, 1.2 + blow, 0.5 + blow * 0.4, rnd(0, 6));
+      mark(e.spot.x, e.spot.z, 0, 0.15, 0.5 + blow * 1.1, 0.34, 0.35 + blow * 0.4);
+      dust.puff(e.spot.x, e.spot.z, Math.round((3 + blow * 9) * fx), 0, (e.winner ? 1 : -1) * blow);
+      if (set.effects === 'Full') S.shake = Math.max(S.shake, blow * 0.6);
+    }
+    blow = 0;
     if (e.winner === 0 && g.phase !== 'over') confetti(28, you().x, 2.3, you().z - 0.8, 1.2, 0.5);
     rib.life = 0;
   } else if (e.type === 'game') sfx.chime('game', 1);
@@ -443,7 +508,7 @@ const you = () => S.game.players[0];
 export function drawn(frames, poses) {
   posed = poses;
   const since = S.game.now - hitAt,
-    lag = since < HOLD_FOR * (1 + 1 / CATCH_UP) ? holdLag(since) : 0;
+    lag = since < hold * (1 + 1 / CATCH_UP) ? holdLag(since, hold) : 0;
   if (lag <= 0.004 || S.paused) return poses;
   const at = S.game.now - lag;
   let i = frames.length - 1;
@@ -463,7 +528,7 @@ export function update(real, dt, ms) {
   if (punch > 0.01) {
     camera.fov -= punch * 2.4;
     camera.updateProjectionMatrix();
-    punch *= Math.exp(-real * 8);
+    punch *= Math.exp(-real * 12);
   }
   if (flashT > 0) flashT -= dt;
   flash.visible = flashT > 0 && !S.replay;
@@ -480,6 +545,7 @@ export function update(real, dt, ms) {
   moveBits(dt);
   moveMarks(dt);
   moveRibbon(dt);
+  showLoads();
   for (const g of ghosts) {
     if (g.t > 0) g.t -= dt;
     g.mesh.visible = g.t > 0 && !S.replay;

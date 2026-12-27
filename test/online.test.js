@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Session, GRACE } from '../src/online/session.js';
+import { VERSION } from '../src/online/protocol.js';
 import { fakeLink } from '../tools/fakelink.js';
 import { seeded } from '../tools/simulate.js';
 import { LEVELS } from '../src/ai.js';
@@ -163,7 +164,7 @@ test('a third person, an old version', async () => {
     p.s[0].raw({ send: t => said.push(JSON.parse(t)), close() {} }, JSON.stringify({ hi: 1, v, key }));
     return said[0];
   };
-  assert.deepEqual(knock(1, null), { no: 'full' });
-  assert.deepEqual(knock(1, 'guess'), { no: 'full' });
+  assert.deepEqual(knock(VERSION, null), { no: 'full' });
+  assert.deepEqual(knock(VERSION, 'guess'), { no: 'full' });
   assert.deepEqual(knock(99, null), { no: 'version' });
 });

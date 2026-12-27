@@ -144,9 +144,9 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
     speaks(
       basics ? 'There. You can play' : 'Now you are dangerous',
       basics
-        ? 'Remember: after every shot, back to the middle. The rest is practice. I also know two tricks, if you want them.'
+        ? 'Remember: after every shot, back to the middle. The rest is practice. I also know three tricks, if you want them.'
         : 'Use them when they do not expect it. That is the whole idea.',
-      `${btn('menu', 'Menu')}${basics ? btn('tricks', 'Two tricks') : ''}${btn('quick', 'Exhibition')}${btn('career', save.career ? 'Career' : 'Start a career', 'tu-main')}`,
+      `${btn('menu', 'Menu')}${basics ? btn('tricks', 'Three tricks') : ''}${btn('quick', 'Exhibition')}${btn('career', save.career ? 'Career' : 'Start a career', 'tu-main')}`,
       'happy',
     );
   }
@@ -162,7 +162,9 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
   // The thumb that shows the movement, out of the way as soon as a real one is down.
   function demonstrate() {
     const { show: kind, keys } = t.lesson,
-      busy = $('pads').querySelector(kind === 'roam' || kind === 'push' || kind === 'tap' ? '.left.on' : '.right.on'),
+      busy = $('pads').querySelector(
+        kind === 'roam' || kind === 'push' || kind === 'tap' || t.lesson.id === 'charge' ? '.left.on' : '.right.on',
+      ),
       on = !!kind && !S.paused && t.wait === null && t.count === 0 && !busy;
     thumb.hidden = !on;
     if (!on) return;

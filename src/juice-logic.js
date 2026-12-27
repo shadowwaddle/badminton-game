@@ -11,7 +11,11 @@ export const pingPitch = streak => {
   const k = Math.max(0, Math.min(10, streak - 1));
   return 880 * 2 ** ((Math.floor(k / 5) * 12 + [0, 2, 4, 7, 9][k % 5]) / 12);
 };
-export const smashPower = kmh => clamp01((kmh - 180) / 150);
+// How heavy a smash looks and feels, 0 to 1. It grows faster and faster with the pace, so only the very hardest get everything.
+// A stick smash is another thing altogether, however quick: crisp, thin and gone.
+export const smashPower = kmh => clamp01((kmh - 200) / 190) ** 1.6;
+export const smashKind = name =>
+  /kill/i.test(name) ? 'kill' : /stick/i.test(name) ? 'stick' : /mash/.test(name) ? 'full' : null;
 export const crowdLevel = shots => clamp01((shots - 2) / 22);
 // Who is one point from the match: 0, 1 or -1 for nobody.
 export function matchPoint(score, games, target, win = 2) {
@@ -29,4 +33,6 @@ export const pickVariant = (n, last, r = Math.random()) => {
 // The drawn players hang back for a moment after a big hit, then catch up a little faster than life. Seconds behind, t seconds after.
 export const HOLD_FOR = 0.045,
   CATCH_UP = 0.7;
-export const holdLag = t => (t < 0 ? 0 : t < HOLD_FOR ? t : Math.max(0, HOLD_FOR - (t - HOLD_FOR) * CATCH_UP));
+export const holdLag = (t, hold = HOLD_FOR) => (t < 0 ? 0 : t < hold ? t : Math.max(0, hold - (t - hold) * CATCH_UP));
+// How long that moment is for a hit of this weight.
+export const holdFor = power => 0.02 + 0.04 * power;

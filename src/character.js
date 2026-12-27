@@ -321,6 +321,7 @@ function pose(p, game, m, dt) {
     won = over && game.wonBy === p.index,
     since = over ? now - game.phaseAt : 0,
     mood = ease1('mood', over && since > 0.25 ? 1 : 0, 7);
+  const load = ease1('load', game.loading?.(p) ?? 0, 14); // knees bent for a big jump: the other side can see it coming
   const low = ease1(
       'low',
       diving
@@ -368,7 +369,8 @@ function pose(p, game, m, dt) {
       .addScaledVector(
         up,
         0.93 -
-          low +
+          low -
+          load * 0.26 +
           p.y +
           split * 0.19 +
           hop * 0.17 +
@@ -394,9 +396,15 @@ function pose(p, game, m, dt) {
   lean.addScaledVector(right0, ease1('tilt', setting || (sw && t < 0.35) ? act.tilt : 0, 12));
   if (stroke === 'late forehand' && (sw || p.key)) lean.addScaledVector(fwd0, -0.08);
   lean.addScaledVector(fwd0, mood * (won ? -0.03 : 0.13) + (moving ? 0 : puff * puff * 0.12));
+  if (load > 0.01) lean.addScaledVector(fwd0, load * 0.1);
   if (lunging) (m.into ??= V()).set(p.lungeDir.x, 0, p.lungeDir.z);
   m.reachOut = (m.reachOut ?? 0) + ((lunging ? 0.1 : 0) - (m.reachOut ?? 0)) * damp(12, dt);
   if (m.into) lean.addScaledVector(m.into, m.reachOut);
+  // Knocked back by a smash they only just kept out: hips and shoulders give, and the racket is driven back and shivers.
+  const since0 = p.jarred ? now - p.jarred.at : 9,
+    jar = since0 >= 0 && since0 < 0.5 ? p.jarred.by * Math.min(1, since0 / 0.05) * (1 - since0 / 0.5) ** 1.5 : 0;
+  hip.addScaledVector(fwd0, -0.17 * jar);
+  lean.addScaledVector(fwd0, -0.24 * jar);
   let chest = hip.clone().addScaledVector(up, 0.47).add(lean);
   if (stoop > 0.01) chest.lerp(hip.clone().addScaledVector(fwd, 0.4).addScaledVector(up, 0.27), stoop);
   const dirD = dirT ? V(dirT.x, 0, dirT.z) : m.legs ? V(m.legs.x, 0, m.legs.z) : fwd0;
@@ -441,7 +449,7 @@ function pose(p, game, m, dt) {
   // Waiting feet are about half a body height apart, side to side or front to back.
   const spread = ease0('spread', waiting && (!moving || hopping) ? 0.39 + set * 0.08 : 0, 16),
     still = Math.min(1, spread / 0.39),
-    wide = lerp((0.19 + low * 0.55) * (1 - run * 0.55), lerp(spread, 0.1, long), still),
+    wide = lerp((0.19 + low * 0.55 + load * 0.06) * (1 - run * 0.55), lerp(spread, 0.1, long), still),
     ahead = lerp(
       ease0(
         'stride',
@@ -506,7 +514,9 @@ function pose(p, game, m, dt) {
   if (air) {
     // scissor: racket leg kicks back on the way up and swings through on the way down
     const swap = ease1('scissor', sw && t > -0.02 ? 1 : -1, 13),
-      spread = stroke === 'jump forehand' || stroke === 'round the head' || kind === 'jump' ? 0.34 : 0.14;
+      spread =
+        (stroke === 'jump forehand' || stroke === 'round the head' || kind === 'jump' ? 0.34 : 0.14) +
+        (p.lift ?? 0) * 0.12;
     feet = [-1, 1].map((k, i) => {
       const q = root
         .clone()
@@ -797,6 +807,21 @@ function pose(p, game, m, dt) {
       dirD.clone().multiplyScalar(0.5).addScaledVector(up, 0.02),
       dirD.clone().addScaledVector(up, 0.25).normalize(),
     ];
+  if (jar > 0.01 && t > 0.04) {
+    const shiver = Math.sin(since0 * 75) * jar;
+    pose = [
+      pose[0]
+        .clone()
+        .addScaledVector(fwd, -0.26 * jar)
+        .addScaledVector(up, 0.05 * shiver),
+      pose[1]
+        .clone()
+        .addScaledVector(fwd, -0.9 * jar)
+        .addScaledVector(right, 0.45 * shiver)
+        .normalize(),
+      pose[2],
+    ];
+  }
   m.arm ??= pose[0].clone();
   m.dir ??= pose[1].clone();
   const pole = pose[2] ?? elbow0;

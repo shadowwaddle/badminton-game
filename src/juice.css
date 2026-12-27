@@ -30,7 +30,7 @@
   right: var(--r);
   top: 110px;
   text-align: right;
-  font-size: 62px;
+  font-size: calc(62px * var(--big, 1));
   color: var(--sand);
 }
 #speed small {
@@ -215,4 +215,16 @@
       opacity: 0;
     }
   }
+}
+
+/* The left stick while the legs are loading for a big jump. */
+.stick.left.charge i {
+  background: conic-gradient(var(--sand) var(--charge, 0deg), #fff8e8b0 0);
+}
+.stick.left.full i {
+  background: var(--mint);
+  box-shadow: 0 0 0 4px #12152e99;
+}
+.stick.left.full b::before {
+  content: 'Let go';
 }

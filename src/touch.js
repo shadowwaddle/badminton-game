@@ -2,6 +2,8 @@
 import { nudge } from './between.js';
 const REACH = 72; // travel of the movement stick
 const FLICK = 28,
+  STILL = 16, // a thumb this near the middle, and not moving, is resting: see prime() in game.js
+  AWAY = 24, // and has left it again out here
   TWICE = 480; // pixels that make a second swipe, and how soon a repeat must follow to be a dive
 const SOFT_PUSH = 0.55; // same line as SOFT in game.js: inside it soft steps, outside a push
 export const RADIUS = 92,
@@ -49,6 +51,7 @@ export class Touch {
   place(s, t, R = RADIUS) {
     s.el.classList.toggle('on', !!t);
     if (!t) {
+      s.el.classList.remove('charge', 'full');
       s.label.textContent = '';
       return;
     }
@@ -72,6 +75,7 @@ export class Touch {
           from: null,
           dir: null,
           armed: false,
+          still: { x: t.x, y: t.y, t: t.at },
         });
         this.place(this.left, t, REACH);
       }
@@ -113,6 +117,7 @@ export class Touch {
       l = Math.hypot(dx, dy),
       v = l / Math.max(4, dt);
     t.last = { x, y, t: now };
+    if (Math.hypot(x - t.still.x, y - t.still.y) > 6) t.still = { x, y, t: now };
     const out = Math.hypot(t.dx, t.dy);
     if (!t.dir) {
       if (out > REACH * 0.55) {
@@ -166,7 +171,8 @@ export class Touch {
       this.place(this.left, null);
       const now = performance.now(),
         held = now - t.at;
-      if (!on || cancelled) return;
+      if (!on || cancelled) return void (p.load = null);
+      if (p.load && !(t.far < 12 && held < 240)) return void g.spring(p, t.far < 12 ? 0 : 0.22); // legs loaded: up they go
       const dx = e.clientX - t.sx,
         dy = e.clientY - t.sy,
         l = Math.hypot(dx, dy) || 1,
@@ -198,6 +204,10 @@ export class Touch {
       const g = this.hooks.game(),
         p = this.hooks.player(),
         wait = g.phase === 'rally' && g.hitter === p.index;
+      const c = g.loading(p);
+      this.left.el.classList.toggle('charge', c > 0);
+      this.left.el.classList.toggle('full', c >= 1);
+      if (c) this.left.el.style.setProperty('--charge', `${c * 360}deg`);
       this.left.el.classList.toggle('push', Math.hypot(this.move.dx, this.move.dy) >= REACH * SOFT_PUSH);
       this.left.el.classList.toggle('long', wait && p.stance === 'long');
       this.left.el.classList.toggle('square', wait && p.stance === 'square');
@@ -236,7 +246,8 @@ export class Touch {
   axes() {
     const t = this.move,
       l = t ? Math.hypot(t.dx, t.dy) : 0;
-    return l > 9 ? { x: t.dx / l, y: -t.dy / l, mag: Math.min(1, l / REACH) } : { x: 0, y: 0, mag: 0 };
+    const rest = !!t && (this.hooks.player().load ? l < AWAY : l < STILL && performance.now() - t.still.t > 50);
+    return l > 9 ? { x: t.dx / l, y: -t.dy / l, mag: Math.min(1, l / REACH), rest } : { x: 0, y: 0, mag: 0, rest };
   }
   clear() {
     this.move = this.shot = null;

@@ -20,6 +20,11 @@ const STEP = 0.95,
   JUMP = 2.1,
   JUMP_COST = 0.1,
   TIRED = 0.14;
+// The charged jump: get under a high shuttle early, wait there with the legs bent, and let go. LOAD: seconds from the first bend to all of it.
+export const LOAD = 0.55;
+const BEND = 0.12, // a thumb that only passes through the middle does not bend the knees
+  UNDER = 0.95, // how near to the right place is near enough
+  SPRING = { up: 0.85, cost: 0.08, pace: 0.1, steep: 0.1, land: 0.16 }; // all of it: extra take-off speed, energy, smash pace and steepness, and the heavier landing
 // Backpedalling is slow, and turning round costs a beat: that is what pushes and clears play on. A dash skips both.
 const BACKPEDAL = 0.63,
   TURN = 0.12,
@@ -76,6 +81,10 @@ class Player {
     this.step = null;
     this.want = null;
     this.leap = null;
+    this.load = null; // knees bent for a charged jump: { at }
+    this.jarred = null; // { at, by }: a racket shaken by a hard smash
+    this.lift = 0; // how much of a charge the jump they are in had, 0 to 1
+    this.restAt = null;
     this.there = null;
     this.moved = null;
     this.stance = 'long';
@@ -487,28 +496,62 @@ export class Game {
   grounded(p) {
     return this.phase === 'rally' && p.y <= 0 && this.now >= p.lungeUntil && this.now >= p.busyUntil;
   }
-  // Straight up, for a jump smash or an early interception.
-  hop(p) {
+  // A lift or a clear is on its way down to where they stand, in time to load the legs for it.
+  under(p, i = this.intercept(p), near = UNDER) {
+    if (!i || !this.grounded(p) || this.now < p.freeAt || p.stamina < TIRED + 0.06) return false;
+    this.traj.top ??= Math.max(...this.traj.pts.map(q => q.y));
+    return (
+      this.traj.top > 3 && i.pt.y > 1.9 && i.z * p.side > 1.6 && i.late <= 0 && Math.hypot(i.x - p.x, i.z - p.z) < near
+    );
+  }
+  loading(p) {
+    return p.load ? clamp((this.now - p.load.at) / LOAD, 0, 1) : 0;
+  }
+  crouch(p) {
+    p.load = { at: this.now - BEND };
+    this.emit('charge', { player: p.index });
+  }
+  // rest: the thumb lies in the middle of the stick, or the jump key is down. Moving it cancels at once and costs nothing.
+  prime(p, rest, i) {
+    if (!rest) return void (p.load = p.restAt = null);
+    p.restAt ??= this.now;
+    if (p.load) {
+      if (!this.under(p, i, UNDER + 0.3)) p.load = null;
+    } else if (this.now - p.restAt >= BEND && i && i.t - this.now > 0.15 && this.under(p, i)) this.crouch(p);
+  }
+  // Letting go. least: how long they must have been resting (seconds), so that a thumb which only stopped for a moment does not jump.
+  // Far too early, or with the shuttle already gone, they simply stand up again.
+  spring(p, least = 0) {
+    const c = this.loading(p),
+      held = p.load ? this.now - p.load.at : 0,
+      i = p.load && this.intercept(p);
+    p.load = null;
+    if (!i || held < least || i.t - this.now > 1 || i.t - this.now < 0.05) return false;
+    return this.hop(p, c);
+  }
+  // Straight up, for a jump smash or an early interception. c: how far it was charged.
+  hop(p, c = 0) {
     if (this.phase === 'rally' && this.hitter === p.index && p.y <= 0) return this.split(p); // nothing to jump for: a split step
     if (!this.grounded(p) || p.stamina < TIRED) return false;
     const i = this.intercept(p),
       dx = i ? i.x - p.x : 0,
       dz = i ? i.z - p.z : 0,
       d = Math.hypot(dx, dz);
-    p.vy = 3.75 * p.can.spring;
+    p.vy = (3.75 + SPRING.up * c) * p.can.spring;
     p.y = 0.001;
-    p.stamina -= 0.07 * p.can.tire * p.can.legs;
+    p.lift = c;
+    p.stamina = Math.max(0, p.stamina - (0.07 + SPRING.cost * c) * p.can.tire * p.can.legs);
     p.want = null;
     p.step = {
       kind: 'jump',
       x: d ? dx / d : 0,
       z: d ? dz / d : 0,
-      len: d < 0.9 ? Math.min(0.35, d) : 0,
+      len: d < 0.9 ? Math.min(0.35 + 0.2 * c, d) : 0,
       t0: this.now,
       T: 0.7,
       k: 0.3,
     };
-    this.emit('jump', { player: p.index });
+    this.emit('jump', { player: p.index, charge: c });
     return true;
   }
   // What a swipe is aimed at. Already under a high shuttle, any swipe means that one.
@@ -553,10 +596,11 @@ export class Game {
       g = this.aimed(p, dx / l, dz / l);
     p.vy = 3.55 * p.can.spring;
     p.y = 0.001;
+    p.lift = 0;
     p.stamina -= JUMP_COST * p.can.tire * p.can.legs;
     p.want = null;
     p.step = { kind: 'jump', x: g.x, z: g.z, len: Math.min(JUMP * p.can.leap, g.d), t0: this.now, T: 0.55, k: 0.9 };
-    this.emit('jump', { player: p.index });
+    this.emit('jump', { player: p.index, charge: 0 });
     return true;
   }
   // The explosive move. The shuttle decides which: high behind you, jump out; within a stride, lunge; beyond that, dive.
@@ -763,23 +807,25 @@ export class Game {
     const q = Math.min(1, q0 * (p.y > 0 ? p.can.airTouch : 1) * this.sting);
     if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire * p.can.swing);
     const depth = Math.abs(pt.z),
-      high = pt.y > 1.9;
+      high = pt.y > 1.9,
+      sprung = p.y > 0 ? p.lift : 0;
     let name, z, style, margin;
     if (key === 'smash' && (high || (depth < 2 && pt.y > 1.62))) {
       const stick = depth >= 2 && charge < 0.5; // a quick, short swing: steeper and shorter, less pace
       name = depth < 2 ? 'Net kill' : stick ? 'Stick smash' : stroke === 'jump forehand' ? 'Jump smash' : 'Smash';
       style = {
         kind: 'smash',
-        deepest: (depth >= 2 && charge < 0.5 ? 4.6 : 6.1) * (p.y > 0 ? p.can.steep : 1),
+        deepest: (depth >= 2 && charge < 0.5 ? 4.6 : 6.1) * (p.y > 0 ? p.can.steep : 1) * (1 - SPRING.steep * sprung),
         speed:
           (depth < 2 ? 42 : lerp(60, 100, charge) * STROKES[stroke].power) *
           p.can.power *
           (p.y > 0 ? p.can.air : 1) *
+          (1 + SPRING.pace * sprung) *
           (1 - 0.2 * back) *
           lerp(0.55, 1, q) *
           (0.8 + 0.2 * p.stamina),
       };
-      z = ((stick ? 3.2 : 4.3) + aim.y * 1.1) * (p.y > 0 ? p.can.steep : 1);
+      z = ((stick ? 3.2 : 4.3) + aim.y * 1.1) * (p.y > 0 ? p.can.steep : 1) * (1 - SPRING.steep * sprung);
       margin = 0.06;
     } else if (key === 'smash') {
       // too low to hit down, so punch it flat and deep behind them
@@ -829,9 +875,22 @@ export class Game {
       z: -p.side * Math.max(0.5, z + gauss(this.rng) * wild * 0.7),
     };
     if (held) name = `Held ${name.toLowerCase()}`;
+    this.jar(p, this.traj, this.now, q);
     this.launch(p, pt, to, style, q, name, margin + (1 - q) * 0.4, err, held);
     if (held)
       this.fool(this.players[other(p.index)], clamp((held - PERFECT) / (HOLD - PERFECT), 0, 1) * p.can.guile, turned);
+  }
+
+  // A hard smash that is only just kept out shakes the racket and pushes the body back. For show: it holds nobody up.
+  jar(p, traj, t, q) {
+    if (!/mash|kill/i.test(this.last?.name)) return;
+    const a = sample(traj, t),
+      b = sample(traj, t - 1 / 60),
+      pace = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 60,
+      by = clamp((pace - 13) / 16, 0, 1) * clamp(1.25 - q, 0.3, 1);
+    if (by < 0.15) return;
+    p.jarred = { at: t, by };
+    this.emit('jarred', { player: p.index, by });
   }
 
   launch(p, from, target, style, q, name, margin, err, held = 0) {
@@ -866,6 +925,7 @@ export class Game {
       if (fore && this.now - p.keyAt > 0.86) this.release(p);
     }
     for (const p of this.players) {
+      if (p.load && (!this.grounded(p) || this.hitter === p.index)) p.load = null;
       if (this.phase === 'rally' && this.hitter === p.index)
         p.stance = this.cpu[p.index] && p.misread === this.traj ? 'long' : this.readStance(p);
       const cmd = this.cpu[p.index] ? think(this, p) : this.human(p, input);
@@ -898,6 +958,16 @@ export class Game {
       }
     }
     const st = this.phase === 'rally' ? input.stick : null;
+    this.prime(p, this.phase === 'rally' && (st ? st.rest : input.crouch && !mx && !mz), i);
+    if (p.load)
+      return {
+        drive: true,
+        x: d > 0.05 ? (i.x - p.x) / d : 0,
+        z: d > 0.05 ? (i.z - p.z) / d : 0,
+        v: Math.min(1.1, d * 4),
+        rate: 16,
+        stop: d,
+      }; // bent and waiting: only small steps to stay under it
     if (p.key && p.sweet?.traj === this.traj && p.sweet.set)
       return st ? { drive: true, x: 0, z: 0, v: 0, rate: 16 } : null; // set and waiting: feet stay planted
     if (p.key && i) {
@@ -1105,8 +1175,10 @@ export class Game {
       p.y += p.vy * dt;
       if (p.y <= 0) {
         p.y = 0;
-        p.busyUntil = Math.max(p.busyUntil, this.now + 0.1 * p.can.settle);
-        this.emit('landed', { player: p.index });
+        p.busyUntil = Math.max(p.busyUntil, this.now + (0.1 + SPRING.land * p.lift) * p.can.settle);
+        if (p.lift) p.freeAt = Math.max(p.freeAt, this.now + SPRING.land * p.lift * p.can.settle); // from higher up it takes longer to get going again
+        this.emit('landed', { player: p.index, charge: p.lift });
+        p.lift = 0;
       }
     }
     if (this.phase === 'serve') {
