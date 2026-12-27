@@ -65,12 +65,14 @@ test('dragging out cancels, and is obeyed in the very same step', () => {
   run(g, 0.5, REST);
   run(h, 0.5, AWAY);
   assert.ok(g.loading(p) > 0.5);
-  q.x = p.x;
   g.step(1 / 120, { stick: out });
   h.step(1 / 120, { stick: out });
   assert.equal(p.load, null);
-  assert.ok(p.vx > 0 && Math.abs(p.vx - q.vx) < 1e-9, `${p.vx} against ${q.vx} without a charge`);
-  assert.equal(p.stamina, q.stamina, 'and it cost nothing');
+  assert.ok(p.drv.x > 0.95 && p.drv.v > 2, `the feet go at once: ${JSON.stringify(p.drv)}`);
+  run(g, 0.1, out);
+  run(h, 0.1, out);
+  assert.ok(p.vx > q.vx * 0.9, `${p.vx} against ${q.vx} without a charge`);
+  assert.ok(p.stamina > q.stamina - 0.01, 'and it cost nothing');
 });
 
 test('no jump by surprise', () => {

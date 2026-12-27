@@ -513,7 +513,10 @@ export class Game {
   }
   // rest: the thumb lies in the middle of the stick, or the jump key is down. Moving it cancels at once and costs nothing.
   prime(p, rest, i) {
-    if (!rest) return void (p.load = p.restAt = null);
+    if (!rest) {
+      if (p.load) p.at = { traj: this.traj, x: 0, z: 0, mag: 0, free: true }; // the thumb has something else in mind: see drive()
+      return void (p.load = p.restAt = null);
+    }
     p.restAt ??= this.now;
     if (p.load) {
       if (!this.under(p, i, UNDER + 0.3)) p.load = null;

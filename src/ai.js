@@ -191,8 +191,8 @@ export function think(game, p) {
     !p.ai.primed &&
     !p.key &&
     i.t - now > 0.62 &&
-    Math.abs(i.pt.z) < 5 &&
-    game.under(p, i, 0.3)
+    Math.abs(i.pt.z) < 5.4 &&
+    game.under(p, i, 0.45)
   ) {
     p.ai.primed = true;
     if (p.stamina > 0.45 && rng() < level.attack * 0.6) {

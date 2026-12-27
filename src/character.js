@@ -55,7 +55,7 @@ function legWork(x, z, side, len, back, diving) {
   const hips = diving
     ? within(way, -2.2, 2.2)
     : cross && !near
-      ? Math.min(way * 0.95, 2.35)
+      ? Math.min(way * 0.95, 2.65)
       : Math.sign(way) * (size < 1.57 ? size * 0.4 : lerp(0.63, 1.85, Math.min(1, (size - 1.57) / 1.57)));
   return { lead: near ? 0 : 1, cross: cross && !near, hips, toe: way, x, z };
 }
@@ -559,9 +559,10 @@ function pose(p, game, m, dt) {
         .addScaledVector(cross ? hipFwd : hipRight, cross || deep ? Math.sin(ease(u) * Math.PI) * 0.24 : 0);
       A.t = B.t = 1;
       const pull = flat(B.pos).sub(root);
-      const out = pull.dot(hipRight) * (lead ? -1 : 1); // caught on the wrong side of the body: it hops across to its own
-      if (out < 0.06 && Math.abs(pull.dot(hipFwd)) < 0.3)
-        B.pos.addScaledVector(hipRight, (lead ? -1 : 1) * (0.06 - out) * damp(16, dt));
+      const out = pull.dot(hipRight) * (lead ? -1 : 1), // caught on the wrong side of the body: it hops across to its own
+        least = cross ? -0.2 : 0.06;
+      if (out < least && (cross || Math.abs(pull.dot(hipFwd)) < 0.3))
+        B.pos.addScaledVector(hipRight, (lead ? -1 : 1) * (least - out) * damp(16, dt));
       if (pull.length() > 0.7) B.pos.copy(root).addScaledVector(pull.normalize(), 0.7);
       feet = m.feet.map(q => q.pos.clone().setY(0.07 + (q === A ? Math.sin(u * Math.PI) * 0.1 : 0)));
     } else if (spin < 1 && m.feet) {
