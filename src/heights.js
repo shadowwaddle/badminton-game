@@ -1,31 +1,36 @@
 // How tall somebody is, and what that is worth on court. A choice, not a prize: tools/heights.js plays them against each other to keep them level.
 // Tall: reaches further, meets the shuttle higher and hits harder, but is slower off the mark. Short: first to everything, with a little less behind the
-// smash. stats: points on the scale of ten, on top of what has been trained, even past the ends of it. No graphics.
+// smash, and down there already when one comes back. guard: how fast, how wide and how steadily they meet somebody else's smash (guard() in game.js).
+// stats: points on the scale of ten, on top of what has been trained, even past the ends of it. No graphics.
 export const HEIGHTS = {
   short: {
     cm: 160,
     name: 'Short',
-    tag: 'First to everything, and never tired. Has to be.',
+    tag: 'First to everything, and hard to smash past.',
+    guard: 1.2,
     stats: { speed: 1.5, footwork: 1.5, stamina: 1, smash: -0.5 },
   },
   compact: {
     cm: 168,
     name: 'Compact',
-    tag: 'Light feet, and still a proper smash.',
+    tag: 'Light feet, a good guard, and still a proper smash.',
+    guard: 1.1,
     stats: { speed: 0.5, footwork: 1, smash: -0.5 },
   },
-  medium: { cm: 176, name: 'Medium', tag: 'No weak side.', stats: {} },
+  medium: { cm: 176, name: 'Medium', tag: 'No weak side.', guard: 1, stats: {} },
   tall: {
     cm: 184,
     name: 'Tall',
-    tag: 'Long arms, heavy smash, longer to get going.',
-    stats: { smash: 0.5, speed: -0.5, footwork: -0.5 },
+    tag: 'Long arms and a heavy smash. Slower to get going, and to get down.',
+    guard: 0.94,
+    stats: { smash: 0.25, speed: -0.5, footwork: -0.5 },
   },
   towering: {
     cm: 192,
     name: 'Very tall',
-    tag: 'Hits down from the ceiling. Hates being turned round.',
-    stats: { smash: 1, speed: -1, footwork: -1.5 },
+    tag: 'Hits down from the ceiling. Hates a smash at the body.',
+    guard: 0.88,
+    stats: { smash: 0.5, speed: -1, footwork: -1.5 },
   },
 };
 export const MIDDLE = 'medium';
@@ -35,6 +40,8 @@ export const heightOf = id => HEIGHTS[Object.hasOwn(HEIGHTS, id ?? '') ? id : MI
 export const sizeOf = id => heightOf(id).cm / HEIGHTS[MIDDLE].cm;
 // 1 to 10, as reach is shown beside the stats
 export const reachOf = id => 6 + (heightOf(id).cm - HEIGHTS[MIDDLE].cm) / 8;
+// the same for keeping out a smash
+export const guardOf = id => 6 + Math.round((heightOf(id).guard - 1) * 30) / 2;
 // how many sizes the first is above the second
 export const taller = (a, b) => (heightOf(a).cm - heightOf(b).cm) / 8;
 export const inFeet = cm => {

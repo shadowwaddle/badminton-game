@@ -6,7 +6,7 @@ import { LEVELS } from './ai.js';
 import { PARTS, PALETTES, OUTFITS, PLAIN, BARE, tidyLook, randomLook, dressed } from './looks.js';
 import { portrait } from './portrait.js';
 import { STATS, STANDARD } from './stats.js';
-import { ORDER, heightOf, reachOf, said } from './heights.js';
+import { ORDER, heightOf, reachOf, guardOf, said } from './heights.js';
 import './maker.css';
 
 const TABS = {
@@ -38,6 +38,7 @@ function height() {
     bars = [
       ['Reach', reachOf(look.height)],
       ...['smash', 'speed', 'footwork', 'stamina'].map(k => [STATS[k], STANDARD + (h.stats[k] ?? 0)]),
+      ['Defence', guardOf(look.height)],
     ];
   return `<div class="mk-row"><span>Height</span><div>${ORDER.map(
     id =>

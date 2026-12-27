@@ -42,7 +42,7 @@ test('a low stat is weaker, never slower to answer the controls', () => {
   // nothing in here is a delay: paces, sizes and costs only
   assert.deepEqual(
     Object.keys(abilities(evenStats(1))).sort(),
-    'air airSting airTouch arm breath depth ease guile hops leap legs linger lob loose power reachy retreat settle span speed spring spurt start steep sting swing tire turn'.split(
+    'air airSting airTouch arm breath depth ease guard guile hops leap legs linger lob loose power reachy retreat settle span speed spring spurt start steep sting swing tire turn'.split(
       ' ',
     ),
   );

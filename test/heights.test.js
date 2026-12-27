@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as career from '../src/career/index.js';
-import { HEIGHTS, ORDER, sizeOf, reachOf, taller, inFeet } from '../src/heights.js';
+import { HEIGHTS, ORDER, sizeOf, reachOf, guardOf, taller, inFeet } from '../src/heights.js';
 import { abilities, evenStats } from '../src/stats.js';
 import { tidyLook, randomLook } from '../src/looks.js';
 import { Game, REACH } from '../src/game.js';
@@ -30,6 +30,27 @@ test('at both ends of the scale height still counts', () => {
     const [a, b] = ['short', 'towering'].map(h => abilities(evenStats(n), [], h));
     assert.ok(a.speed > b.speed && a.power < b.power, `all ${n}`);
   }
+});
+
+test('a fast smash is easier for a short one to keep out, a slow one is no different', () => {
+  const g = new Game({ level: LEVELS.Club, heights: ['short', 'towering'] }),
+    [short, tall] = g.players,
+    from = (hitter, name, kmh) => ((g.hitter = hitter), (g.last = { name, kmh }));
+  from(1, 'Jump smash', 340);
+  assert.ok(g.pace(short) > short.speed * 1.15);
+  assert.ok(Math.abs(g.reach(short) - REACH) < 1e-9, 'as wide as a medium one, never wider');
+  from(0, 'Smash', 340);
+  assert.ok(g.pace(tall) < tall.speed && g.reach(tall) < REACH * tall.can.arm);
+  assert.equal(g.pace(short), short.speed, 'your own smash changes nothing for you');
+  from(1, 'Smash', 215);
+  assert.equal(g.guard(short), 1);
+  from(1, 'Clear', 340);
+  assert.equal(g.guard(short), 1);
+  assert.deepEqual(
+    ORDER.map(guardOf),
+    [...ORDER.map(guardOf)].sort((a, b) => b - a),
+  );
+  assert.equal(guardOf('medium'), 6);
 });
 
 test('the rules give long arms their reach', () => {

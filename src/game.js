@@ -231,9 +231,20 @@ export class Game {
     const far = this.hitter === p.index && this.traj ? clamp(this.traj.land.x * 0.15, -0.35, 0.35) : 0;
     return { x: far, z: p.side * (p.stance === 'long' ? 3.35 : 3.8) };
   }
+  // Somebody else's smash is on its way: low bodies are down there already, long ones have to fold up first (heights.js).
+  guard(p) {
+    const l = this.last;
+    if (this.hitter === p.index || !/mash|kill/i.test(l?.name ?? '')) return 1;
+    return lerp(1, p.can.guard, clamp((l.kmh - 220) / 110, 0, 1)); // a slow one is no trouble to anybody
+  }
+  pace(p) {
+    return p.speed * this.guard(p);
+  }
   reach(p) {
     const far = this.now < p.lungeUntil ? (p.diving ? DIVE_REACH : LUNGE_REACH) : p.y > 0 ? REACH * p.can.span : REACH;
-    return far * p.can.arm;
+    // Against a smash a short one is down there already and covers as much as anybody; it is never more than that.
+    const arm = p.can.arm * this.guard(p);
+    return far * (p.can.arm < 1 ? Math.min(1, arm) : arm);
   }
 
   // Which stroke a contact point calls for. `right` is the racket side. at: where the player will be.
@@ -327,7 +338,7 @@ export class Game {
       const far = Math.hypot(x - p.x, z - p.z),
         back = far > 0.01 ? clamp(((z - p.z) * p.side) / far, 0, 1) : 0;
       const late =
-        Math.max(0, far - 0.5) / (p.speed * (dash ? 1.15 : lerp(1, p.backpedal, back))) + 0.12 - (q.t - this.now);
+        Math.max(0, far - 0.5) / (this.pace(p) * (dash ? 1.15 : lerp(1, p.backpedal, back))) + 0.12 - (q.t - this.now);
       const score = late > 0 ? -10 - late * 10 : q.y - (q.t - this.now) * 0.35;
       if (score > bestScore) {
         bestScore = score;
@@ -491,7 +502,7 @@ export class Game {
       left = i.t - this.now;
     // A smash gives no time for a full lunge: away from the body it takes a reflex step or a dive first.
     if (d < 0.45 || d > (this.last.kmh > 200 ? 0.85 : SAVE)) return null;
-    const rate = p.speed * (0.7 + 0.3 * Math.min(1, p.stamina / 0.6)) * 1.45,
+    const rate = this.pace(p) * (0.7 + 0.3 * Math.min(1, p.stamina / 0.6)) * 1.45,
       T = Math.min(BIG_LUNGE, d) / rate;
     if (T > left + 0.22) return null;
     const g = { x: dx / d, z: dz / d, d, i };
@@ -588,7 +599,7 @@ export class Game {
       z: g.z,
       len,
       t0: this.now,
-      T: Math.max(0.07, len / (p.speed * 2.5 * this.pushOff(p, g.x, g.z))),
+      T: Math.max(0.07, len / (this.pace(p) * 2.5 * this.pushOff(p, g.x, g.z))),
       k: 1.1,
       ix: g.x,
       iz: g.z,
@@ -623,7 +634,7 @@ export class Game {
       p.want = { x: dx / l, z: dz / l, at: this.now };
       return false;
     }
-    const rate = p.speed * (0.7 + 0.3 * Math.min(1, p.stamina / 0.6));
+    const rate = this.pace(p) * (0.7 + 0.3 * Math.min(1, p.stamina / 0.6));
     if (!i) {
       // nothing to hit that way: a hard push back to base
       p.step = {
@@ -722,7 +733,7 @@ export class Game {
       kick = this.pushOff(p, g.x, g.z),
       tired = 0.62 + 0.38 * Math.min(1, p.stamina / 0.6);
     const rate =
-      p.speed *
+      this.pace(p) *
       tired *
       (cmd.pace ?? 1) *
       (burst ? (this.now - struck < SNAP ? BURST : 1.08) * p.can.start : RUN) *
@@ -814,7 +825,7 @@ export class Game {
       (1 - 0.28 * run) *
       (0.75 + 0.25 * p.stamina);
     // a heavy smash is harder to send back, and a poor jumper is all over the place in the air. Both are 1 for standard players.
-    const q = Math.min(1, q0 * (p.y > 0 ? p.can.airTouch : 1) * this.sting);
+    const q = Math.min(1, q0 * (p.y > 0 ? p.can.airTouch : 1) * this.sting * this.guard(p));
     if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire * p.can.swing);
     const depth = Math.abs(pt.z),
       high = pt.y > 1.9,
@@ -984,7 +995,7 @@ export class Game {
       const go = this.reachFor(p);
       if (go === 'lunge') return null;
       if (go && !(st?.mag > 0.15))
-        return st ? { drive: true, x: go.x, z: go.z, v: p.speed * 0.95, rate: 16, stop: go.d } : go;
+        return st ? { drive: true, x: go.x, z: go.z, v: this.pace(p) * 0.95, rate: 16, stop: go.d } : go;
     }
     if (st)
       return p.key && i && d < 0.95
@@ -1018,7 +1029,7 @@ export class Game {
       out = st.mag >= SOFT,
       struck = this.traj.pts[0].t; // stick up is towards the net
     const tired = 0.62 + 0.38 * Math.min(1, p.stamina / 0.6),
-      run = p.speed * RUN * tired;
+      run = this.pace(p) * RUN * tired;
     if (st.mag < 0.12) {
       p.push = null;
       p.gallop = 0;
