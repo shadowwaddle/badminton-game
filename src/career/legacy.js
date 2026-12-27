@@ -1,6 +1,7 @@
 // How it all turned out, and reading a save back. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
+import { tidyTalk } from './talk.js';
 import { tidyStarted } from './match.js';
 import { DIFFS, diffId, playedOn } from './difficulty.js';
 import { offer, missed } from './traits.js';
@@ -114,6 +115,7 @@ export function restore(data) {
       .map(id => [id, Math.round(core.clamp(bond[id], -100))]),
   );
   c.told = (Array.isArray(c.told) ? c.told : []).filter(t => typeof t === 'string').slice(0, 30);
+  c.talk = tidyTalk(c.talk);
   const text = v => (typeof v === 'string' ? v.slice(0, 40) : null);
   c.sore = text(c.sore);
   if (c.duel !== undefined) c.duel = text(c.duel);

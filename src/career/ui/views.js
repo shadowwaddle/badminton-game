@@ -419,11 +419,50 @@ export function bracket(c, cup) {
 const atStake = s =>
   `<dl class="cr-stake l${s.level}"><dt>Win</dt><dd>${esc(s.stakes.win)}</dd><dt class="bad">Lose</dt><dd>${esc(s.stakes.lose)}</dd></dl>`;
 
+// what you can say back, once
+function answers(c, s) {
+  const list = career.talk.replies(c, s),
+    said = list.find(r => r.said);
+  if (said) return `<p class="cr-note">You: "${esc(said.text)}" (${said.note})</p>`;
+  return list.length
+    ? `<div class="cr-replies">${list.map(r => btn('answer', `${esc(r.text)}<small>${r.note}</small>`, '', `data-key="${r.tone}"`)).join('')}</div>`
+    : '';
+}
+
+// ---- the words over a scene
+const caption = (small, big, more = '') =>
+  `<small>${small}</small>${big ? `<h1>${big}</h1>` : ''}${more ? `<p>${more}</p>` : ''}`;
+export function walkWords(c, s) {
+  const h = c.h2h[s.foe.id];
+  return {
+    foe: caption(
+      career.STYLES[s.foe.style].label,
+      esc(s.foe.name),
+      h ? `You have won ${h.w} and lost ${h.l} against ${esc(s.foe.short)}.` : 'You have never met.',
+    ),
+    you: caption(esc(s.round && s.round !== s.why ? s.round : career.chapter(c).place), esc(c.name), esc(s.title)),
+    stakes: caption(
+      s.win > 1 ? 'Best of three' : 'One game',
+      esc(s.why || s.title),
+      `<b class="cr-good">Win</b> ${esc(s.stakes.win)}<br><b class="cr-bad">Lose</b> ${esc(s.stakes.lose)}`,
+    ),
+  };
+}
+export function finalWords(c, d) {
+  const foe = nameOf(c, d.foe),
+    score = d.games?.length ? d.games.map(g => g.join('-')).join(' · ') : d.score.join('-');
+  return [
+    caption(esc(d.where), d.champion ? 'Champion' : d.won ? 'You did it' : `${esc(foe.split(' ')[0])} wins`, score),
+    caption(d.won ? esc(c.name) : 'Next time', '', esc(career.talk.lastWords(c, d.won))),
+  ];
+}
+export const film = html => `<div class="cr-caption">${html}</div><span class="cr-skip">Tap to skip</span>`;
+
 export function prematch(c, s) {
   const foe = s.foe,
     r = career.RIVALS[foe.id],
     h = c.h2h[foe.id],
-    line = career.banter(c, foe.id),
+    line = career.talk.before(c, s),
     seen = s.mine.seen;
   const rows = Object.entries(STATS)
     .map(
@@ -440,9 +479,10 @@ export function prematch(c, s) {
         <figure>${face(foe.look, r && foe.id === 'nico' && c.nico < -25 ? 'angry' : 'neutral', 'big')}<figcaption>${esc(foe.name)}</figcaption></figure>
       </div>
       ${atStake(s)}
+      ${line ? `<p class="cr-quote">"${esc(line)}"</p>` : ''}
+      ${answers(c, s)}
       <p><em>${career.STYLES[foe.style].label}.</em> ${career.STYLES[foe.style].note}</p>
       ${foe.traits.length ? `<p class="cr-note">${foe.traits.map(t => `<em>${career.TRAITS[t].name}</em>: ${career.TRAITS[t].tag}`).join('<br>')}</p>` : ''}
-      ${line ? `<p class="cr-quote">"${esc(line)}"</p>` : ''}
     </section>
     <section class="cr-panel cr-plan">
       <p class="cr-goal"><em>Coach's goal</em> ${s.goal.label} <b>+${s.goal.coins}c</b></p>
@@ -493,6 +533,7 @@ export function interval(c, s) {
   const p = career.progress(c),
     [mine, theirs] = career.gamesWon(s.games),
     k = career.coach(c),
+    said = career.talk.during(c, s),
     ideas = career.tacticsFor(s.foe.style, mine < theirs);
   return `<header>${btn('menu', 'Stop for now')}<div class="cr-title"><h2>${mine} – ${theirs}</h2><span>${s.games.map(g => g.join('-')).join(' · ')} against ${esc(s.foe.name)}</span></div>
       <b class="cr-badge l${s.level}">${mine === theirs ? 'Last game' : `Game ${s.games.length + 1}`}</b></header>
@@ -509,7 +550,7 @@ export function interval(c, s) {
         )
         .join('')}</div>
       <p class="cr-note">${p.n ? '<em>You left this game. Leave again and the match is lost.</em>' : `For the next game only. ★ is what ${k.name} would do. You can stop here and carry on later: the score is saved.`}</p>
-      ${s.said ? `<p class="cr-quote">${esc(s.foe.short)}: "${esc(s.said)}"</p>` : ''}
+      ${said ? `<p class="cr-quote">${esc(s.foe.short)}: "${esc(said)}"</p>` : ''}
       ${btn('play', p.tactic ? 'Back on court' : 'Play as before', 'cr-main cr-wide')}
     </section>`;
 }

@@ -325,6 +325,11 @@ function frame(ms) {
   touch.tick();
   if (S.mode === 'play' && !S.paused && !document.hidden) watchPace((ms - lastRaw) / 1000);
   lastRaw = ms;
+  if (S.scene) {
+    S.scene.frame(ms, real);
+    first = true;
+    return draw(ms);
+  }
   const dt = S.paused ? 0 : real * PACE;
   let sh,
     cut = first;
@@ -503,6 +508,9 @@ function frame(ms) {
   career.frame();
   online?.frame();
   tutorial.frame();
+  draw(ms);
+}
+function draw(ms) {
   FX.time.value = (ms / 1000) % 3600;
   camera.updateMatrixWorld();
   FX.key.value.set(4, 13, 5.5).normalize().transformDirection(camera.matrixWorldInverse);

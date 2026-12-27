@@ -5,6 +5,7 @@ export * from './match.js';
 export * from './drills.js';
 export * from './difficulty.js';
 export * from './tactics.js';
+export * as talk from './talk.js';
 export * as stake from './stakes.js';
 export * from './growth.js';
 export * from './traits.js';

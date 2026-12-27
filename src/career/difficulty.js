@@ -5,9 +5,9 @@ export const DIFFS = {
   easy: {
     label: 'Easy',
     note: 'Opponents leave gaps and make mistakes. For learning the shots.',
-    power: -0.3,
-    skill: s => Math.max(0, s - 0.35),
-    wits: w => w * 0.4,
+    power: -0.35,
+    skill: s => s * 0.65,
+    wits: w => w * 0.3,
   },
   medium: {
     label: 'Medium',
@@ -20,7 +20,7 @@ export const DIFFS = {
     label: 'Hard',
     note: 'County to expert level in every match, from the first one.',
     power: 0,
-    skill: s => 2 + Math.max(0, s - 0.6) * 0.6,
+    skill: s => 2 + Math.max(0, s - 0.6) * 0.35,
     wits: w => Math.max(0.4, w),
   },
 };

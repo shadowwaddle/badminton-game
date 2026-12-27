@@ -2,7 +2,7 @@
 import * as core from './core.js';
 import { RIVALS } from './data/people.js';
 import { deals } from './gear.js';
-import { standings } from './cups.js';
+import { startsUsed } from './match.js';
 
 export const ORDINARY = 0,
   BIG = 1,
@@ -140,4 +140,15 @@ export function ahead(c) {
   } else line.push(ch.n < 5 ? 'That was the last event of the season.' : 'That was the last one of all.');
   return line.join(' ');
 }
-export const leader = c => standings(c)[0].id;
+
+// Is there a walk to the court to show, and which one? Every huge match has one; a big one only if there was none this week or the last.
+// Never when a match is picked up again. n: how many there have been, so that they take turns.
+export function walkFor(c, s) {
+  if (!s.level || s.games.length || startsUsed(c)) return null;
+  const now = `${c.seasons}.${c.ch}.${c.week}`,
+    was = c.walks?.key?.split('.').map(Number);
+  if (s.level < HUGE && was && was[0] === c.seasons && was[1] === c.ch && c.week - was[2] < 2) return null;
+  const n = c.walks?.n ?? 0;
+  c.walks = { n: n + 1, key: now };
+  return { full: s.level === HUGE, n };
+}

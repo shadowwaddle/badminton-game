@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import { S, $, save, keep, touchy } from '../../state.js';
 import { beforeCareer } from '../../safe.js';
-import { scene, hall, dress } from '../../stage.js';
+import { scene, hall, dress, shuttle } from '../../stage.js';
 import { unlock } from '../../audio.js';
 import { Game } from '../../game.js';
 import * as career from '../index.js';
 import * as views from './views.js';
 import * as lab from './editor.js';
 import { lookOf } from './html.js';
+import { Coach } from './figure.js';
+import { walkOn, finale, breather } from './scenes.js';
 import { openMaker, me, setMe } from '../../maker.js';
 import { randomLook } from '../../looks.js';
 import '../career.css';
@@ -39,6 +41,27 @@ export function initCareer({ enter, menu }) {
   goal.id = 'cr-goal';
   goal.hidden = true;
   $('hud').append(goal);
+
+  // the coach at the side of the court, made when first needed
+  let coach = null;
+  function seat() {
+    const { look } = career.coach(c);
+    if (coach?.who === JSON.stringify(look)) return coach;
+    coach?.dispose();
+    return (coach = new Coach(scene, look));
+  }
+  const noCoach = () => {
+    coach?.dispose();
+    coach = null;
+  };
+  // A scene: its words go where the screens are, and a tap anywhere ends it.
+  function film(make, done) {
+    el.dataset.screen = 'film';
+    el.className = 'cr-film';
+    el.hidden = false;
+    $('hud').hidden = $('menu').hidden = true;
+    make({ words: html => (el.innerHTML = views.film(html)), done });
+  }
 
   const store = () => {
     save[slot] = c;
@@ -79,6 +102,9 @@ export function initCareer({ enter, menu }) {
         crossroads: () => ['cross', views.crossroads(c)],
         ending: () => ['card', views.ending(c)],
       }[item.t]();
+    if (name === 'break') {
+      if (!S.scene) breather(seat());
+    } else S.scene?.end();
     const same = el.dataset.screen === name,
       scrolls = same
         ? [...el.querySelectorAll('[class]')].filter(x => x.scrollTop).map(x => [x.className, x.scrollTop])
@@ -95,10 +121,26 @@ export function initCareer({ enter, menu }) {
     $('menu').hidden = true;
   }
   // Out of a match (or from the main menu) to the career screens.
-  function visit() {
+  let moving = false; // between a match and the screens: everybody stays dressed, and the hall stays up
+  function backstage() {
+    moving = true;
     menu();
+    moving = false;
+  }
+  function visit() {
+    backstage();
     if (c) dressUp();
     render();
+  }
+  // A final that is over has a moment of its own.
+  function curtain() {
+    const item = career.current(c),
+      { data } = item;
+    if (item.t !== 'result' || data.level < 2) return visit();
+    const words = views.finalWords(c, data);
+    store();
+    backstage();
+    film(on => finale(data.won, data.champion, words, on), visit);
   }
   function next() {
     career.advance(c);
@@ -243,6 +285,9 @@ export function initCareer({ enter, menu }) {
       career.decide(c, career.current(c).id, +b.dataset.i);
       store();
     },
+    answer(b) {
+      if (career.talk.answer(c, career.matchSetup(c), b.dataset.key)) store();
+    },
     tactic(b) {
       if (career.setTactic(c, b.dataset.key)) store();
     },
@@ -278,6 +323,7 @@ export function initCareer({ enter, menu }) {
   };
   const readName = () => ($('cr-name') ? (ui.draft.name = $('cr-name').value) : null);
   el.addEventListener('click', e => {
+    if (S.scene && !S.scene.calm) return S.scene.end();
     const b = e.target.closest('button[data-do]');
     if (!b || b.disabled) return;
     if (DO[b.dataset.do](b) !== false) render();
@@ -303,13 +349,24 @@ export function initCareer({ enter, menu }) {
       store();
       return render();
     }
+    const setup = career.matchSetup(c),
+      walk = career.stake.walkFor(c, setup);
+    if (!walk) return court();
+    store();
+    S.stage = stageOf(setup);
+    film(on => walkOn(views.walkWords(c, setup), { ...walk, ...on }), court);
+  }
+  const stageOf = ({ venue, level }) => ({ crowd: venue.crowd, importance: level, kind: venue.kind });
+  function court() {
     career.startMatch(c);
     store();
     const setup = career.matchSetup(c),
       game = career.carryOn(new Game({ ...setup.options, assist: save.settings.assist === '1' }), setup.games);
+    S.scene?.end();
     begin(game, setup.foe.short, { setup, tally: { ...career.newTally(), ...career.progress(c).tally } });
     dressUp(setup.id, setup.venue);
-    S.stage = { crowd: setup.venue.crowd, importance: setup.level, kind: setup.venue.kind };
+    S.stage = stageOf(setup);
+    seat();
   }
   function drill() {
     const stat = ui.stat,
@@ -360,6 +417,7 @@ export function initCareer({ enter, menu }) {
         return;
       }
       career.tally(live.tally, e, live.game);
+      if (e.type === 'point') coach?.react(e.winner === 0, live.setup.level, e.clean && e.shots >= 8);
       if (e.type === 'game') {
         // saved now: a finished game stays finished, whatever happens next
         career.finishGame(c, e.score, live.tally);
@@ -377,7 +435,7 @@ export function initCareer({ enter, menu }) {
           tally: live.tally,
         });
         store();
-        endScreen(visit, 1800);
+        endScreen(curtain, 1800);
       }
     },
     // once a frame, after everything else has written to the screen
@@ -411,6 +469,9 @@ export function initCareer({ enter, menu }) {
           endScreen(visit, 900);
         }
       } else {
+        const now = performance.now();
+        if (!S.paused) coach?.update(Math.min(0.1, (now - (live.seen ?? now)) / 1000), shuttle.g.position);
+        live.seen = now;
         const g = live.setup.goal,
           n = career.goalProgress(g, live.tally),
           text = `${g.label} <b>${n}/${g.n}</b>`;
@@ -448,6 +509,9 @@ export function initCareer({ enter, menu }) {
     leave() {
       live = null;
       S.stage = null;
+      if (moving) return; // only as far as the career screens
+      S.scene?.end();
+      noCoach();
       open = false;
       el.hidden = true;
       marker.visible = false;

@@ -8,6 +8,7 @@ import { traitsOf } from './traits.js';
 import * as gear from './gear.js';
 import { diffOf } from './difficulty.js';
 import { TACTICS } from './tactics.js';
+import { after, bondOf } from './talk.js';
 import * as stake from './stakes.js';
 import { myTie, foeIn, playRound, finishCup, playTie, roundName, targetFor, addPoints, entrant } from './cups.js';
 
@@ -378,6 +379,7 @@ export function finishMatch(c, setup, { won, score, games = [], tally: t }) {
         tie: spec.kind === 'tie',
         level,
         games,
+        said: after(c, foe.id, won, level),
         moved: stake.moved(c, before, stake.picture(c, foe.id), foe.id),
         next: again ? null : stake.ahead(c),
       },
@@ -408,11 +410,15 @@ export function banter(c, id) {
         : c.nico > 25
           ? 'warm'
           : 'wary'
-      : h && h.w + h.l >= 3
-        ? 'warm'
-        : h && h.l > h.w
-          ? 'cold'
-          : 'wary';
+      : Math.abs(bondOf(c, id)) >= 8 // what you have said to them counts for more than the score
+        ? bondOf(c, id) > 0
+          ? 'warm'
+          : 'cold'
+        : h && h.w + h.l >= 3
+          ? 'warm'
+          : h && h.l > h.w
+            ? 'cold'
+            : 'wary';
   return r.lines[mood][(c.week + c.ch) % r.lines[mood].length];
 }
 

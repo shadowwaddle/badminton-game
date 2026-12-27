@@ -1227,3 +1227,58 @@
   background: #12152e;
   flex: none;
 }
+
+/* answers, and the words over a scene */
+.cr-replies {
+  display: flex;
+  gap: 5px;
+}
+#career .cr-replies button {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  font-size: 16px;
+  text-transform: none;
+}
+.cr-replies small {
+  display: block;
+  margin-top: 2px;
+  color: var(--sand);
+  font-size: 14px;
+}
+#career.cr-film {
+  background: linear-gradient(0deg, #12152ee0, #12152e00 55%);
+  justify-content: flex-end;
+}
+#career.cr-film::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7%;
+  background: #0b0d1f;
+}
+.cr-caption {
+  max-width: 640px;
+  padding-bottom: 6px;
+  font-size: 21px;
+  animation: cr-in 0.35s backwards;
+}
+#career .cr-caption h1 {
+  margin-bottom: 8px;
+}
+.cr-caption small {
+  color: var(--sand);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.cr-caption b {
+  display: inline-block;
+  min-width: 42px;
+}
+.cr-skip {
+  position: absolute;
+  right: var(--r);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  color: var(--mute);
+  font-size: 17px;
+}

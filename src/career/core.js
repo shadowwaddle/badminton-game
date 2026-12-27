@@ -81,6 +81,7 @@ export function newCareer({ name = 'You', look, seed, diff = 'medium' } = {}) {
     ending: null,
     diff: Object.hasOwn(DIFFS, diff) ? diff : 'medium', // difficulty.js
     bond: {}, // how the rivals other than Nico feel about you
+    talk: null, // what was said about the match that is waiting: talk.js
     told: [], // lines said lately, so that nobody repeats themselves
     started: null, // a match begun: match.js
     sore: null, // the big match you lost last

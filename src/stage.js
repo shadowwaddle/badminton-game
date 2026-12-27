@@ -102,7 +102,8 @@ const mode = () => MODES[save.settings.picture] ?? MODES.Balanced;
 let shown = 0; // when the last frame was drawn
 // Is it time for another frame? A paused match hardly changes, and a menu is only read.
 export function due(ms) {
-  const fps = S.mode !== 'play' ? mode().calm : S.paused ? 5 : mode().fps;
+  const read = S.scene ? S.scene.calm : S.mode !== 'play', // a scene that moves is drawn like a match
+    fps = read ? mode().calm : S.paused && !S.scene ? 5 : mode().fps;
   if (fps && ms - shown < 1000 / fps - 6 && ms >= shown) return false; // 6: screens are never quite even, and those of 90 a second keep them all
   shown = ms;
   return true;
