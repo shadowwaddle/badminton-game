@@ -1,6 +1,6 @@
 // The drawn faces for dialogue and match cards: the face from face.js with hair, neck and kit round it, in the manner of an anime.
 // portrait(look, mood) returns a data URL; keep that signature. moods: neutral, happy, sad, angry, surprised.
-import { drawFace, drawBrows, tones, mix, hex, INK } from './face.js';
+import { drawFace, drawBrows, tones, tone, mix, hex, INK } from './face.js';
 import { hairOf } from './hair.js';
 
 const PX = 320,
@@ -53,8 +53,8 @@ function draw(g, k, mood) {
 
   // ---- neck, shoulders, shirt and collar
   const build = k.build === 'strong' ? 1.14 : k.build === 'slim' ? 0.9 : 1,
-    n = (woman ? 5.4 : 7.6) * build,
-    S = (woman ? 25 : 30) * build,
+    n = (woman ? 6 : 8.4) * (1 + (build - 1) * 0.8),
+    S = (woman ? 26 : 30.5) * build,
     lean = { smirk: 2.4, snarl: 2, cheeky: -3, cat: -2.4, pout: 1.6 }[k.mouth] ?? (k.gaze === 'sleepy' ? -2.4 : 0),
     tip = ((mood === 'sad' ? 2.5 : mood === 'happy' ? lean - 1.5 : lean) * Math.PI) / 180,
     // the head leans; the body does not
@@ -77,8 +77,13 @@ function draw(g, k, mood) {
   fill(P(`M${-n - 2} 26 V36 Q0 50 ${n + 2} 40 V26Z`), hex(t.low));
   g.restore();
   line(P(`M${-n} 30 V43 M${n} 30 V43`));
+  line(
+    P(`M${-n * 0.62} 41 Q${-n * 0.42} 45 ${-n * 0.16} 47 M${n * 0.62} 41 Q${n * 0.42} 45 ${n * 0.16} 47`),
+    0.55,
+    hex(t.deep, 0.7),
+  ); // the two cords of the neck
   const shirt = P(
-    `M${-n - 2} 42.5 Q${-S * 0.75} 45.5 ${-S} 51 L${-S - 3} 60 H${S + 3} L${S} 51 Q${S * 0.75} 45.5 ${n + 2} 42.5 Q0 54 ${-n - 2} 42.5Z`,
+    `M${-n - 2} 42.5 C${-n - 7} 45 ${-S * 0.72} 45 ${-S * 0.88} 46.6 Q${-S - 1.6} 48.6 ${-S - 3} 60 H${S + 3} Q${S + 1.6} 48.6 ${S * 0.88} 46.6 C${S * 0.72} 45 ${n + 7} 45 ${n + 2} 42.5 Q0 54 ${-n - 2} 42.5Z`,
   );
   fill(shirt, hex(k.shirt));
   g.save();
@@ -366,7 +371,24 @@ function glasses(g, k) {
 function pattern(g, k, P) {
   g.fillStyle = hex(k.trim ?? 0xf3eee0);
   const f = d => g.fill(P(d));
-  if (k.pattern === 'block') f('M-50 40 H50 V50.4 H-50Z');
+  if (k.pattern === 'panels')
+    for (const s of [-1, 1]) {
+      const edge = [
+          [13.5, 41],
+          [15, 47.6],
+          [18, 46.4],
+          [19.4, 52],
+          [22.4, 50.4],
+          [23.6, 60],
+        ],
+        path = edge.map(([x, y]) => `${s * x} ${y}`).join(' L');
+      g.fillStyle = hex(tone(k.shirt));
+      f(`M${path} H${s * 50} V38Z`);
+      g.lineWidth = 1.1;
+      g.strokeStyle = hex(k.trim ?? 0xf3eee0);
+      g.stroke(P(`M${path}`));
+    }
+  else if (k.pattern === 'block') f('M-50 40 H50 V50.4 H-50Z');
   else if (k.pattern === 'fade') {
     const c = g.createLinearGradient(0, 43, 0, 60);
     c.addColorStop(0, hex(k.trim, 0));

@@ -140,10 +140,20 @@ export const PARTS = {
       pants: 'Track pants',
     },
   },
-  socks: { label: 'Socks', of: { none: 'Hidden', ankle: 'Ankle', crew: 'Crew', striped: 'Striped', knee: 'Knee' } },
+  socks: {
+    label: 'Socks',
+    of: { none: 'Hidden', ankle: 'Ankle', crew: 'Crew', striped: 'Striped', calf: 'Calf, banded', knee: 'Knee' },
+  },
   wrist: {
     label: 'Wrists',
-    of: { none: 'None', one: 'Wristband', both: 'Two wristbands', bangles: 'Bangles', sleeves: 'Arm sleeves' },
+    of: {
+      none: 'None',
+      one: 'Wristband',
+      both: 'Two wristbands',
+      bangles: 'Bangles',
+      sleeve: 'One arm sleeve',
+      sleeves: 'Two arm sleeves',
+    },
   },
   pattern: {
     label: 'Pattern',
@@ -154,6 +164,7 @@ export const PARTS = {
       split: 'Split',
       bolt: 'Bolt',
       flame: 'Flame',
+      panels: 'Feather panels',
       sides: 'Side panels',
       fade: 'Fade',
       block: 'Colour block',
@@ -293,6 +304,22 @@ export const OUTFITS = {
   coach: {
     label: 'Coach',
     wear: kit('jacket', 'pants', 'block', [SKY, CREAM, NAVY, CREAM, CREAM, CREAM], 'crew', 'none'),
+  },
+  surge: {
+    label: 'Surge',
+    wear: kit('tee', 'shorts', 'panels', [GREEN, BUTTER, BLACK, GREEN, BUTTER, BLACK], 'calf', 'sleeve'),
+  },
+  orchid: {
+    label: 'Orchid',
+    wear: kit('sleeveless', 'mini', 'panels', [VIOLET, BLUSH, CREAM, VIOLET, CREAM, VIOLET], 'calf', 'sleeve'),
+  },
+  ember: {
+    label: 'Ember',
+    wear: kit('polo', 'baggy', 'panels', [RED, GOLD, BLACK, BLACK, GOLD, BLACK], 'calf', 'sleeves'),
+  },
+  frost: {
+    label: 'Frost',
+    wear: kit('tee', 'short', 'panels', [CREAM, AQUA, NAVY, CREAM, AQUA, NAVY], 'calf', 'sleeves'),
   },
   sunny: {
     label: 'Sunny',

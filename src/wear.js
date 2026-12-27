@@ -119,9 +119,10 @@ export function collar(k) {
 }
 
 // ---- wrists: [which arm, triangles]
-export function wrists(k) {
+// round: how thick the forearm is, that far from the shoulder
+export function wrists(k, round = () => 0.033) {
   const arm = k.hand === 'left' ? 1 : -1; // the racket arm
-  const ring = (s, x, half, r, colour) => [
+  const ring = (s, x, half, off, colour, r = round(x - 0.205) + off) => [
     s > 0 ? 'LeftForeArm' : 'RightForeArm',
     sheet(
       14,
@@ -138,13 +139,13 @@ export function wrists(k) {
       flat(colour),
     ),
   ];
-  if (k.wrist === 'one') return [ring(arm, 0.695, 0.026, 0.037, 'cuff')];
-  if (k.wrist === 'both') return [ring(-1, 0.695, 0.026, 0.037, 'cuff'), ring(1, 0.695, 0.026, 0.037, 'cuff')];
+  if (k.wrist === 'one') return [ring(arm, 0.695, 0.026, 0.0045, 'cuff')];
+  if (k.wrist === 'both') return [ring(-1, 0.695, 0.026, 0.0045, 'cuff'), ring(1, 0.695, 0.026, 0.0045, 'cuff')];
   if (k.wrist === 'bangles')
     return [
-      ring(-arm, 0.7, 0.004, 0.041, 'gold'),
-      ring(-arm, 0.718, 0.004, 0.041, 'cuff'),
-      ring(-arm, 0.736, 0.004, 0.04, 'gold'),
+      ring(-arm, 0.7, 0.004, 0.008, 'gold'),
+      ring(-arm, 0.718, 0.004, 0.009, 'cuff'),
+      ring(-arm, 0.736, 0.004, 0.009, 'gold'),
     ];
   return [];
 }

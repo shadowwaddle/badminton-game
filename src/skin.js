@@ -2,8 +2,9 @@
 // what is hair, so that light treats them differently.
 import * as THREE from 'three';
 import { paint } from './room.js';
-import { drawFace, tones, mix } from './face.js';
+import { drawFace, tones, tone, mix } from './face.js';
 import { swatch } from './wear.js';
+import { SOCKS, SLEEVE } from './body.js';
 
 const HD = 8,
   P = 1 / HD; // one real pixel
@@ -68,20 +69,20 @@ export function skinSheet(k) {
     for (let i = 0; i < w * h * 2; i++)
       box(x + rnd() * w, y + rnd() * h, 0.25, 0.25, rnd() < 0.5 ? 'rgba(255,225,190,.05)' : 'rgba(110,30,20,.045)');
   }
-  // muscle, as flat shapes of light and shade: repeated round the limb, so it reads from any side
-  function muscle(x, y, w, h, n = 4) {
+  // Muscle, as an anime paints it: a few flat shapes of shade and light where one muscle ends and the next begins. Each is [middle, y, half as wide,
+  // half as high, how strong, lean]; more than nothing is light, less is shade. x runs from the back, round the front at the middle, to the back again.
+  function muscle(x, y, w, h, list) {
     const t = tones(k.skin),
-      part = w / n;
-    for (let i = 0; i < n; i++)
-      for (const [at, wide, colour, a] of [
-        [0, 0.16, t.low, 0.6],
-        [0.42, 0.24, t.high, 0.34],
-      ]) {
-        g.fillStyle = css(colour, 1, a);
-        g.beginPath();
-        g.ellipse(x + part * (i + at + wide / 2), y + h / 2, (part * wide) / 2, h * 0.42, 0, 0, 7);
-        g.fill();
-      }
+      power = (k.build === 'slim' ? 0.75 : k.build === 'strong' ? 1.25 : 1) * (k.woman ? 0.72 : 1);
+    clip(x, y, w, h, () => {
+      for (const [mx, my, rx, ry, a, lean = 0] of list)
+        for (const o of [-w, 0, w]) {
+          g.fillStyle = css(a < 0 ? t.low : t.high, 1, Math.min(0.8, Math.abs(a) * power));
+          g.beginPath();
+          g.ellipse(x + mx + o, my, rx, ry, lean, 0, 7);
+          g.fill();
+        }
+    });
   }
   const shadeOver = (x, y, w, h, a0, a1, vertical = true) => {
     const s = vertical ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
@@ -184,6 +185,31 @@ export function skinSheet(k) {
             colour,
           );
     }
+    if (k.pattern === 'panels')
+      // a second tone over the shoulders, its edge cut like the barbs of a feather, and down the sides, in at the waist
+      for (const m of [16, 48]) {
+        const wing = [
+            [10.4, 2.6],
+            [9.4, 8],
+            [7.4, 6.8],
+            [6.6, 11.2],
+            [4.8, 9.8],
+            [4, 14.4],
+          ],
+          flank = Array.from({ length: 15 }, (_, i) => [3.6 + 3 * Math.cos((i / 14) * 5.6 + 0.3), 13.4 + i * 1.9]),
+          second = css(tone(k.shirt));
+        for (const edge of [wing, flank]) {
+          poly([...edge.map(([x, y]) => [m - x, y]), ...edge.map(([x, y]) => [m + x, y]).reverse()], second);
+          g.strokeStyle = c;
+          g.lineWidth = 0.75;
+          g.lineJoin = 'miter';
+          for (const s of [-1, 1]) {
+            g.beginPath();
+            for (const [x, y] of edge) g.lineTo(m + s * x, y);
+            g.stroke();
+          }
+        }
+      }
     if (k.pattern === 'sides')
       for (const x of [11, 45]) {
         box(x, 10, 8, 30, c);
@@ -394,16 +420,17 @@ export function skinSheet(k) {
         box(0, 38.6, 64, 1.4, css(light));
       }
       // badge: a shuttlecock on a shield
-      box(37.5, 9.5, 4.5, 4.5, css(light));
-      box(38, 14, 3.5, 0.5, css(light));
-      box(38, 10, 3.5, 3.5, css(k.dark ?? k.shirt));
+      const at = k.pattern === 'panels' ? -3.4 : 0; // clear of the shoulder panel
+      box(at + 37.5, 9.5, 4.5, 4.5, css(light));
+      box(at + 38, 14, 3.5, 0.5, css(light));
+      box(at + 38, 10, 3.5, 3.5, css(k.dark ?? k.shirt));
       for (const [x, y, w] of [
         [38.5, 10.5, 2.5],
         [38.75, 11, 2],
         [39, 11.5, 1.5],
         [39.25, 12.25, 1],
       ])
-        box(x, y, w, 0.4, css(light));
+        box(at + x, y, w, 0.4, css(light));
       if (k.logo) {
         // the sponsor, across the chest
         g.textAlign = 'center';
@@ -441,7 +468,8 @@ export function skinSheet(k) {
           let size = 7.5;
           g.font = `${size}px "Jersey 10", monospace`;
           const wide = g.measureText(k.name).width;
-          if (wide > 16.5) size *= 16.5 / wide;
+          const room = k.pattern === 'panels' ? 14 : 16.5;
+          if (wide > room) size *= room / wide;
           g.font = `${size}px "Jersey 10", monospace`;
           if (k.pattern && k.pattern !== 'plain') g.strokeText(k.name, x, 11);
           g.fillStyle = ink;
@@ -451,7 +479,8 @@ export function skinSheet(k) {
       shadeOver(0, 30, 64, 10, 0, 0.12);
     });
     // ---- sleeve
-    const arm = k.pattern === 'block' || k.pattern === 'split' ? panel : k.shirt;
+    const arm =
+      k.pattern === 'block' || k.pattern === 'split' ? panel : k.pattern === 'panels' ? tone(k.shirt) : k.shirt;
     clip(96, 40, 32, 16, () => {
       fabric(96, 40, 32, 16, arm);
       for (const x of [100, 113, 125]) crease(x, 41, 8, (rnd() - 0.5) * 3, 0.13);
@@ -463,10 +492,26 @@ export function skinSheet(k) {
     // ---- shorts, and the seat that joins them
     clip(0, 40, 32, 24, () => {
       fabric(0, 40, 32, 24, shorts);
-      for (const x of [7.4, 23.4]) {
-        box(x, 40, 2.2, 24, css(stripe));
-        box(x - 0.3, 40, 0.3, 24, 'rgba(0,0,30,.22)');
-      }
+      for (const x of [7.4, 23.4])
+        if (k.pattern === 'panels') {
+          // the feather again: a blade that widens towards the hem
+          const blade = side => [
+            [x + 1.1 + side * 0.4, 44],
+            [x + 1.1 + side * 1.7, 53],
+            [x + 1.1 + side * 3.6, 62],
+          ];
+          poly2([...blade(-1), ...blade(1).reverse()], css(tone(shorts)));
+          g.strokeStyle = css(stripe);
+          g.lineWidth = 0.6;
+          for (const s of [-1, 1]) {
+            g.beginPath();
+            for (const p of blade(s)) g.lineTo(...p);
+            g.stroke();
+          }
+        } else {
+          box(x, 40, 2.2, 24, css(stripe));
+          box(x - 0.3, 40, 0.3, 24, 'rgba(0,0,30,.22)');
+        }
       for (const [x, l, s] of [
         [3, 14, 1.5],
         [18, 12, 1],
@@ -500,9 +545,31 @@ export function skinSheet(k) {
       }
     } else {
       flesh(0, 64, 32, 16);
-      muscle(0, 64, 32, 16, 3);
+      muscle(0, 64, 32, 16, [
+        [16, 70, 3.2, 8, 0.34], // front of the thigh
+        [9.2, 72, 0.7, 7, -0.5, -0.06],
+        [22.8, 72, 0.7, 7, -0.5, 0.06],
+        [12.2, 77, 1.7, 2.6, 0.3, -0.35], // the two drops over the knee
+        [19.8, 77, 1.7, 2.6, 0.3, 0.35],
+        [16, 79.4, 3.4, 0.7, -0.4],
+        [0, 72, 0.6, 7, -0.5], // hamstrings
+        [4.6, 71, 1.6, 6, 0.22],
+        [27.4, 71, 1.6, 6, 0.22],
+      ]);
       flesh(32, 64, 32, 32);
-      box(45, 64.5, 6, 3, 'rgba(255,205,175,.16)'); // kneecap
+      muscle(32, 64, 32, 32, [
+        [16, 65.6, 2.6, 2, 0.42], // kneecap
+        [13.2, 67.6, 0.8, 1.6, -0.5, -0.5],
+        [18.8, 67.6, 0.8, 1.6, -0.5, 0.5],
+        [16, 78, 0.8, 9, 0.35], // shin
+        [0, 73, 0.6, 5, -0.55], // the two halves of the calf, and where they end
+        [3.6, 73, 2, 5.4, 0.3, 0.05],
+        [28.4, 73, 2, 5.4, 0.3, -0.05],
+        [3.4, 79.4, 3, 0.8, -0.5, 0.3],
+        [28.6, 79.4, 3, 0.8, -0.5, -0.3],
+        [8.6, 75, 0.6, 6, -0.4],
+        [23.4, 75, 0.6, 6, -0.4],
+      ]);
       if (k.skirt) {
         fabric(0, 64, 32, 6.4, dip(k.skirt, 0.72));
         box(0, 70.2, 32, 0.3, 'rgba(0,0,30,.3)');
@@ -511,7 +578,7 @@ export function skinSheet(k) {
     fabric(0, 82, 32, 10, shorts);
     box(0, 80, 32, 2, css(legs ? shorts : stripe));
     // ---- socks: where they start, on a leg that runs from 64 at the knee to 96 at the ankle
-    const from = { none: 99, ankle: 90.4, crew: 81, striped: 79, knee: 66.4 }[k.socks] ?? 81;
+    const from = SOCKS[k.socks] ?? 81;
     if (k.bottom !== 'pants' && from < 96)
       clip(32, from, 32, 96 - from, () => {
         fabric(32, from, 32, 96 - from, sock, { knit: true });
@@ -519,6 +586,38 @@ export function skinSheet(k) {
         box(32, from, 32, 1.5, css(k.socks === 'crew' || k.socks === 'knee' ? sock : sock, 0.93));
         box(32, from + 1.5, 32, 0.3, 'rgba(0,0,30,.2)');
         if (k.socks === 'striped') for (const y of [82, 85]) box(32, y, 32, 1.7, css(stripe));
+        if (k.socks === 'calf') {
+          // a deep band under the knee, a thin one below it, and a second tone up the back
+          const second = css(tone(sock));
+          poly2(
+            [
+              [32, from],
+              [37.5, from],
+              [35, 84],
+              [33.4, 96],
+              [32, 96],
+            ],
+            second,
+          );
+          poly2(
+            [
+              [64, from],
+              [58.5, from],
+              [61, 84],
+              [62.6, 96],
+              [64, 96],
+            ],
+            second,
+          );
+          box(
+            32,
+            from,
+            32,
+            3.2,
+            css(luma(sock) - luma(stripe) < 0.12 && luma(stripe) - luma(sock) < 0.12 ? light : stripe),
+          );
+          box(32, from + 4, 32, 0.8, css(light === sock ? stripe : light));
+        }
         if (k.socks === 'knee') for (const y of [68.8, 70.6]) box(32, y, 32, 0.9, css(stripe));
       });
     // ---- arms and hands
@@ -538,20 +637,54 @@ export function skinSheet(k) {
       box(64, 68, 32, 3, css(light));
       box(64, 67.7, 32, 0.3, 'rgba(0,0,30,.3)');
     } else {
-      if (!k.woman || k.build === 'strong') muscle(64, 40, 32, 16, 3);
-      muscle(64, 56, 32, 10, 3);
+      for (const s of [8, 24])
+        muscle(64, 40, 32, 16, [
+          [s, 43.4, 3, 3.2, 0.3], // shoulder
+          [s, 47, 2.6, 0.7, -0.5],
+        ]);
+      muscle(64, 40, 32, 16, [
+        [16, 49.4, 3, 3.6, 0.34], // biceps
+        [11, 49.6, 0.6, 4.4, -0.5],
+        [21, 49.6, 0.6, 4.4, -0.5],
+        [16, 54.4, 3, 0.7, -0.45],
+        [0, 48.6, 0.6, 4, -0.45], // triceps
+        [4, 48.6, 1.8, 3.8, 0.24],
+        [28, 48.6, 1.8, 3.8, 0.24],
+      ]);
+      muscle(64, 56, 32, 12, [
+        [8, 60, 2.6, 3.6, 0.3],
+        [24, 60, 2.6, 3.6, 0.3],
+        [12.4, 61, 0.6, 4.6, -0.45, 0.08],
+        [19.6, 61, 0.6, 4.6, -0.45, -0.08],
+        [0, 61, 0.6, 5, -0.4],
+      ]);
       if (k.top === 'sleeveless') {
         // the edge of the armhole
         box(64, 40, 32, 1.7, css(arm));
         box(64, 41.7, 32, 0.8, css(light));
       }
-      if (k.wrist === 'sleeves') {
-        const c = k.cuff ?? light;
-        fabric(64, 51, 32, 5, c);
-        fabric(64, 56, 32, 14, c);
-        box(64, 51, 32, 0.8, css(c, 0.8));
-        box(64, 69.2, 32, 0.8, css(c, 0.8));
-      }
+    }
+    if (k.wrist === 'sleeve' || k.wrist === 'sleeves') {
+      // arm sleeves: tight cloth, seams that follow the muscle, a grip band at the top
+      const [x, y, w, h] = SLEEVE,
+        c = k.cuff ?? light,
+        second = css(tone(c));
+      fabric(x, y, w, h, c, { knit: true });
+      for (const m of [8, 24])
+        poly2(
+          [
+            [x + m - 2.4, y],
+            [x + m + 2.4, y],
+            [x + m + 0.9, y + h * 0.7],
+            [x + m, y + h],
+            [x + m - 0.9, y + h * 0.7],
+          ],
+          second,
+        );
+      for (const m of [0, 16, 32]) crease(x + m, y + 2, h * 0.6, 0.6, 0.16);
+      box(x, y, w, 1.8, second);
+      box(x, y + 1.8, w, 0.45, css(light === c ? stripe : light));
+      box(x, y + h - 1.2, w, 1.2, second);
     }
     flesh(96, 88, 32, 18); // neck and ears
     flesh(96, 56, 32, 16);
@@ -688,17 +821,13 @@ export function skinSheet(k) {
       m.fillStyle = '#000';
       m.fillRect(0, 0, 128, 128);
       m.fillStyle = '#f00';
-      const socks = { none: 96, ankle: 90.4, crew: 81, striped: 79, knee: 66.4 }[k.socks] ?? 81,
+      const socks = Math.min(96, SOCKS[k.socks] ?? 81),
         bare = [
           [64, 0, 64, 40],
           [96, 56, 32, 16],
           [96, 88, 32, 18],
         ];
-      if (!sleeved)
-        bare.push(
-          [64, 40, 32, k.wrist === 'sleeves' ? 11 : 16],
-          k.wrist === 'sleeves' ? [64, 70, 32, 2] : [64, 56, 32, 16],
-        );
+      if (!sleeved) bare.push([64, 40, 32, 16], [64, 56, 32, 16]);
       if (!legs) bare.push([0, k.skirt ? 70.5 : 64, 32, 16], [32, 64, 32, socks - 64]);
       if (k.bottom === 'layered') bare.push([32, 80, 32, Math.max(0, socks - 80)]);
       for (const r of bare) m.fillRect(...r);
