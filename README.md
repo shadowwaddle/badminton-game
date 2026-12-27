@@ -210,7 +210,7 @@ The menu has an **Editor** button while developing (`npm run dev`). A published 
 | `wear.js`                                 | Clothes with a shape of their own: skirts, collars, wristbands, bows, earrings                                                           |
 | `ai.js`                                   | Computer opponents                                                                                                                       |
 | `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                         |
-| `body.js`                                | The builds: how thick every part of the body is, and the clothes over it                                                                  |
+| `body.js`                                 | The builds: how thick every part of the body is, and the clothes over it                                                                 |
 | `player.js`, `head.js`, `skin.js`         | The body that follows those joints: shapes, face and hair, painted kit                                                                   |
 | `themes.js`                               | The six arenas: school, club, college, academy, national, world                                                                          |
 | `art/retro-players/`                      | The supplied models the players are based on                                                                                             |

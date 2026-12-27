@@ -49,9 +49,9 @@ const ARM = along([
   ]),
   // Leg, from the hip down: outside, inside, front, back.
   LEG = along([
-    [-0.07, 0.05, 0.05, 0.055, 0.05],
-    [-0.03, 0.07, 0.066, 0.076, 0.074],
-    [0.02, 0.084, 0.074, 0.088, 0.098], // glute
+    [-0.07, 0.036, 0.04, 0.045, 0.036],
+    [-0.03, 0.058, 0.06, 0.07, 0.062],
+    [0.02, 0.08, 0.074, 0.088, 0.098], // glute
     [0.07, 0.091, 0.078, 0.094, 0.1],
     [0.13, 0.094, 0.078, 0.099, 0.09], // thigh
     [0.2, 0.088, 0.073, 0.096, 0.083],
@@ -78,9 +78,9 @@ const ARM = along([
     [1.26, 0.182, 0.124, 0.122],
     [1.32, 0.192, 0.126, 0.127], // chest and back
     [1.37, 0.19, 0.114, 0.122],
-    [1.415, 0.18, 0.094, 0.108],
-    [1.45, 0.156, 0.078, 0.094],
-    [1.48, 0.112, 0.067, 0.079], // up over the trapezius
+    [1.415, 0.186, 0.094, 0.108],
+    [1.45, 0.166, 0.079, 0.095],
+    [1.48, 0.116, 0.067, 0.079], // up over the trapezius
     [1.505, 0.07, 0.059, 0.066],
   ]),
   NECK = along([
@@ -170,7 +170,7 @@ export function buildBody(k) {
       wide = (b.waist + (b.chest - b.waist) * high) * (1 - step(1.44, 1.5, y)) + b.neck * step(1.44, 1.5, y),
       low = 1 - step(0.9, 1.02, y);
     const tuck = k.skirt ? 1 - 0.24 * step(1.01, 0.95, y) : 1; // a skirt goes over the shirt
-    w = w * (wide + (b.hip * 1.04 - wide) * low) * tuck + off;
+    w = w * (wide + (b.hip * (k.skirt ? 1.04 : 1.07) - wide) * low) * tuck + off;
     const deep = b.deep + (b.neck - b.deep) * step(1.44, 1.5, y);
     const s = -Math.sin(u * TAU),
       c = -Math.cos(u * TAU),
@@ -236,7 +236,8 @@ export function buildBody(k) {
     const side = s > 0 ? 'Left' : 'Right';
     // ---- arms: along x from the shoulder; y is the outside, z the front
     const arm = (u, [a, off, close = 1]) => {
-      const g = b.arm + (b.fore - b.arm) * step(0.22, 0.32, a),
+      const cap = 1 + (b.arm - 1) * 0.72, // shoulders grow less than arms, or they look stuffed
+        g = cap + (b.arm - cap) * step(0.05, 0.13, a) + (b.fore - b.arm) * step(0.22, 0.32, a),
         r = ARM(a).map(v => (v * g + off) * close),
         [y, z] = oval(u, r);
       return new THREE.Vector3(s * (0.205 + a), 1.395 + y * s, z);
@@ -341,7 +342,7 @@ export function buildBody(k) {
     if (hem && !k.skirt) {
       const loose = { short: 0.007, shorts: 0.013, baggy: 0.02 }[k.bottom],
         n = k.bottom === 'short' ? 4 : 6,
-        cut = Array.from({ length: n + 1 }, (_, i) => -0.06 + (hem + 0.06) * (i / n)).map(d => [
+        cut = Array.from({ length: n + 1 }, (_, i) => -0.045 + (hem + 0.045) * (i / n)).map(d => [
           d,
           0.003 + loose * step(0, hem, d),
         ]);
