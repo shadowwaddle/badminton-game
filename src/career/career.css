@@ -450,8 +450,18 @@
 .cr-stat .cr-bar {
   flex: none;
 }
+.cr-plus {
+  display: block;
+  font-size: 14px;
+  font-style: normal;
+  line-height: 0.9;
+}
+.cr-heads figcaption small {
+  display: block;
+  color: var(--mute);
+}
 .cr-stat > b {
-  width: 18px;
+  width: 24px;
   text-align: right;
   color: var(--sand);
 }

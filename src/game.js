@@ -61,12 +61,12 @@ const other = p => 1 - p;
 const height = (elev, err) => elev + (err < 0 ? 0.2 * clamp(-err / 0.11, 0, 1) : -0.42 * clamp(err / 0.12, 0, 1));
 
 class Player {
-  constructor(index, name, speed, stats, traits) {
+  constructor(index, name, speed, stats, traits, height) {
     this.index = index;
     this.side = index === 0 ? 1 : -1; // side of the net, sign of z
     this.hand = 1; // the racket hand: 1 right, -1 left. Everything about it is a mirror image
     this.name = name;
-    this.can = abilities(stats, traits); // see stats.js
+    this.can = abilities(stats, traits, height); // see stats.js
     this.speed = speed * this.can.speed;
     this.perfect = PERFECT * this.can.ease;
     this.window = WINDOW * this.can.ease;
@@ -129,13 +129,14 @@ export class Game {
     rng = Math.random,
     stats = [],
     traits = [], // up to three each: see traits.js
+    heights = [], // how tall each of them is: see heights.js
     levels = [], // a computer player of its own strength, in place of `level`
     win = 2, // games needed to take the match
   }) {
     Object.assign(this, { level, target, assist, cpu, rng, win });
     this.players = names.map((n, i) => {
       const own = levels[i] ?? level;
-      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i], traits[i]), { level: own });
+      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i], traits[i], heights[i]), { level: own });
     });
     this.now = 0;
     this.score = [0, 0];
@@ -231,7 +232,8 @@ export class Game {
     return { x: far, z: p.side * (p.stance === 'long' ? 3.35 : 3.8) };
   }
   reach(p) {
-    return this.now < p.lungeUntil ? (p.diving ? DIVE_REACH : LUNGE_REACH) : p.y > 0 ? REACH * p.can.span : REACH;
+    const far = this.now < p.lungeUntil ? (p.diving ? DIVE_REACH : LUNGE_REACH) : p.y > 0 ? REACH * p.can.span : REACH;
+    return far * p.can.arm;
   }
 
   // Which stroke a contact point calls for. `right` is the racket side. at: where the player will be.
@@ -257,14 +259,14 @@ export class Game {
       if (q.t > this.now + 1) break; // nobody commits to a swing further ahead than this
       if (q.z * p.side < 0.02 || q.y < 0.1) continue;
       const f = this.ahead(p, q.t - this.now);
-      if (q.y > 2.85 + f.y) continue;
+      if (q.y > 2.85 * p.can.arm + f.y) continue;
       const px = f.x,
         pz = f.z;
       const d = Math.hypot(q.x - px, q.z - pz);
       if (d > reach) continue;
       const lat = (q.x - px) * p.side * p.hand,
         off = q.y > 1.75 ? lat - 0.1 : Math.abs(lat) - 0.45; // overhead in line, low shots out to either side
-      const cost = Math.hypot(off, q.z - pz + p.side * 0.45) + Math.abs(q.y - 2.5 - f.y) * 0.55;
+      const cost = Math.hypot(off, q.z - pz + p.side * 0.45) + Math.abs(q.y - 2.5 * p.can.arm - f.y) * 0.55;
       if (cost < bestCost) {
         bestCost = cost;
         best = { t: q.t, pt: q, d };
@@ -318,7 +320,7 @@ export class Game {
     const first = Math.max(0, Math.floor((this.now - this.traj.pts[0].t) * 120));
     for (let i = first; i < this.traj.pts.length; i += 3) {
       const q = this.traj.pts[i];
-      if (q.t < this.now || q.z * p.side < 0.05 || q.y > 2.5 || q.y < 0.25) continue;
+      if (q.t < this.now || q.z * p.side < 0.05 || q.y > 2.5 * p.can.arm || q.y < 0.25) continue;
       const left = (q.x - p.x) * arm < -0.3; // go round the head or take a backhand on that side rather than run past it
       const x = q.x + arm * (q.y > 1.75 ? (left ? 0.22 : -0.2) : left ? 0.5 : -0.4),
         z = p.side * clamp(q.z * p.side + 0.45, 0.45, 7.4);
@@ -353,7 +355,12 @@ export class Game {
     if (this.phase !== 'rally') return;
     // Set early and still waiting: not late, holding. The price is that the shuttle keeps falling.
     const here = held > 0 ? this.shuttle() : null;
-    if (here && here.y > 0.12 && here.z * p.side > 0 && Math.hypot(here.x - p.x, here.z - p.z) < REACH + 0.15) {
+    if (
+      here &&
+      here.y > 0.12 &&
+      here.z * p.side > 0 &&
+      Math.hypot(here.x - p.x, here.z - p.z) < REACH * p.can.arm + 0.15
+    ) {
       const w = p.sweet,
         turned = w.key !== key || Math.abs(w.x - p.aim.x) > 0.8;
       p.pending = {

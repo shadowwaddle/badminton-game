@@ -5,6 +5,7 @@ import { scene, camera, view, chars, under, hall, shuttle, spot, pulse, feet } f
 import { Game } from '../../game.js';
 import { LEVELS } from '../../ai.js';
 import { makePose } from '../../character.js';
+import { sizeOf } from '../../heights.js';
 import { turned, tint, merge } from '../../shapes.js';
 import { Body, CHAIR, SEAT } from './figure.js';
 
@@ -49,6 +50,7 @@ class Cast {
     g.players.forEach((p, i) => {
       p.hand = chars[i].k.hand === 'left' ? -1 : 1;
       p.play = chars[i].k.play;
+      p.size = sizeOf(chars[i].k.height);
       const dx = (p.to?.x ?? p.x) - p.x,
         dz = (p.to?.z ?? p.z) - p.z,
         d = Math.hypot(dx, dz);
@@ -104,7 +106,7 @@ function reel(shots, { words, done, step }) {
 export function walkOn({ foe, you, stakes }, { full, n, words, done }) {
   const cast = new Cast(),
     s = n % 2 ? -1 : 1,
-    head = i => V(cast.g.players[i].x, 1.42, cast.g.players[i].z);
+    head = i => V(cast.g.players[i].x, 1.42 * sizeOf(chars[i].k.height), cast.g.players[i].z);
   cast.eye.set(0, 1.5, 0);
   const them = {
       words: foe,
@@ -229,7 +231,8 @@ export function finale(won, title, lines, { words, done }) {
     cast.step(dt);
     if (gold) {
       const hand = cast.poses[0].hands[mine.hand === -1 ? 1 : 0];
-      gold.position.set(hand.x, hand.y - 0.03, hand.z);
+      gold.position.copy(hand).multiplyScalar(cast.poses[0].size);
+      gold.position.y -= 0.03;
     }
     if (bits) {
       bits.bits.forEach((b, i) => {

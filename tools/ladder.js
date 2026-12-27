@@ -113,10 +113,11 @@ export function run(
     pick = null,
     diff = 'medium',
     standin = 'Club',
+    height,
   } = {},
 ) {
   const rng = seeded(seed * 7919 + 3),
-    c = career.newCareer({ seed, diff }),
+    c = career.newCareer({ seed, diff, look: { height } }),
     chapters = {},
     spec = BUILDS[build],
     matches = [];

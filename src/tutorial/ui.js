@@ -122,7 +122,13 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
   function begin(lessons) {
     unlock();
     close();
-    t = new Tutorial({ name: me()?.name || 'You', coach: 'Coach', lessons, assist: save.settings.assist === '1' });
+    t = new Tutorial({
+      name: me()?.name || 'You',
+      coach: 'Coach',
+      lessons,
+      assist: save.settings.assist === '1',
+      height: me()?.look.height,
+    });
     turn();
     dress(0);
     dress(1, { ...COACH.look, play: 'allrounder' });

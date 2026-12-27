@@ -5,15 +5,18 @@ import { Game } from './game.js';
 import { LEVELS } from './ai.js';
 import { PARTS, PALETTES, OUTFITS, PLAIN, BARE, tidyLook, randomLook, dressed } from './looks.js';
 import { portrait } from './portrait.js';
+import { STATS, STANDARD } from './stats.js';
+import { ORDER, heightOf, reachOf, said } from './heights.js';
 import './maker.css';
 
 const TABS = {
-    Face: ['hand', 'skin', 'gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'mark', 'beard', 'build'],
+    Body: ['height', 'build', 'hand', 'skin'],
+    Face: ['gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'mark', 'beard'],
     Hair: ['hairStyle', 'fringe', 'hair', 'dyed', 'dye', 'headwear', 'band', 'ears', 'eyewear'],
     Outfit: ['outfit', 'top', 'shirt', 'second', 'pattern', 'number'],
     Legs: ['bottom', 'shorts', 'socks', 'sock', 'shoe', 'wrist', 'cuff'],
   },
-  BODY = ['Outfit', 'Legs'],
+  BODY = ['Body', 'Outfit', 'Legs'],
   // choices that would change nothing with the rest as it is
   idle = {
     dye: l => l.dyed === 'none',
@@ -29,7 +32,28 @@ const hex = n => `#${n.toString(16).padStart(6, '0')}`,
   esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let el, look, tab, opts, before;
 
+// how tall, and what that does to the numbers: the only choice in here that is more than looks
+function height() {
+  const h = heightOf(look.height),
+    bars = [
+      ['Reach', reachOf(look.height)],
+      ...['smash', 'speed', 'footwork', 'stamina'].map(k => [STATS[k], STANDARD + (h.stats[k] ?? 0)]),
+    ];
+  return `<div class="mk-row"><span>Height</span><div>${ORDER.map(
+    id =>
+      `<button class="${look.height === id ? 'on' : ''}" data-id="height" data-v="${id}" ${opts.fixed && look.height !== id ? 'disabled' : ''}>${heightOf(id).cm} cm</button>`,
+  ).join('')}
+    <div class="mk-tall"><p><em>${h.name}, ${said(look.height)}.</em> ${h.tag}</p>${bars
+      .map(
+        ([label, n]) =>
+          `<span class="${n > STANDARD ? 'up' : n < STANDARD ? 'down' : ''}">${label}<i style="--n:${n}"></i><b>${n}</b></span>`,
+      )
+      .join(
+        '',
+      )}<small>${opts.fixed ? 'Your height was settled when this career began.' : opts.career ? 'It counts on court, and stays for the whole career.' : 'It counts on court. No height is better than another.'}</small></div></div></div>`;
+}
 function row(id) {
+  if (id === 'height') return height();
   if (id === 'outfit')
     return `<div class="mk-row"><span>Ready made</span><div>${Object.entries(OUTFITS)
       .map(
@@ -60,7 +84,7 @@ function draw() {
     <nav>${Object.keys(TABS)
       .map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${t}</button>`)
       .join('')}</nav>
-    <div class="mk-list">${tab === 'Face' ? `<div class="mk-row"><span>Body</span><div><button data-w="" class="${look.woman ? '' : 'on'}">A</button><button data-w="1" class="${look.woman ? 'on' : ''}">B</button></div></div>` : ''}${TABS[
+    <div class="mk-list">${tab === 'Body' ? `<div class="mk-row"><span>Body</span><div><button data-w="" class="${look.woman ? '' : 'on'}">A</button><button data-w="1" class="${look.woman ? 'on' : ''}">B</button></div></div>` : ''}${TABS[
       tab
     ]
       .filter(id => !idle[id]?.(look))
@@ -74,10 +98,11 @@ function draw() {
 const show = () => dress(0, dressed(look, { name: opts.name || 'You', play: opts.play }));
 
 // start: {name, look, play}. done(result) with a name and a look; cancel() if they backed out. first: there is nothing to go back to.
-export function openMaker(start, { done, cancel, named = true, first = false }) {
-  opts = { ...start, named, first, done, cancel };
+// career: it is for a career, where the height stays. fixed: that career has begun.
+export function openMaker(start, { done, cancel, named = true, first = false, career = false, fixed = false }) {
+  opts = { ...start, named, first, career, fixed, done, cancel };
   look = tidyLook(start.look ?? PLAIN);
-  tab = 'Face';
+  tab = 'Body';
   el ??= build();
   before = S.game;
   // someone to look at: a player waiting for a serve that never comes
@@ -113,7 +138,7 @@ function build() {
     if (d.do === 'done') return close({ name: (opts.name ?? '').trim().slice(0, 12), look });
     if (d.do === 'cancel') return close(null);
     if (d.tab) return ((tab = d.tab), draw());
-    if (d.do === 'random') look = randomLook();
+    if (d.do === 'random') look = { ...randomLook(), ...(opts.fixed && { height: look.height }) };
     else if (d.fit) look = tidyLook({ ...look, ...OUTFITS[d.fit].wear });
     else if (d.w !== undefined) {
       look = { ...look, woman: !!d.w };

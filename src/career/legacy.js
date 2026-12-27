@@ -101,6 +101,7 @@ export function restore(data) {
   c.again ??= 0;
   c.seasons ??= c.record.length;
   for (const r of c.record) r.next ??= 'on';
+  c.grown = c.grown === true;
   c.look = c.look ? tidyLook(c.look) : lookFrom(c);
   c.swapped = !!c.swapped;
   // from before there was a choice, everybody is on medium

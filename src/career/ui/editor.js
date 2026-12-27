@@ -2,6 +2,7 @@
 import * as career from '../index.js';
 import * as editor from '../editor.js';
 import { STATS } from '../../stats.js';
+import { HEIGHTS } from '../../heights.js';
 import { btn, esc } from './html.js';
 
 export function rail(c, over) {
@@ -53,6 +54,12 @@ export function panel(c, ui, hasCareer) {
     <h3>Traits <small>three at most</small></h3>
     <div class="cr-chips">${Object.entries(career.TRAITS)
       .map(([id, t]) => pick('assign', c.traits.includes(id), t.name, `data-key="trait" data-value="${id}"`))
+      .join('')}</div>
+    <h3>Height</h3>
+    <div class="cr-chips">${Object.entries(HEIGHTS)
+      .map(([id, h]) =>
+        pick('assign', c.look.height === id, `${h.name} ${h.cm}`, `data-key="height" data-value="${id}"`),
+      )
       .join('')}</div>
     <h3>Endings</h3>
     <div class="cr-chips">${Object.entries(career.ENDINGS)

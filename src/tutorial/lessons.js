@@ -166,8 +166,8 @@ const CORNERS = [
 ];
 
 export class Tutorial {
-  constructor({ name = 'You', coach = 'Coach', lessons = LESSONS, assist = false, rng = Math.random } = {}) {
-    Object.assign(this, { name, coach, lessons, assist, rng });
+  constructor({ name = 'You', coach = 'Coach', lessons = LESSONS, assist = false, rng = Math.random, height } = {}) {
+    Object.assign(this, { name, coach, lessons, assist, rng, height });
     this.at = -1;
     this.done = false;
     this.next();
@@ -182,6 +182,7 @@ export class Tutorial {
       level: feeder,
       cpu: [false, true],
       names: [this.name, this.coach],
+      heights: [this.height],
       target: 99,
       assist: this.assist,
       rng: this.rng,
@@ -198,6 +199,7 @@ export class Tutorial {
       this.game = new Game({
         level: LEVELS.Beginner,
         names: [this.name, this.coach],
+        heights: [this.height],
         target: 3,
         win: 1,
         assist: this.assist,

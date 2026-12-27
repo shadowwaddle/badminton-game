@@ -2,7 +2,8 @@
 import * as core from './core.js';
 import { RIVALS } from './data/people.js';
 import { banter, progress, gamesWon } from './match.js';
-import { RIVAL_TALK, STRANGER_TALK, REPLIES, LAST_WORDS } from './data/talk.js';
+import { RIVAL_TALK, STRANGER_TALK, REPLIES, LAST_WORDS, HEIGHT_TALK, HEIGHT_TIPS } from './data/talk.js';
+import { taller, MIDDLE } from '../heights.js';
 
 const MEMORY = 30;
 // Not from the seed of the career: what is said must never change what happens.
@@ -17,7 +18,9 @@ const fill = (c, id, text) => {
 // One of a list that has not been heard lately, the same one however often the page is drawn.
 export function pickLine(c, list, salt) {
   const fresh = list.filter(l => !c.told.includes(l)),
-    from = fresh.length ? fresh : list,
+    // all of them heard: one of those heard longest ago
+    old = [...list].sort((a, b) => c.told.indexOf(b) - c.told.indexOf(a)).slice(0, Math.ceil(list.length / 2)),
+    from = fresh.length ? fresh : old,
     line = from[mark(salt) % from.length];
   c.told = [line, ...c.told.filter(l => l !== line)].slice(0, MEMORY);
   return line;
@@ -33,10 +36,22 @@ export function before(c, s) {
   const { id } = s.foe,
     key = `before ${here(c)}`;
   return keep(c, key, () => {
+    const by = taller(c.look.height, s.foe.look.height),
+      lines =
+        Math.abs(by) >= 1
+          ? (HEIGHT_TALK[id] ?? HEIGHT_TALK.stranger)[by > 0 ? 'up' : 'down'].filter(l => !c.told.includes(l))
+          : [];
+    if (lines.length && s.level < 2 && mark(`tall ${key}`) % 4 === 0) return pickLine(c, lines, key);
     if (!RIVALS[id]) return mark(key) % 5 < 2 ? pickLine(c, STRANGER_TALK.before, key) : '';
     if (s.level === 2 && mark(key) % 3) return fill(c, id, pickLine(c, RIVAL_TALK[id].huge, key));
     return banter(c, id);
   });
+}
+// What the coach adds about how tall they are, or nothing.
+export function heightTip(c, s) {
+  const by = taller(s.foe.look.height, MIDDLE),
+    list = HEIGHT_TIPS[by > 0 ? 'tall' : 'short'];
+  return by ? list[mark(`tip ${here(c)}`) % list.length] : '';
 }
 // Between two games of a best of three.
 export function during(c, s) {

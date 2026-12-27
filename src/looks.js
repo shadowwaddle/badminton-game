@@ -1,4 +1,6 @@
 // Everything about how someone looks that can be chosen. Plain data, no graphics: the career, the online game and the character maker all use it.
+import { HEIGHTS, MIDDLE } from './heights.js';
+
 export const SKINS = [0xf7d0a8, 0xeab487, 0xd6956a, 0xb5754a, 0x8d5534, 0x5e3823, 0xfddcc6, 0xc68a5e];
 export const HAIRS = [
   0x1c1416, 0x4a2618, 0x8a5426, 0xe0a83a, 0xb5421f, 0xaab0bd, 0xf4f0e6, 0x2f63c9, 0x2f9a6a, 0xd8488f, 0x7a45c4,
@@ -15,6 +17,7 @@ export const CLOTH = [
 export const bright = n => ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
 // parts that are picked by name, with the words shown for them
 export const PARTS = {
+  height: { label: 'Height', of: Object.fromEntries(Object.entries(HEIGHTS).map(([id, h]) => [id, h.name])) }, // changes how they play: heights.js
   hand: { label: 'Plays', of: { right: 'Right-handed', left: 'Left-handed' } },
   build: { label: 'Build', of: { slim: 'Slim', athletic: 'Athletic', strong: 'Strong' } },
   jaw: { label: 'Jaw', of: { square: 'Square', sharp: 'Sharp', round: 'Round', long: 'Long' } },
@@ -189,6 +192,7 @@ export const PALETTES = {
   band: { label: 'Colour', of: CLOTH },
 };
 export const PLAIN = {
+  height: MIDDLE,
   woman: false,
   hand: 'right',
   build: 'athletic',
@@ -349,6 +353,7 @@ export function randomLook(rng = Math.random) {
   if (raw.woman || rng() < 0.45) raw.beard = 'none';
   for (const k of ['mark', 'headwear', 'eyewear', 'dyed']) if (rng() < 0.6) raw[k] = 'none';
   if (rng() < 0.6) raw.beard = 'none';
+  raw.height = pick(['short', 'compact', 'compact', 'medium', 'medium', 'medium', 'tall', 'tall', 'towering']);
   raw.hand = rng() < 0.12 ? 'left' : 'right'; // about as many as there are
   // clothes that match, with a small change now and then
   Object.assign(raw, pick(Object.values(OUTFITS)).wear);

@@ -3,9 +3,10 @@
 // so everything about the court is turned half a turn here, on the way in.
 import { clamp } from '../physics.js';
 import { cleanLook } from './look.js';
+import { HEIGHTS, MIDDLE } from '../heights.js';
 import { STYLES } from './styles.js';
 
-export const VERSION = 2; // raise it whenever the messages change: two different versions do not play each other
+export const VERSION = 3; // raise it whenever the messages change: two different versions do not play each other
 export const PREFIX = `feather-v${VERSION}-`;
 export const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 export const CODE = 5,
@@ -79,6 +80,7 @@ const EVENTS = {
     server: 1 - int(e.server, 0, 1),
     // [host's, guest's], so that both sides start from the very same pair
     styles: arr(e.styles, 2).map(x => (Object.hasOwn(STYLES, x) ? String(x) : 'allrounder')),
+    heights: arr(e.heights, 2).map(x => (Object.hasOwn(HEIGHTS, x) ? String(x) : MIDDLE)),
   }),
   hit: e => ({
     r: int(e.r, 1, 1e10),

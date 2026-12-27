@@ -164,6 +164,7 @@ export function matchSetup(c) {
       levels: [undefined, foe.level],
       stats: [mine.stats, foe.stats],
       traits: [c.traits, foe.traits],
+      heights: [c.look.height, foe.look.height],
       target: f.target,
       win: f.win,
       names: [c.name, foe.name],

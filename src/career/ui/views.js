@@ -1,6 +1,7 @@
 // The screens, as HTML. Nothing here changes the career: buttons carry data-do, and index.js acts on them.
 import * as career from '../index.js';
 import { STATS } from '../../stats.js';
+import { heightOf, reachOf, said } from '../../heights.js';
 import { esc, hex, face, lookOf, nameOf, btn, meter, fill } from './html.js';
 
 export function create(ui) {
@@ -120,7 +121,7 @@ const list = rows =>
     .map(r => `<li class="${r.good ? 'good' : 'bad'}"><span>${r.label}</span><b>${r.from} → ${r.to}</b></li>`)
     .join('')}</ul>`;
 const { numbers } = career;
-const mainNow = (c, k) => numbers.number(numbers.MAIN[k], c.stats, c.traits),
+const mainNow = (c, k) => numbers.number(numbers.MAIN[k], c.stats, c.traits, c.look.height),
   mainNext = (c, k) => numbers.nextPoint(c, k)[0]?.to ?? '';
 const points = c => {
   const left = career.room(c);
@@ -271,6 +272,17 @@ function savings(c) {
     <h3>Special kits <small>only for show</small></h3>${list('kit')}
     <h3>Racket paint <small>only for show</small></h3>${list('paint')}`;
 }
+// what somebody's height adds to a stat, to put behind the number
+const plus = (id, k) => {
+  const v = heightOf(id).stats[k] ?? 0;
+  return v ? `<i class="cr-plus ${v > 0 ? 'cr-good' : 'cr-bad'}">${v > 0 ? '+' : ''}${v}</i>` : '';
+};
+const myHeight = c => {
+  const id = c.look.height,
+    h = heightOf(id);
+  return `<div class="cr-stat"><span>Reach<small>${numbers.number('reach', c.stats, c.traits, id)}</small></span><div>${meter(reachOf(id))}</div><b>${reachOf(id)}</b></div>
+    <p class="cr-note"><em>${h.name}, ${said(id)}.</em> ${h.tag}${Object.keys(h.stats).length ? ' The small numbers are what your height adds or takes.' : ''}${career.grown(c) ? '' : ' You can choose your height once: Gear, Change your look.'}</p>`;
+};
 const PANELS = {
   Stats: (c, ui) =>
     points(c) +
@@ -278,7 +290,7 @@ const PANELS = {
       .map(([k, label]) => {
         const n = c.stats[k],
           why = career.campBlock(c, k);
-        return `<div class="cr-stat"><span>${label}<small>${numbers.WORD[k]} ${mainNow(c, k)}</small></span><div>${meter(n)}<i class="cr-xp" style="--p:${c.xp[k]}"></i></div><b>${n}</b>
+        return `<div class="cr-stat"><span>${label}<small>${numbers.WORD[k]} ${mainNow(c, k)}</small></span><div>${meter(n)}<i class="cr-xp" style="--p:${c.xp[k]}"></i></div><b>${n}${plus(c.look.height, k)}</b>
         ${
           career.room(c)
             ? btn(
@@ -296,6 +308,7 @@ const PANELS = {
         }</div>${ui.drop === k && career.canDrop(c, k) ? list(numbers.nextPoint(c, k, -1)) + '<p class="cr-note">The practice in it is gone. The point is free for another stat.</p>' : ''}`;
       })
       .join('') +
+    myHeight(c) +
     myTraits(c) +
     `<p class="cr-note">Training fills the thin bar. A training camp buys a whole point with coins: ${career.CAMPS - c.camps} left this season. No stat passes ${career.limit(c)} in this chapter, and the points you can have grow with every chapter, to ${career.CHAPTERS.at(-1).budget} of a possible 70.</p>`,
   Gear(c) {
@@ -358,7 +371,7 @@ const PANELS = {
       .map(([id, r]) => {
         const h = c.h2h[id],
           mood = id === 'nico' ? (c.nico < -30 ? 'angry' : c.nico > 30 ? 'happy' : 'neutral') : 'neutral';
-        return `<div class="cr-person">${face(r.look, mood)}<div><h4>${r.name} <small>${career.STYLES[r.style].label}</small></h4>
+        return `<div class="cr-person">${face(r.look, mood)}<div><h4>${r.name} <small>${career.STYLES[r.style].label}, ${heightOf(r.look.height).cm} cm</small></h4>
           <p>${r.blurb}</p><p class="cr-note">${h ? `You ${h.w}, ${r.short} ${h.l}. Last: ${h.last.score.join('-')} at the ${h.last.where}.` : 'Not met on court yet.'}${
             id === 'nico'
               ? ` He is ${c.nico < -30 ? 'cold' : c.nico < 25 ? 'wary' : c.nico < 60 ? 'warming' : 'a friend'}.`
@@ -464,19 +477,23 @@ export function prematch(c, s) {
     h = c.h2h[foe.id],
     line = career.talk.before(c, s),
     seen = s.mine.seen;
-  const rows = Object.entries(STATS)
-    .map(
-      ([k, label]) =>
-        `<li><b>${s.mine.stats[k].toFixed(1).replace('.0', '')}</b><div class="cr-left">${meter(s.mine.stats[k])}</div><span>${label}</span><div>${seen ? meter(foe.stats[k], 'foe') : '<i class="cr-bar unknown"></i>'}</div><b>${seen ? foe.stats[k].toFixed(1).replace('.0', '') : '?'}</b></li>`,
-    )
-    .join('');
+  // as they will be on court, height and all. Reach can be seen from across the hall.
+  const row = (label, a, b) =>
+      `<li><b>${a.toFixed(1).replace('.0', '')}</b><div class="cr-left">${meter(Math.min(10, a))}</div><span>${label}</span><div>${b === null ? '<i class="cr-bar unknown"></i>' : meter(Math.min(10, b), 'foe')}</div><b>${b === null ? '?' : b.toFixed(1).replace('.0', '')}</b></li>`,
+    tall = [c.look.height, foe.look.height],
+    whole = (stats, id, k) => Math.max(0, stats[k] + (heightOf(id).stats[k] ?? 0)),
+    rows =
+      Object.entries(STATS)
+        .map(([k, label]) => row(label, whole(s.mine.stats, tall[0], k), seen ? whole(foe.stats, tall[1], k) : null))
+        .join('') + row('Reach', ...tall.map(reachOf)),
+    tip = career.talk.heightTip(c, s);
   return `<header>${btn('menu', 'Menu')}${s.level ? `<b class="cr-badge l${s.level}">${s.why}</b>` : ''}<div class="cr-title"><h2>${s.title}</h2><span>${(s.round === s.why ? '' : s.round) || (c.tie ? `${c.tie.us} v ${c.tie.them}` : career.chapter(c).place)}</span></div>
       <span class="cr-format">${s.win > 1 ? 'Best of 3' : 'One game'} to ${s.target}</span></header>
     <section class="cr-panel cr-vs">
       <div class="cr-row cr-heads">
-        <figure>${face(career.playerLook(c), 'neutral', 'big')}<figcaption>${esc(c.name)}</figcaption></figure>
+        <figure>${face(career.playerLook(c), 'neutral', 'big')}<figcaption>${esc(c.name)}<small>${heightOf(tall[0]).cm} cm</small></figcaption></figure>
         <div class="cr-h2h"><b>${h ? `${h.w} - ${h.l}` : 'VS'}</b><small>${h ? 'head to head' : 'first meeting'}</small></div>
-        <figure>${face(foe.look, r && foe.id === 'nico' && c.nico < -25 ? 'angry' : 'neutral', 'big')}<figcaption>${esc(foe.name)}</figcaption></figure>
+        <figure>${face(foe.look, r && foe.id === 'nico' && c.nico < -25 ? 'angry' : 'neutral', 'big')}<figcaption>${esc(foe.name)}<small>${heightOf(tall[1]).cm} cm</small></figcaption></figure>
       </div>
       ${atStake(s)}
       ${line ? `<p class="cr-quote">"${esc(line)}"</p>` : ''}
@@ -486,7 +503,7 @@ export function prematch(c, s) {
     </section>
     <section class="cr-panel cr-plan">
       <p class="cr-goal"><em>Coach's goal</em> ${s.goal.label} <b>+${s.goal.coins}c</b></p>
-      <p class="cr-advice">${face(career.coach(c).look)}<span>"${career.advice(c, foe)}"</span></p>
+      <p class="cr-advice">${face(career.coach(c).look)}<span>"${career.advice(c, foe)}${tip ? ` ${tip}` : ''}"</span></p>
       <ul class="cr-compare">${rows}</ul>
       <p class="cr-note">${s.mine.why.join(' · ') || 'Nothing affecting your game today.'}${seen ? '' : ' · Scout in the week to see their numbers.'}</p>
       ${career.startsUsed(c) ? '<p class="cr-note"><em>You left this match once. Leave again and it is lost.</em></p>' : ''}

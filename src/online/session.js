@@ -139,11 +139,12 @@ export class Session {
       target: this.me.target,
       server: (this.options.rng ?? Math.random)() < 0.5 ? 0 : 1,
       styles: [this.me.style, this.peer.style],
+      heights: [this.me.look.height, this.peer.look.height],
     };
     this.wire.push({ k: 'start', ...e });
     this.start(e);
   }
-  start({ match, target, server, styles }) {
+  start({ match, target, server, styles, heights }) {
     this.wire.follow(0, true);
     this.match = match;
     this.away = this.lost = 0;
@@ -151,6 +152,7 @@ export class Session {
     this.styles = [mine, theirs].map(s => (Object.hasOwn(STYLES, s) ? s : 'allrounder'));
     this.game = new NetGame({
       ...{ target, names: [this.me.name, this.peer.name], stats: this.styles.map(statsOf) },
+      heights: this.host ? heights : [...heights].reverse(),
       ...this.options,
       ...{ wire: this.wire, host: this.host, match, server },
     });

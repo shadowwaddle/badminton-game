@@ -42,7 +42,7 @@ test('a low stat is weaker, never slower to answer the controls', () => {
   // nothing in here is a delay: paces, sizes and costs only
   assert.deepEqual(
     Object.keys(abilities(evenStats(1))).sort(),
-    'air airSting airTouch breath depth ease guile hops leap legs linger lob loose power reachy retreat settle span speed spring spurt start steep sting swing tire turn'.split(
+    'air airSting airTouch arm breath depth ease guile hops leap legs linger lob loose power reachy retreat settle span speed spring spurt start steep sting swing tire turn'.split(
       ' ',
     ),
   );
@@ -91,7 +91,11 @@ test('whole careers: every story, branch and ending can happen, and every one of
     paths = new Set();
   for (let seed = 1; seed <= 500; seed++) {
     const p = [0.15, 0.45, 0.65, 0.9, 1][seed % 5];
-    const r = run(seed, { path: ['college', 'academy', 'pro'][seed % 3], play: (s, rng) => tossMatch(s, rng, p) });
+    const r = run(seed, {
+      path: ['college', 'academy', 'pro'][seed % 3],
+      height: ['short', 'medium', 'tall', 'compact'][seed % 4],
+      play: (s, rng) => tossMatch(s, rng, p),
+    });
     assert.ok(r.ending, `seed ${seed} never ended`);
     endings.add(r.ending);
     paths.add(r.c.path);

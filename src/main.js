@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Game, PACE, HOLD } from './game.js';
 import { LEVELS } from './ai.js';
 import { makePose } from './character.js';
+import { sizeOf } from './heights.js';
 import { PLAYS } from './strokes.js';
 import { nudge } from './between.js';
 import { unlock } from './audio.js';
@@ -63,7 +64,9 @@ paint();
 let frames = [],
   memo = [{}, {}],
   acc = 0;
-const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21 });
+// how tall the two on court are
+const heights = () => chars.map(c => c.k.height);
+const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 21, heights: heights() });
 S.game = demo();
 let foe = opts.level; // the other side's name
 // The front page: the two of them play on behind it. Exhibition has a page of its own.
@@ -114,14 +117,16 @@ $('friendBtn').onclick = () => friend();
 }
 function begin() {
   unlock();
+  // a new face, and a different way of playing, each time
+  dress(0);
+  dress(1, dressed(randomLook(), { name: opts.level, play: PLAYS[(Math.random() * PLAYS.length) | 0] }));
   const game = new Game({
     level: LEVELS[opts.level],
     target: +opts.points,
     assist: opts.assist === '1',
     names: ['You', opts.level],
+    heights: heights(),
   });
-  // a new face, and a different way of playing, each time
-  dress(1, dressed(randomLook(), { name: opts.level, play: PLAYS[(Math.random() * PLAYS.length) | 0] }));
   enter(game, me()?.name || 'You', opts.level);
 }
 // Put a match on screen.
@@ -402,6 +407,7 @@ function frame(ms) {
       q.z = p.z + p.vz * acc;
       if (p.y > 0) q.y = Math.max(0.001, p.y + p.vy * acc);
       q.hand = chars[i].k.hand === 'left' ? -1 : 1;
+      q.size = sizeOf(chars[i].k.height);
       q.play = chars[i].k.play; // the way they move, from the stroke bank
       const m = memo[i],
         was = m.pivotAt,

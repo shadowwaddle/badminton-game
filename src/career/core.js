@@ -4,6 +4,7 @@ import { CHAPTERS, PATHS, chapterFor, TABLE_RIVALS } from './data/chapters.js';
 import { EVENTS, EVENT } from './data/events.js';
 import { COACHES, RIVALS, FOLK } from './data/people.js';
 import { tidyLook, dressed } from '../looks.js';
+import { taller, MIDDLE } from '../heights.js';
 import { train } from './growth.js';
 import { CHECKPOINTS, offer, playOf } from './traits.js';
 import { newBag, newDeals, inHand, item, deals, allowance, settleDeals } from './gear.js';
@@ -36,6 +37,7 @@ export function newCareer({ name = 'You', look, seed, diff = 'medium' } = {}) {
     v: 2,
     name: name.trim().slice(0, 12) || 'You',
     look: tidyLook(look),
+    grown: true, // how tall they are is settled when the career begins
     play: 'allrounder', // how they move, until the first trait; looks only
     traits: [],
     swapped: false,
@@ -92,6 +94,8 @@ export function newCareer({ name = 'You', look, seed, diff = 'medium' } = {}) {
   return c;
 }
 
+// A career from before there were heights may still choose one, once.
+export const grown = c => c.grown || c.look.height !== MIDDLE;
 export const chapter = c => chapterFor(c.ch, c.path);
 export const coach = c => COACHES[c.coach];
 // seasons played again make you older, except in school, where there was time
@@ -265,6 +269,7 @@ export function eligible(c, e) {
   if (n.rep && c.rep < n.rep) return false;
   if (n.coins && c.coins < n.coins) return false;
   if (n.rank && rankOf(c) > n.rank) return false;
+  if (n.tall !== undefined && Math.sign(taller(c.look.height, MIDDLE)) !== n.tall) return false;
   if (n.under && !Object.entries(n.under).every(([k, v]) => c[k] < v)) return false;
   return true;
 }

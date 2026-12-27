@@ -1,0 +1,44 @@
+// How tall somebody is, and what that is worth on court. A choice, not a prize: tools/heights.js plays them against each other to keep them level.
+// Tall: reaches further, meets the shuttle higher and hits harder, but is slower off the mark. Short: first to everything, with a little less behind the
+// smash. stats: points on the scale of ten, on top of what has been trained, even past the ends of it. No graphics.
+export const HEIGHTS = {
+  short: {
+    cm: 160,
+    name: 'Short',
+    tag: 'First to everything, and never tired. Has to be.',
+    stats: { speed: 1.5, footwork: 1.5, stamina: 1, smash: -0.5 },
+  },
+  compact: {
+    cm: 168,
+    name: 'Compact',
+    tag: 'Light feet, and still a proper smash.',
+    stats: { speed: 0.5, footwork: 1, smash: -0.5 },
+  },
+  medium: { cm: 176, name: 'Medium', tag: 'No weak side.', stats: {} },
+  tall: {
+    cm: 184,
+    name: 'Tall',
+    tag: 'Long arms, heavy smash, longer to get going.',
+    stats: { smash: 0.5, speed: -0.5, footwork: -0.5 },
+  },
+  towering: {
+    cm: 192,
+    name: 'Very tall',
+    tag: 'Hits down from the ceiling. Hates being turned round.',
+    stats: { smash: 1, speed: -1, footwork: -1.5 },
+  },
+};
+export const MIDDLE = 'medium';
+export const ORDER = Object.keys(HEIGHTS);
+export const heightOf = id => HEIGHTS[Object.hasOwn(HEIGHTS, id ?? '') ? id : MIDDLE];
+// beside somebody of medium height: how big the body is, and so how far and how high the racket goes
+export const sizeOf = id => heightOf(id).cm / HEIGHTS[MIDDLE].cm;
+// 1 to 10, as reach is shown beside the stats
+export const reachOf = id => 6 + (heightOf(id).cm - HEIGHTS[MIDDLE].cm) / 8;
+// how many sizes the first is above the second
+export const taller = (a, b) => (heightOf(a).cm - heightOf(b).cm) / 8;
+export const inFeet = cm => {
+  const n = Math.round(cm / 2.54);
+  return `${Math.floor(n / 12)}'${n % 12}"`;
+};
+export const said = id => `${heightOf(id).cm} cm (${inFeet(heightOf(id).cm)})`;

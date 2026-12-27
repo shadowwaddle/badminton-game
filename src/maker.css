@@ -127,3 +127,57 @@
   border-radius: 5px;
   background: linear-gradient(var(--a) 0 48%, var(--b) 48% 60%, var(--c) 60%);
 }
+
+/* what the chosen height is worth on court */
+.mk-row .mk-tall {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  padding: 8px 12px 10px;
+  border-radius: 10px;
+  background: #1c2148;
+}
+.mk-tall p,
+.mk-tall small {
+  grid-column: 1 / -1;
+  margin: 0;
+  line-height: 1.05;
+}
+.mk-tall em {
+  color: var(--sand);
+  font-style: normal;
+}
+.mk-tall small {
+  color: var(--mute);
+  font-size: 16px;
+}
+.mk-tall span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mk-tall i {
+  flex: 1;
+  height: 8px;
+  margin-left: auto;
+  max-width: 110px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, currentColor calc(var(--n) * 10%), #ffffff22 0);
+}
+.mk-row .mk-tall b {
+  min-width: 26px;
+  font-size: 20px;
+  text-align: right;
+  color: inherit;
+}
+.mk-tall .up {
+  color: var(--mint);
+}
+.mk-tall .down {
+  color: var(--sand);
+}
+#maker .mk-row button:disabled {
+  opacity: 0.35;
+}

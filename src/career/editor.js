@@ -4,6 +4,7 @@ import * as core from './core.js';
 import { matchSetup, finishMatch, finishGame, startMatch, gamesWon, newTally } from './match.js';
 import { DIFFS } from './difficulty.js';
 import { TRAITS, MOST } from '../traits.js';
+import { HEIGHTS } from '../heights.js';
 import { offer, offered, takeTrait } from './traits.js';
 import { COACHES } from './data/people.js';
 import { PATHS, chapterFor } from './data/chapters.js';
@@ -43,6 +44,7 @@ export function set(c, key, value) {
     c.coach = value;
     c.trust[value] ??= 10;
   } else if (key === 'diff' && Object.hasOwn(DIFFS, value)) c.diff = value;
+  else if (key === 'height' && Object.hasOwn(HEIGHTS, value)) c.look.height = value;
   else if (key === 'trait' && TRAITS[value])
     // on or off; a fourth pushes out the first
     c.traits = c.traits.includes(value) ? c.traits.filter(t => t !== value) : [...c.traits, value].slice(-MOST);

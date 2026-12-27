@@ -150,7 +150,43 @@ const flipped = (p, game) => {
     });
   return [q, g];
 };
+// Somebody taller is somebody of medium height in a smaller world: everything is brought down to their scale, posed, and drawn bigger by as much
+// (`size`, see Character). So long legs take long steps, long arms reach far, and the feet still stand still on the floor.
+const small = (v, k) => v && { ...v, x: v.x * k, y: v.y * k, z: v.z * k };
+const scaled = (p, game, k) => {
+  const here = p.step && Object.create(p.step, { len: { value: (p.step.len ?? 0) * k } }),
+    q = Object.create(p, {
+      ...Object.fromEntries(['x', 'y', 'z', 'vx', 'vy', 'vz'].map(n => [n, { value: (p[n] ?? 0) * k }])),
+      step: { value: here },
+      swing: { value: p.swing && { ...p.swing, pt: small(p.swing.pt, k) } },
+    }),
+    foe = game.players[1 - p.index],
+    meet = c => c && { ...c, pt: small(c.pt, k) };
+  return [
+    q,
+    Object.create(game, {
+      players: { value: game.players.map(o => (o.index === p.index ? q : { x: foe.x * k, z: foe.z * k })) },
+      shuttle: { value: () => small(game.shuttle(), k) },
+      serveHold: { value: () => small(game.serveHold(), k) },
+      holding: { value: () => game.holding(p) },
+      loading: { value: () => game.loading?.(p) ?? 0 },
+      intercept: {
+        value() {
+          const i = game.intercept(p);
+          return i && { ...meet(i), x: i.x * k, z: i.z * k };
+        },
+      },
+      ahead: { value: (_, dt) => small(game.ahead(p, dt), k) },
+      stroke: { value: (_, pt, at) => game.stroke(p, small(pt, 1 / k), small(at, 1 / k)) },
+      contact: { value: () => meet(game.contact(p)) },
+    }),
+  ];
+};
 export function makePose(p, game, m, dt) {
+  const size = p.size ?? 1;
+  return Object.assign(size === 1 ? sided(p, game, m, dt) : sided(...scaled(p, game, 1 / size), m, dt), { size });
+}
+function sided(p, game, m, dt) {
   if (m.hand !== p.hand) for (const k of Object.keys(m)) delete m[k];
   m.hand = p.hand;
   if (p.hand !== -1) return pose(p, game, m, dt);

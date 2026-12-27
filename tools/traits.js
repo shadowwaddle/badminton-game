@@ -21,6 +21,7 @@ export function duel(a, b, points, level = 'County', first = 1) {
         rng: seeded(seed * 7919),
         stats: pair.map(p => p.stats),
         traits: pair.map(p => p.traits),
+        heights: pair.map(p => p.height),
         target: 11,
         win: 1,
       });

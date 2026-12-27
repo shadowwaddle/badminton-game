@@ -72,6 +72,7 @@ export const RIVALS = {
     edge: 0.2,
     blurb: 'Your age. His father played for the country and mentions it.',
     look: look('Nico Vale', false, FAIR, WINE, {
+      height: 'tall',
       hairStyle: 'spiky',
       fringe: 'cross',
       jaw: 'sharp',
@@ -120,6 +121,7 @@ export const RIVALS = {
     edge: 0,
     blurb: 'Talks from the knock-up to the handshake. Never tired.',
     look: look('Priya Nair', true, HONEY, MIDNIGHT, {
+      height: 'short',
       hairStyle: 'ponytail',
       fringe: 'choppy',
       dyed: 'tips',
@@ -157,6 +159,7 @@ export const RIVALS = {
     edge: 0.1,
     blurb: 'Hits it very hard and tells you so. Honest to a fault.',
     look: look('Tomas Brandt', false, FAIR, BLOND, {
+      height: 'towering',
       hairStyle: 'messy',
       fringe: 'up',
       build: 'strong',
@@ -192,6 +195,7 @@ export const RIVALS = {
     edge: 0.15,
     blurb: 'Academy prodigy. Says little, disguises everything.',
     look: look('Ines Duarte', true, 1, PURPLE, {
+      height: 'compact',
       hairStyle: 'bob',
       fringe: 'swept',
       dyed: 'under',
@@ -234,6 +238,7 @@ export const RIVALS = {
     edge: 0.2,
     blurb: 'Fifteen years on tour. Returns everything, apologises for net cords.',
     look: look('Anton Reyk', false, FAIR, SILVER, {
+      height: 'tall',
       hairStyle: 'wolf',
       fringe: 'parted',
       build: 'strong',
@@ -269,6 +274,7 @@ export const FOLK = {
   jo: {
     name: 'Jo Park',
     look: look('Jo Park', true, FAIR, ROSE, {
+      height: 'short',
       hairStyle: 'twin',
       fringe: 'straight',
       jaw: 'round',
@@ -716,6 +722,7 @@ export function extraLook(i) {
     dyed: calm ? 'none' : part('dyed', 7),
     dye: pick([ROSE, ICE, SCARLET, BLOND, MINT, PURPLE], 5),
     build: part('build', 7),
+    height: ['medium', 'tall', 'compact', 'medium', 'towering', 'short', 'medium', 'compact', 'tall'][(n * 4 + 1) % 9],
     jaw: pick(woman ? ['sharp', 'round', 'sharp'] : ['sharp', 'square', 'long', 'sharp'], 3),
     gaze: part('gaze', 5),
     brows: pick(woman ? ['thin', 'sharp', 'flat'] : Object.keys(PARTS.brows.of), 3),

@@ -79,7 +79,7 @@ function weigh(part, x, y, u, v) {
 
 const T1 = V();
 const shapes = {},
-  PAINT = ['gaze', 'brows', 'beard', 'mark', 'eyewear', 'pattern'];
+  PAINT = ['height', 'gaze', 'brows', 'beard', 'mark', 'eyewear', 'pattern'];
 function shape(k) {
   // everything that changes the shape; the rest is paint
   const id = JSON.stringify([
@@ -291,7 +291,7 @@ const X = V(),
   T2 = V(),
   Q = new THREE.Quaternion(),
   Q2 = new THREE.Quaternion();
-const BIG = 1.09; // heads a little larger than life, as they are drawn
+const HEAD_SIZE = 1.09; // heads a little larger than life, as they are drawn
 export const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x140a16, side: THREE.BackSide });
 OUTLINE.userData.shared = true;
 OUTLINE.onBeforeCompile = q => {
@@ -306,6 +306,7 @@ export class Character {
   constructor(scene, k) {
     this.k = k;
     this.size = buildOf(k);
+    this.tall = 1;
     this.group = new THREE.Group();
     scene.add(this.group);
     const { map, mask } = skinSheet(k),
@@ -365,13 +366,18 @@ export class Character {
   // Put a bone in the world: where its joint is, and where the model's own x, y and z axes now point.
   put(name, at, x, y, z, sx = 1, sy = 1, sz = 1) {
     const b = this.bones[B[name]];
+    const k = this.tall;
     M.makeBasis(x, y, z)
-      .scale(T2.set(sx, sy, sz))
-      .setPosition(at);
+      .scale(T2.set(sx * k, sy * k, sz * k))
+      .setPosition(at.x * k, at.y * k, at.z * k);
     b.matrixWorld.copy(M);
   }
   update(q) {
-    const size = this.size,
+    // a pose is for a body of medium height: see `scaled` in character.js
+    this.tall = q.size ?? 1;
+    this.group.scale.setScalar(this.tall);
+    const BIG = HEAD_SIZE / this.tall ** 0.6, // heads grow less than the rest
+      size = this.size,
       right = UP.clone().cross(q.fwd).negate().normalize(),
       hipRight = UP.clone().cross(q.hipFwd).negate().normalize(),
       su = q.chest.clone().sub(q.hip),

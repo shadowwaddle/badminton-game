@@ -8,6 +8,7 @@ import { wait, visit } from './peer.js';
 import { newCode, cleanCode, cleanName, CODE, NAME, EMOTES } from './protocol.js';
 import { STYLES, statsOf } from './styles.js';
 import { STATS } from '../stats.js';
+import { heightOf, reachOf } from '../heights.js';
 import { fullLook, cleanLook } from './look.js';
 import { randomLook } from '../looks.js';
 import { openMaker, shutMaker, me, setMe } from '../maker.js';
@@ -102,10 +103,11 @@ export function initOnline({ enter, menu }) {
     lobby() {
       const s = session,
         p = s.peer,
-        stats = statsOf(mine.style),
+        tall = heightOf(mine.look.height),
+        stats = Object.fromEntries(Object.entries(statsOf(mine.style)).map(([k, v]) => [k, v + (tall.stats[k] ?? 0)])),
         gone = p && !s.wire.link,
         person = (look, name, style, ready) =>
-          `${face(look, ready ? 'happy' : 'neutral')}<div><h2>${esc(name)}</h2><p>${STYLES[style].label}</p><b class="${ready ? 'on' : ''}">${ready ? 'Ready' : 'Choosing'}</b></div>`;
+          `${face(look, ready ? 'happy' : 'neutral')}<div><h2>${esc(name)}</h2><p>${STYLES[style].label}, ${heightOf(look.height).cm} cm</p><b class="${ready ? 'on' : ''}">${ready ? 'Ready' : 'Choosing'}</b></div>`;
       return `
       <header><h1>${p ? 'Get ready' : 'Your game'}</h1><small>Code ${code}</small>${btn('home', 'Leave')}</header>
       <div class="on-two">
@@ -119,12 +121,16 @@ export function initOnline({ enter, menu }) {
       <div class="on-row on-pick">${Object.entries(STYLES)
         .map(([id, x]) => btn('style', x.label, id === mine.style ? 'on' : '', `data-id="${id}"`))
         .join('')}</div>
-      <div class="on-stats"><p>${STYLES[mine.style].note}</p>${Object.entries(STATS)
+      <div class="on-stats"><p>${STYLES[mine.style].note} ${tall.name}, ${tall.cm} cm: ${tall.tag}</p>${Object.entries(
+        STATS,
+      )
         .map(
           ([k, l]) =>
             `<span class="${stats[k] > 6 ? 'up' : stats[k] < 6 ? 'down' : ''}">${l} <b>${stats[k]}</b></span>`,
         )
-        .join('')}</div>
+        .join(
+          '',
+        )}<span class="${reachOf(mine.look.height) > 6 ? 'up' : reachOf(mine.look.height) < 6 ? 'down' : ''}">Reach <b>${reachOf(mine.look.height)}</b></span></div>
       <footer>
         <div class="on-row on-pick">${[11, 21]
           .map(n => btn('target', `To ${n}`, s.target === n ? 'on' : '', `data-n="${n}" ${s.host ? '' : 'disabled'}`))

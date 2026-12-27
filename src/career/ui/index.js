@@ -172,6 +172,8 @@ export function initCareer({ enter, menu }) {
       el.hidden = true;
       openMaker(from, {
         named: !c,
+        career: true,
+        fixed: !!c && career.grown(c),
         done(m) {
           if (c) {
             c.look = m.look;
@@ -386,7 +388,11 @@ export function initCareer({ enter, menu }) {
   }
   function drill() {
     const stat = ui.stat,
-      d = new career.Drill(career.DRILL_FOR[stat], career.effective(c).stats, { name: c.name, traits: c.traits });
+      d = new career.Drill(career.DRILL_FOR[stat], career.effective(c).stats, {
+        name: c.name,
+        traits: c.traits,
+        height: c.look.height,
+      });
     d.game.assist = save.settings.assist === '1';
     begin(d.game, 'Feeder', { drill: d, stat });
     dressUp(c.coach);

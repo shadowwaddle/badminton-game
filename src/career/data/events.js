@@ -2,7 +2,7 @@
 // ev(id, chapters, who is speaking, text, choices, options)
 //   choice: [button, what happens, effects]. Effects: energy e, form f, coins c, reputation r, grades g, strain k, family fam, friend fr,
 //   coach trust tr, Nico n (his feeling about you), xp {stat: amount}, flag (a name or a list), coach (switches to them), mood (their face).
-//   options: need {flag, not, path, rep, coins, grades, under: {energy}}, pool: false for events the calendar places itself.
+//   options: need {tall: 1 tall, 0 medium, -1 short, flag, not, path, rep, coins, grades, under: {energy}}, pool: false for events the calendar places itself.
 const ev = (id, ch, who, text, choices, opt = {}) => ({ id, ch, who, text, choices, pool: true, ...opt });
 const set = opt => ({ ...opt, pool: false });
 
@@ -972,6 +972,104 @@ export const EVENTS = [
       ['Lie in the dark', 'Eventually it works.', { e: 16, fr: 3 }],
       ['Go for a run', 'A beautiful empty city. A dreadful afternoon.', { e: -10, xp: { stamina: 0.6 }, k: 6 }],
     ],
+  ),
+  // ---- how tall you are
+  ev(
+    'door_frame',
+    [1, 2],
+    'mum',
+    'That is the third time you have hit the kitchen lamp. Your dad wants to move the lamp. I want to move you.',
+    [
+      ['Learn to duck', 'You duck all week. Your knees learn something.', { xp: { footwork: 0.4 }, fam: 3 }],
+      [
+        'Reach over it',
+        'You can now change every bulb in the street, and you do.',
+        { xp: { smash: 0.3 }, c: 8, e: -6 },
+      ],
+    ],
+    { need: { tall: 1 } },
+  ),
+  ev(
+    'basketball',
+    [1, 2, 3],
+    'jo',
+    'The basketball coach asked me for your number. I said you were a very tall plant. She said she could work with that.',
+    [
+      [
+        'One session with them',
+        'Two hours of jumping. You are useless at the rest of it.',
+        { e: -14, xp: { jump: 0.6 }, r: 1 },
+      ],
+      ['"I have a sport."', 'Jo tells her. Jo tells everyone, in fact.', { f: 6, fr: 4 }],
+    ],
+    { need: { tall: 1 } },
+  ),
+  ev(
+    'plane_seat',
+    [4, 5],
+    'anton',
+    'Eleven hours, and your knees were in my back for all of them. I have a stretch for long people. It is not dignified.',
+    [
+      ['Do the stretch', 'On the floor of an airport, with an audience. It works.', { k: -8, e: 8 }],
+      ['Swap seats with him', 'He sleeps. You read the safety card forty times.', { e: -6, r: 2, f: 4 }],
+    ],
+    { need: { tall: 1 } },
+  ),
+  ev(
+    'too_small',
+    [1, 2, 3],
+    'jo',
+    'A selector left her notes on a chair. Next to your name it says "too small". I have not kept the notes. I have kept the chair.',
+    [
+      [
+        'Pin the words over your bed',
+        'You read them every morning, and then you run.',
+        { f: 6, xp: { speed: 0.5 }, e: -8 },
+      ],
+      [
+        'Laugh it off',
+        'Mostly. You also reach for everything a little earlier that week.',
+        { xp: { timing: 0.4 }, fr: 4 },
+      ],
+    ],
+    { need: { tall: -1 } },
+  ),
+  ev(
+    'under_the_tape',
+    [2, 3],
+    'priya',
+    'People our size get told to jump. Nobody tells them we are already there. Want to do my footwork ladder? It is horrible.',
+    [
+      ['Do the ladder', 'It is horrible. You are quicker on Thursday.', { e: -14, xp: { footwork: 0.6 } }],
+      ['Teach her your jump instead', 'She lands on you once. She is thrilled.', { e: -8, xp: { jump: 0.4 }, f: 3 }],
+    ],
+    { need: { tall: -1 } },
+  ),
+  ev(
+    'pocket_rocket',
+    [4, 5],
+    'press',
+    'The commentators have called you a pocket rocket eleven times this week. How do you feel about that?',
+    [
+      ['"Rockets go up."', 'It is on a T-shirt by the evening.', { r: 7, c: 20 }],
+      ['"Ask the people I beat."', 'They do. The people you beat are quite polite about it.', { f: 6, r: 3 }],
+    ],
+    { need: { tall: -1 } },
+  ),
+  ev(
+    'average',
+    [1, 2, 3],
+    'jo',
+    'I measured everyone in the hall for a project. You are exactly the average. To the centimetre. I have never been so proud.',
+    [
+      ['Ask for a certificate', 'She laminates it.', { fr: 6, f: 3 }],
+      [
+        '"Average height. Nothing else."',
+        'She writes that down too, and underlines it.',
+        { f: 6, xp: { control: 0.25 } },
+      ],
+    ],
+    { need: { tall: 0 } },
   ),
 ];
 export const EVENT = Object.fromEntries(EVENTS.map(e => [e.id, e]));

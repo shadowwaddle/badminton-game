@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as career from '../src/career/index.js';
-import { RIVAL_TALK, STRANGER_TALK, REPLIES, LAST_WORDS } from '../src/career/data/talk.js';
+import { RIVAL_TALK, STRANGER_TALK, REPLIES, LAST_WORDS, HEIGHT_TALK, HEIGHT_TIPS } from '../src/career/data/talk.js';
 import { run, tossMatch } from '../tools/ladder.js';
 
 const { editor, talk, stake } = career,
@@ -20,7 +20,8 @@ test('every rival has something for every moment, short enough for a phone, and 
       assert.ok(RIVAL_TALK[id][k].length >= 2, `${id} ${k}`);
       all.push(...RIVAL_TALK[id][k]);
     }
-  for (const list of [STRANGER_TALK, REPLIES, LAST_WORDS]) all.push(...Object.values(list).flat());
+  for (const x of Object.values(HEIGHT_TALK)) all.push(...x.up, ...x.down);
+  for (const list of [STRANGER_TALK, REPLIES, LAST_WORDS, HEIGHT_TIPS]) all.push(...Object.values(list).flat());
   assert.equal(new Set(all).size, all.length);
   for (const l of all) assert.ok(l.length <= 95 && !/[<>{}]/.test(l), l);
 });

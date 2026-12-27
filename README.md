@@ -36,6 +36,7 @@ Small, but everything after it is easier and can then be built side by side.
 - [ ] Play the current version on a real iPhone and a real Android phone for ten minutes each. Note frame rate and heat
 - [x] Format the code. Many lines are hundreds of characters long, so two people (or agents) editing one file will collide
 - [x] Give each player their own **stats** (`stats.js`), from 1 to 10, where 6 plays exactly like the game did before
+- [x] Five **heights**, 160 to 192 cm (`heights.js`): tall reaches further and higher and hits harder, short is quicker to everything. In a match with the computer, a friend and the career alike; in a career it is chosen at the start and stays, and rivals, coaches and the story know it. `node tools/heights.js` plays them all against each other
 - [x] Split `main.js` into match, menus, camera and settings
 - [x] One **save file** with a version number, so later updates never wipe someone's progress
 - [x] **Cooler devices**: menus and paused matches draw far fewer frames, matches at most 60 a second, and Settings has a Picture choice (Best, Balanced, Battery saver)
@@ -64,8 +65,8 @@ Same gameplay, much more reward. The game already announces every hit, jump, das
 - [x] Effects for each row above (except slow motion on a dive save and a camera lift on jumps)
 - [x] New sound set: several versions of each hit so none repeats, shoes, crowd, umpire calls, menu sounds, music
 - [x] The shuttle on the strings: five recordings of real hits, cut out and evened (`src/sounds/`), and a version worked out in `strings.js` that plays until they are loaded. All from Freesound, in the public domain (CC0): 324244 by PerMagnusLindborg, 418533 by 14FPanskaBubik_Lukas, 379325 by 13FPanska_Marval_Lukas, 734893 by lastraindrop, 629922 by kyles. Hits go round the compressor, which would flatten the crack. `tools/listen.html` on the dev server compares them
-- [x] The racket swishes through the air on every shot, loudest as it meets the shuttle: one smooth breath of noise, without a whistle in it (`swish.js`). A full smash is crack first: the strings, their top again a hair later, a short bright burst and the walls throwing it back, with only a small punch underneath, while everything else steps back for a moment. The crowd draws its breath as somebody loads and jumps, and is cut off by the hit
-- [x] Settings, Sound: a slider each for everything, racket, racket swing, smash blast, movement, crowd reactions, crowd chatter, music, chimes, heartbeat and buttons (`VOLUMES` in `save.js`)
+- [x] A hard shot starts with the whip of the racket, a few hundredths of a second, quiet, and part of the hit (`swish.js`). A full smash is crack first: the strings, their top again a hair later, a short bright burst and the walls throwing it back, with only a small punch underneath, while everything else steps back for a moment. The crowd draws its breath as somebody loads and jumps, and is cut off by the hit
+- [x] Settings, Sound: a slider each for everything, racket, smash blast, movement, crowd reactions, crowd chatter, music, chimes, heartbeat and buttons (`VOLUMES` in `save.js`)
 - [x] The crowd has several ways to take everything (nine for a smash) and never uses the last three again; it also answers a smash that comes back, and fills the silence between points
 - [x] A crowd made of voices, hands and drums that reacts differently to a smash, a save, a long rally, a mistake and a win, and is as big as the hall
 - [x] Point-won and match-won celebrations

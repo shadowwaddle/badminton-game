@@ -173,3 +173,59 @@ export const LAST_WORDS = {
     'You shake hands, and mean most of it.',
   ],
 };
+
+// When one of you is clearly the taller. up: you are, down: they are. Anybody without lines of their own uses `stranger`.
+export const HEIGHT_TALK = {
+  nico: {
+    up: ['Everyone looks up to you. I am simply looking.', 'You are blocking the light. Is that the tactic?'],
+    down: [
+      'Can you see over the net from there? Just checking.',
+      'I will hit it over you. Nothing personal. It is geometry.',
+    ],
+  },
+  priya: {
+    up: [
+      'How is the weather up there? Sorry. I promised myself I would not.',
+      'You get the high ones. I get everything else.',
+    ],
+    down: [],
+  },
+  tomas: {
+    up: [],
+    down: [
+      'You are very small and very fast. It is like playing a bee.',
+      'I will smash down. You are already down. This is a problem for me.',
+    ],
+  },
+  ines: {
+    up: ['Long arms. Long way to turn round.', 'You reach. I will put it where you have just been.'],
+    down: ['You are closer to the floor. So is my drop shot.'],
+  },
+  anton: {
+    up: ['More of you to turn round. I shall be asking you to turn round.'],
+    down: ['Quick little thing, are you not. I was quick. I remember it well.'],
+  },
+  stranger: {
+    up: [
+      'Nobody mentioned that you were this tall.',
+      'Do you play basketball as well? Sorry. You must get that a lot.',
+    ],
+    down: [
+      'They said look out for the small one. So: hello.',
+      'You are quicker than you look, I am told. You look quick.',
+    ],
+  },
+};
+// What a coach adds when the other player is not of ordinary height.
+export const HEIGHT_TIPS = {
+  tall: [
+    'Long arms, slow to turn. Go in front, then behind.',
+    'Do not lift short to someone that tall. Deep, or not at all.',
+    'Keep it low and keep them moving. Height is no use at the ankles.',
+  ],
+  short: [
+    'Quick feet, short arms. Put it over their head and into the corners.',
+    'You will not outrun that one. Send it deep and make them jump for it.',
+    'They will get there. Make sure they get there stretched.',
+  ],
+};

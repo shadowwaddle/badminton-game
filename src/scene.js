@@ -199,14 +199,15 @@ export class Contact {
     });
   }
   update(q) {
+    const k = q.size ?? 1; // see makePose
     q.feet.forEach((f, i) => {
       const m = this.m[i],
-        h = Math.max(0, f.y - 0.07);
-      m.position.set(f.x + q.toes[i].x * 0.06, 0.014, f.z + q.toes[i].z * 0.06);
+        h = Math.max(0, f.y - 0.07) * k;
+      m.position.set((f.x + q.toes[i].x * 0.06) * k, 0.014, (f.z + q.toes[i].z * 0.06) * k);
       m.material.opacity = 0.8 * Math.exp(-h * 6);
     });
     const c = this.m[2];
-    c.position.set(q.hip.x, 0.013, q.hip.z);
+    c.position.set(q.hip.x * k, 0.013, q.hip.z * k);
     c.material.opacity = 0.42 * Math.min(1, 0.95 / Math.max(0.5, q.hip.y));
   }
 }

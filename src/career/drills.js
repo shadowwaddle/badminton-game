@@ -44,7 +44,7 @@ const SPOTS = [
 ];
 
 export class Drill {
-  constructor(kind, stats, { name = 'You', traits = [], rng = Math.random } = {}) {
+  constructor(kind, stats, { name = 'You', traits = [], height, rng = Math.random } = {}) {
     this.kind = kind;
     this.spec = DRILLS[kind];
     this.rng = rng;
@@ -60,6 +60,7 @@ export class Drill {
       cpu: [false, true],
       stats: [{ ...stats }],
       traits: [traits],
+      heights: [height],
       names: [name, 'Feeder'],
       target: 99,
       rng,
