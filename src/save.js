@@ -8,7 +8,6 @@ export const VERSION = 2;
 export const VOLUMES = {
   allVol: 4,
   hitVol: 4,
-  swingVol: 4,
   blastVol: 4,
   moveVol: 4,
   crowdVol: 3,

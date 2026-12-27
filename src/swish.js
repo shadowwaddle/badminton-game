@@ -1,5 +1,5 @@
-// A racket through the air. No whistle and no pitch: a rush of plain noise, opening up as the racket gets faster and closing behind it, with no edge
-// anywhere. Two bands of it, a low one that has the weight and a high one that has the speed. No graphics, no Web Audio: tests can listen to it.
+// The whip of the racket, the first few hundredths of a second of a shot. No whistle and no pitch: a flick of plain noise that opens up faster and faster
+// and is gone with the hit. Two bands of it, a low one that has the weight and a high one that has the speed. No graphics, no Web Audio: tests can listen to it.
 const soft = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // A band of noise whose middle can move while it sounds (a state-variable filter, trapezoidal). wide: 1 is about two octaves.
 function band(rate, wide) {
@@ -19,8 +19,8 @@ function band(rate, wide) {
 // v: how hard the swing is, 0 to 1. Gives the sound, and how many seconds into it the racket is fastest.
 export function swish(rate, v, rng = Math.random) {
   const vary = 0.94 + rng() * 0.12,
-    rise = (0.2 - 0.07 * v) * vary,
-    fall = (0.17 - 0.05 * v) * vary,
+    rise = (0.075 - 0.02 * v) * vary, // hardly there at first, then all at once
+    fall = 0.03 * vary,
     out = new Float32Array(Math.ceil((rise + fall) * rate)),
     body = band(rate, 1.5),
     air = band(rate, 1.7),
@@ -31,7 +31,7 @@ export function swish(rate, v, rng = Math.random) {
     two = 0;
   for (let i = 0; i < out.length; i++) {
     const t = i / rate - rise,
-      fast = t < 0 ? soft(1 + t / rise) : soft(1 - t / fall), // the racket's speed
+      fast = t < 0 ? (1 + t / rise) ** 1.8 : soft(1 - t / fall), // the racket's speed
       x = rng() * 2 - 1;
     const y = body(x, 260 + deep * fast) * 0.9 + air(x, 700 + top * fast) * (0.45 + 0.35 * v),
       dull = 1 - Math.exp((-2 * Math.PI * (900 + (1500 + 1900 * v) * fast)) / rate); // air, not hiss: the top is rounded off, twice

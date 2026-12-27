@@ -102,19 +102,6 @@
       ].forEach(([k, n], i) => setTimeout(() => sfx.hit(k, 0.9, n, i % 2 ? 1 : -1, i % 2 === 1), i * 750));
     });
   }
-  {
-    const h = document.createElement('h2'),
-      row = document.createElement('div');
-    h.textContent = 'Only the racket through the air';
-    row.className = 'row';
-    document.getElementById('hits').append(h, row);
-    for (const [name, v] of [
-      ['Drop', 0.35],
-      ['Clear', 0.7],
-      ['Full smash', 1],
-    ])
-      button(row, name, () => sfx.whip(v, 0.13, 0, false));
-  }
   for (const [name, hall] of [
     ['School gym', { crowd: 0.18, importance: 0, kind: 'school' }],
     ['Club hall', { crowd: 0.45, importance: 1, kind: 'club' }],

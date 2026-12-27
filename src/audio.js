@@ -7,13 +7,12 @@ import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js
 
 let ctx, noiseBuf, buses, sends, bed, echo, hits, master, others, slap;
 let takes = [], // real hits, once they are loaded
-  swishes = []; // a racket through the air: slow, brisk and hard, a few takes of each
+  whips = []; // the racket through the air, a few takes
 let hushed = 0; // until when the hall holds its breath
 let quiet = 0; // until when the crowd is busy with its last shout
 // Every kind of sound has a volume of its own, 0 to 4, and `all` is over the lot. The numbers are how loud each is at full, measured against the others.
 const LEVEL = {
   hit: 1.55,
-  swing: 1.5,
   shuttle: 0.9,
   blast: 1,
   move: 0.9,
@@ -27,7 +26,6 @@ const LEVEL = {
 const volumes = {
   all: 4,
   hit: 4,
-  swing: 4,
   blast: 4,
   move: 4,
   crowd: 3,
@@ -127,9 +125,7 @@ export function wire(c) {
   for (const k in LEVEL) {
     buses[k] = c.createGain();
     // Hits go round the compressor: it would press the crack flat, and the crack is all there is to them.
-    buses[k].connect(
-      /hit|swing/.test(k) ? half : k === 'blast' ? drive : /crowd|chat|music|heart/.test(k) ? press : low,
-    );
+    buses[k].connect(k === 'hit' ? half : k === 'blast' ? drive : /crowd|chat|music|heart/.test(k) ? press : low);
     sends[k] = c.createGain();
     sends[k].connect(echo);
   }
@@ -141,14 +137,12 @@ export function wire(c) {
       b.copyToChannel(pock(kind).subarray(0, b.length), 0);
       return b;
     });
-  swishes = [0.3, 0.65, 1].map(v =>
-    Array.from({ length: 5 }, () => {
-      const { sound, peak } = swish(RATE, v),
-        buffer = c.createBuffer(1, sound.length, RATE);
-      buffer.copyToChannel(sound, 0);
-      return { buffer, peak };
-    }),
-  );
+  whips = Array.from({ length: 5 }, () => {
+    const { sound, peak } = swish(RATE, 1),
+      buffer = c.createBuffer(1, sound.length, RATE);
+    buffer.copyToChannel(sound, 0);
+    return { buffer, peak };
+  });
   takes = [];
   loaded = tapes(c);
   setVolumes(volumes);
@@ -395,24 +389,22 @@ const stomp = (v, delay) => {
     noise(to, { dur: 0.06, f: rnd(150, 280), q: 0.7, gain: v * 0.22, delay: t });
   }
 };
-// A racket cutting the air: one long breath of it, loudest `lead` seconds from now, or already past its loudest part if there is no time left. v: how hard
-// the swing is, 0 to 1. A soft shot is a soft one, but it is heard.
+// The whip in front of a hard shot, part of the shot and far below it: more felt than heard. It ends `lead` seconds from now, when the strings meet the
+// shuttle. v: how hard the swing is, 0 to 1; a gentle one makes no sound at all.
 function whip(v, lead, x, far) {
+  if (v < 0.5) return;
   const s = ctx.createBufferSource(),
     g = ctx.createGain(),
     p = ctx.createStereoPanner(),
     t = ctx.currentTime,
-    made = version(`swish${v > 0.8 ? 2 : v > 0.45 ? 1 : 0}`, swishes[v > 0.8 ? 2 : v > 0.45 ? 1 : 0]),
-    speed = rnd(0.95, 1.05),
-    skip = Math.max(0, made.peak / speed - Math.max(0, lead)),
-    wait = Math.max(0, lead - made.peak / speed);
-  s.buffer = made.buffer;
-  s.playbackRate.value = speed;
+    { buffer, peak } = version('whip', whips),
+    skip = Math.max(0, peak - lead);
+  s.buffer = buffer;
   p.pan.value = Math.max(-0.7, Math.min(0.7, x / 5));
-  g.gain.setValueAtTime(0, t + wait);
-  g.gain.linearRampToValueAtTime((0.28 + v * 0.62) * (far ? 0.5 : 1), t + wait + (skip ? 0.02 : 0.002));
-  s.connect(g).connect(p).connect(buses.swing);
-  s.start(t + wait, skip * speed);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.48 * v * v * (far ? 0.5 : 1), t + 0.004);
+  s.connect(g).connect(p).connect(buses.hit);
+  s.start(t + Math.max(0, lead - peak), skip);
 }
 // What a big smash leaves behind the crack: air torn open, bright and gone at once, and one short punch underneath, felt more than heard. The hall does
 // the rest (slap). No long boom: that only makes it dull. Everything else steps back for a moment, which makes it bigger than any volume could.
@@ -503,7 +495,6 @@ export const sfx = {
   }),
   ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03), 'chime'),
   whip: on(1, whip),
-  swish: on(1, (v, x) => whip(v * 1.6, 0.05, x, false)),
   step: on(2.1, (v, x, far) => {
     const to = spot(x, far);
     thud(to, v);

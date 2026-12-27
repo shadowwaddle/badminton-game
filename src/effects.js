@@ -44,9 +44,8 @@ export function handle(e, { rival, demo }) {
       b.classList.add('go');
     }
   } else if (e.type === 'feed' && loud) sfx.hit(40, 0.5, 'feed', x, far);
-  else if ((e.type === 'caught' || e.type === 'pick') && loud) sfx.swish(0.12, x);
   else if (e.type === 'whiff' && loud) {
-    sfx.swish(0.3, x);
+    sfx.whip(0.6, 0.06, x, far);
     if (e.player === 0) {
       card('Missed', 0, false);
     }

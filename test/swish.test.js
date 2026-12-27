@@ -13,17 +13,17 @@ const RATE = 44100,
     for (const v of x) [a, b] = [v + w * a - b, a];
     return a * a + b * b - w * a * b;
   };
-test('a swish swells and dies away smoothly, and is loudest when it says', () => {
-  for (const v of [0.3, 0.65, 1]) {
-    const { sound, peak } = swish(RATE, v, seeded(3)),
-      loud = [];
-    for (let i = 0; i + 882 <= sound.length; i += 882)
-      loud.push(Math.sqrt(sound.subarray(i, i + 882).reduce((s, x) => s + x * x, 0) / 882));
-    const most = Math.max(...loud);
-    assert.ok(sound.every(x => Number.isFinite(x) && Math.abs(x) < 1));
-    assert.ok(loud[0] < most * 0.1 && loud.at(-1) < most * 0.1, 'no edge at either end');
-    assert.ok(Math.abs((loud.indexOf(most) + 0.5) * 0.02 - peak) < 0.045, 'its loudest part');
-  }
+test('a whip is over in a tenth of a second, opens up without an edge, and is loudest at the end of the swing', () => {
+  const { sound, peak } = swish(RATE, 1, seeded(3)),
+    n = RATE / 100,
+    loud = [];
+  for (let i = 0; i + n <= sound.length; i += n)
+    loud.push(Math.sqrt(sound.subarray(i, i + n).reduce((s, x) => s + x * x, 0) / n));
+  const most = Math.max(...loud);
+  assert.ok(sound.length < RATE * 0.11);
+  assert.ok(sound.every(x => Number.isFinite(x) && Math.abs(x) < 1));
+  assert.ok(loud[0] < most * 0.1 && Math.abs(sound.at(-1)) < most * 0.1);
+  assert.ok(Math.abs((loud.indexOf(most) + 0.5) * 0.01 - peak) < 0.02);
 });
 test('no pitch stands out: it is a breath of noise, and a harder swing is a brighter one', () => {
   const bright = [0.3, 1].map(v => {
