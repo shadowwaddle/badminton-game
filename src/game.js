@@ -24,7 +24,7 @@ const STEP = 0.95,
 export const LOAD = 0.55;
 const BEND = 0.12, // a thumb that only passes through the middle does not bend the knees
   UNDER = 0.95, // how near to the right place is near enough
-  SPRING = { up: 0.85, cost: 0.08, pace: 0.1, steep: 0.1, land: 0.16 }; // all of it: extra take-off speed, energy, smash pace and steepness, and the heavier landing
+  SPRING = { up: 0.85, cost: 0.08, pace: 0.1, steep: 0.07, land: 0.16 }; // all of it: extra take-off speed, energy, smash pace and steepness, and the heavier landing
 // Backpedalling is slow, and turning round costs a beat: that is what pushes and clears play on. A dash skips both.
 const BACKPEDAL = 0.63,
   TURN = 0.12,
