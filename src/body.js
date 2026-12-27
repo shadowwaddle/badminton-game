@@ -141,7 +141,7 @@ export function buildOf(k) {
 export const wristAt = (k, a) => ARM(a)[0] * buildOf(k).fore;
 
 export const SOCKS = { none: 99, ankle: 90.4, crew: 81, striped: 79, calf: 71.5, knee: 66.4 };
-const HEM = { shorts: 0.222, short: 0.132, baggy: 0.31 };
+const HEM = { shorts: 0.268, short: 0.19, baggy: 0.325 };
 export const SLEEVE = [64, 106, 32, 21]; // where the paint sheet keeps the arm sleeve: x, y, wide, high
 const SLEEVE_TOP = 0.17;
 export const hasSleeve = (k, side) =>
@@ -218,10 +218,10 @@ export function buildBody(k) {
     add(
       16,
       [
-        [0.79, 0.05, 0.045, 0.05],
-        [0.815, 0.105, 0.08, 0.09],
-        [0.86, 0.128, 0.092, 0.106],
-        [0.91, 0.13, 0.094, 0.106],
+        [0.785, 0.07, 0.045, 0.082],
+        [0.81, 0.115, 0.08, 0.097],
+        [0.86, 0.13, 0.092, 0.102],
+        [0.91, 0.13, 0.094, 0.101],
         [0.97, 0.122, 0.086, 0.09],
       ],
       (u, [y, w, f, r]) => {
@@ -300,6 +300,13 @@ export function buildBody(k) {
         [x, z] = oval(u, s > 0 ? [o, i, f, r] : [i, o, f, r]);
       return new THREE.Vector3(s * 0.095 + x, 0.895 - d, z - 0.004);
     };
+    // Shorts are cloth: at the back they hang straight down from the seat, whatever is under them.
+    const drape = (u, [d, off]) => {
+      const [o, i, f, r] = LEG(d).map(v => v * b.leg + off),
+        back = Math.max(Math.min(r, 0.084 * b.leg + off * 0.6), LEG(hem)[3] * b.leg + off * step(0.1, hem, d)),
+        [x, z] = oval(u, s > 0 ? [o, i, f, back] : [i, o, f, back]);
+      return new THREE.Vector3(s * 0.095 + x, 0.895 - d, z - 0.004);
+    };
     const follow = d => {
       if (d < 0.1) {
         const t = 0.6 * step(0.09, -0.04, d);
@@ -347,7 +354,7 @@ export function buildBody(k) {
           0.003 + loose * step(0, hem, d),
         ]);
       cut.push([hem - 0.003, 0.001]);
-      add(14, cut, leg, follow, [
+      add(14, cut, drape, follow, [
         [0, cut.length - 1, (u, d) => [u * 32, 40 + Math.max(0, Math.min(1, (d + 0.05) / (hem + 0.05))) * 24]],
       ]);
     }
