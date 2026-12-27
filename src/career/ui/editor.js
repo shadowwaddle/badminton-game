@@ -22,7 +22,7 @@ export function panel(c, ui, hasCareer) {
     weeks = career.chapterFor(spot.ch, spot.path ?? c.path ?? 'academy').weeks;
   return `<section class="cr-panel cr-body cr-editor">
     <h3>Go to</h3>
-    <div class="cr-chips">${editor.PLACES.map(p => pick('place', p.id === place, p.label, `data-key="${p.id}"`)).join('')}${btn('cross', 'Crossroads')}${btn('choice', 'Trait choice')}</div>
+    <div class="cr-chips">${editor.PLACES.map(p => pick('place', p.id === place, p.label, `data-key="${p.id}"`)).join('')}${btn('cross', 'Crossroads')}${btn('choice', 'Trait choice')}${btn('toFinal', 'Next final')}${btn('toDecider', 'One game each')}</div>
     <div class="cr-chips cr-weeks">${weeks
       .map((w, i) =>
         pick(
@@ -42,6 +42,10 @@ export function panel(c, ui, hasCareer) {
         .map(([k, [label, a, b]]) => slider(k, label, Math.round(c[k]), a, b))
         .join('')}${slider('trust', 'Coach trust', Math.round(c.trust[c.coach] ?? 0), 0, 100)}</div>
     </div>
+    <h3>Difficulty</h3>
+    <div class="cr-chips">${Object.entries(career.DIFFS)
+      .map(([id, d]) => pick('assign', career.diffId(c) === id, d.label, `data-key="diff" data-value="${id}"`))
+      .join('')}</div>
     <h3>Coach</h3>
     <div class="cr-chips">${Object.entries(career.COACHES)
       .map(([id, k]) => pick('assign', c.coach === id, esc(k.name), `data-key="coach" data-value="${id}"`))
@@ -83,6 +87,8 @@ export function actions({ ui, get, copy, fresh, show }) {
     jump: go((c, d) => editor.goTo(c, ui.place ?? editor.placeOf(c), +d.week)),
     cross: go(c => editor.goToCrossroads(c)),
     choice: go(c => editor.goToTrait(c)),
+    toFinal: go(c => editor.findFinal(c)),
+    toDecider: go(c => editor.toDecider(c)),
     finale: go((c, d) => editor.goToEnding(c, d.key)),
     all: edit((c, d) => editor.setAll(c, +d.n)),
     assign: edit((c, d) => editor.set(c, d.key, d.value)),

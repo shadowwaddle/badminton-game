@@ -109,7 +109,7 @@ export function moved(c, a, b, id) {
   const rows = [],
     row = (label, x, y, good) => rows.push([label, x, y, good]);
   if (a.place !== b.place) row('Ranking', nth(a.place), nth(b.place), b.place < a.place);
-  else row('Ranking', nth(a.place), b.pts > a.pts ? `+${b.pts - a.pts} points` : 'no points', b.pts > a.pts);
+  else row('Ranking', `${nth(a.place)}, ${b.pts > a.pts ? `+${b.pts - a.pts}` : 'no'} points`, null, b.pts > a.pts);
   if (a.form !== b.form) row('Form', a.form, b.form, b.form > a.form);
   if (a.trust !== b.trust) row('Coach trust', a.trust, b.trust, b.trust > a.trust);
   if (a.rep !== b.rep) row('Reputation', a.rep, b.rep, b.rep > a.rep);

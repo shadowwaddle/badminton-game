@@ -416,6 +416,30 @@ export function banter(c, id) {
   return r.lines[mood][(c.week + c.ch) % r.lines[mood].length];
 }
 
+// The coach's first words in the break, from how it stands.
+const BREAK = {
+  up: [
+    'Good. Now they change something. Watch for it.',
+    'One more like that. Same feet, same patience.',
+    'Do not sit on it. Start the next one fast.',
+  ],
+  down: [
+    'That game is gone. Nobody gets it back, and nobody needs it.',
+    'You are not far off. Two or three points of being braver.',
+    'Drink. Breathe. Now tell me what they enjoy, and stop giving it to them.',
+  ],
+  level: [
+    'One game each. This is what all the early mornings were for.',
+    'They are as tired as you are. They hide it worse.',
+    'Last one. Play the next point, not the last one.',
+  ],
+};
+export function breakTalk(c, s) {
+  const [a, b] = gamesWon(s.games),
+    list = BREAK[a > b ? 'up' : a < b ? 'down' : 'level'];
+  return list[(c.week + c.ch + c.seasons) % list.length];
+}
+
 // ---- leaving, and the games of a best of three.
 // A game can be begun again once in a match, for a phone call or a flat battery. After that, walking off is losing. A finished game stays finished:
 // it is saved the moment it ends, and stopping between two games is always allowed.

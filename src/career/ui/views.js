@@ -11,11 +11,19 @@ export function create(ui) {
     <div class="cr-form">
       <h2>New career</h2>
       <p>Eight years, from a school hall to the Concord Games. You start with a borrowed racket and nobody watching.</p>
-      <p class="cr-note">You cannot be great at everything. Choose what to build, and earn three traits on the way.</p>
+      ${levels(d.diff ?? 'medium')}
       ${btn('design', 'Design your player', 'cr-main')}
       <div class="cr-row">${btn('menu', 'Back')}${btn('start', 'Start', 'cr-main')}</div>
     </div></div>`;
 }
+
+// easy, medium or hard, with what it means
+const levels = on =>
+  `<div class="cr-levels" role="group" aria-label="Difficulty">${Object.entries(career.DIFFS)
+    .map(([id, d]) => btn('diff', d.label, id === on ? 'on' : '', `data-key="${id}" aria-pressed="${id === on}"`))
+    .join(
+      '',
+    )}</div><p class="cr-note cr-level">${career.DIFFS[on].note} The game runs at the same speed on all three.</p>`;
 
 export function title(c) {
   const ch = career.chapter(c),
@@ -27,6 +35,7 @@ export function title(c) {
     <p>${c.again ? 'Same calendar, same rivals, one year wiser. They remember you too.' : ch.blurb}</p>
     ${ch.need ? `<p><b class="cr-verdict">Finish in the top ${ch.need.rank} of the ${ch.table.toLowerCase()} table to move on.</b></p>` : ''}
     <div class="cr-cast">${face(career.playerLook(c))}<span>Coach: ${k.name}</span>${face(k.look, 'neutral')}</div>
+    ${c.seasons ? levels(career.diffId(c)) : ''}
     <div class="cr-row">${btn('menu', 'Menu')}${btn('next', 'Begin', 'cr-main')}</div></div>`;
 }
 
@@ -406,6 +415,10 @@ export function bracket(c, cup) {
     <div class="cr-rounds cr-s${cup.size}">${columns.join('')}</div></div>`;
 }
 
+// what a win and a loss mean, before it is played
+const atStake = s =>
+  `<dl class="cr-stake l${s.level}"><dt>Win</dt><dd>${esc(s.stakes.win)}</dd><dt class="bad">Lose</dt><dd>${esc(s.stakes.lose)}</dd></dl>`;
+
 export function prematch(c, s) {
   const foe = s.foe,
     r = career.RIVALS[foe.id],
@@ -418,7 +431,7 @@ export function prematch(c, s) {
         `<li><b>${s.mine.stats[k].toFixed(1).replace('.0', '')}</b><div class="cr-left">${meter(s.mine.stats[k])}</div><span>${label}</span><div>${seen ? meter(foe.stats[k], 'foe') : '<i class="cr-bar unknown"></i>'}</div><b>${seen ? foe.stats[k].toFixed(1).replace('.0', '') : '?'}</b></li>`,
     )
     .join('');
-  return `<header>${btn('menu', 'Menu')}<div class="cr-title"><h2>${s.title}</h2><span>${s.round || (c.tie ? `${c.tie.us} v ${c.tie.them}` : career.chapter(c).place)}</span></div>
+  return `<header>${btn('menu', 'Menu')}${s.level ? `<b class="cr-badge l${s.level}">${s.why}</b>` : ''}<div class="cr-title"><h2>${s.title}</h2><span>${(s.round === s.why ? '' : s.round) || (c.tie ? `${c.tie.us} v ${c.tie.them}` : career.chapter(c).place)}</span></div>
       <span class="cr-format">${s.win > 1 ? 'Best of 3' : 'One game'} to ${s.target}</span></header>
     <section class="cr-panel cr-vs">
       <div class="cr-row cr-heads">
@@ -426,6 +439,7 @@ export function prematch(c, s) {
         <div class="cr-h2h"><b>${h ? `${h.w} - ${h.l}` : 'VS'}</b><small>${h ? 'head to head' : 'first meeting'}</small></div>
         <figure>${face(foe.look, r && foe.id === 'nico' && c.nico < -25 ? 'angry' : 'neutral', 'big')}<figcaption>${esc(foe.name)}</figcaption></figure>
       </div>
+      ${atStake(s)}
       <p><em>${career.STYLES[foe.style].label}.</em> ${career.STYLES[foe.style].note}</p>
       ${foe.traits.length ? `<p class="cr-note">${foe.traits.map(t => `<em>${career.TRAITS[t].name}</em>: ${career.TRAITS[t].tag}`).join('<br>')}</p>` : ''}
       ${line ? `<p class="cr-quote">"${esc(line)}"</p>` : ''}
@@ -447,10 +461,57 @@ export function result(c, d) {
     <div class="cr-score">${face(career.playerLook(c), d.won ? 'happy' : 'sad')}
       <div><h2>${d.champion ? 'Champion!' : d.won ? 'You win' : `${esc(foe.split(' ')[0])} wins`}</h2><b>${d.score[0]} – ${d.score[1]}</b><small>${d.where}${d.round ? `, ${d.round.toLowerCase()}` : ''}</small></div>
       ${face(lookOf(c, d.foe), mood)}</div>
-    ${d.notes.map(n => `<p>${esc(n)}</p>`).join('')}
-    <p class="${d.met ? 'cr-met' : 'cr-note'}">${d.met ? 'Goal met' : 'Goal missed'}: ${d.goal}</p>
-    <ul class="cr-lines">${d.lines.map((l, i) => `<li style="--i:${i}"><span>${esc(l.label)}</span><b>+${l.coins}</b></li>`).join('')}<li class="cr-total"><span>Coins</span><b>${d.total}</b></li></ul>
+    ${d.games?.length > 1 ? `<p class="cr-note">${d.games.map(g => g.join('-')).join(' · ')}</p>` : ''}
+    ${d.said ? `<p class="cr-quote">"${esc(d.said)}"</p>` : ''}
+    <div class="cr-two">
+      <div>${
+        d.moved?.length
+          ? `<ul class="cr-moved">${d.moved
+              .map(
+                ([label, a, b, good], i) =>
+                  `<li class="${good ? 'good' : 'bad'}" style="--i:${i}"><span>${esc(label)}</span><b>${a}${b === null ? '' : ` → ${b}`}</b></li>`,
+              )
+              .join('')}</ul>`
+          : ''
+      }${d.notes.map(n => `<p class="cr-news">${esc(n)}</p>`).join('')}</div>
+      <div><p class="${d.met ? 'cr-met' : 'cr-note'}">${d.met ? 'Goal met' : 'Goal missed'}: ${d.goal}</p>
+      <ul class="cr-lines">${d.lines.map((l, i) => `<li style="--i:${i}"><span>${esc(l.label)}</span><b>+${l.coins}</b></li>`).join('')}<li class="cr-total"><span>Coins</span><b>${d.total}</b></li></ul></div>
+    </div>
+    ${d.next || onward(c) ? `<p class="cr-next">${esc(d.next ?? onward(c))}</p>` : ''}
     <div class="cr-row">${d.cup ? btn('draw', 'Draw') : ''}${btn('next', 'Continue', 'cr-main')}</div></div>`;
+}
+// still in the cup: who is waiting in the next round
+function onward(c) {
+  const tie = c.cup && !c.cup.out && !c.cup.champion && career.myTie(c.cup);
+  if (!tie) return '';
+  const round = career.roundName(c.cup.size, c.cup.round);
+  return `Next: the ${round.toLowerCase()}, against ${nameOf(c, career.foeIn(tie))}.`;
+}
+
+// The break in a best of three: the coach has three ideas. Also where a match is picked up again after a stop.
+export function interval(c, s) {
+  const p = career.progress(c),
+    [mine, theirs] = career.gamesWon(s.games),
+    k = career.coach(c),
+    ideas = career.tacticsFor(s.foe.style, mine < theirs);
+  return `<header>${btn('menu', 'Stop for now')}<div class="cr-title"><h2>${mine} – ${theirs}</h2><span>${s.games.map(g => g.join('-')).join(' · ')} against ${esc(s.foe.name)}</span></div>
+      <b class="cr-badge l${s.level}">${mine === theirs ? 'Last game' : `Game ${s.games.length + 1}`}</b></header>
+    <section class="cr-panel cr-break">
+      <p class="cr-advice">${face(k.look)}<span>"${p.tactic ? career.TACTICS[p.tactic].say : career.breakTalk(c, s)}"</span></p>
+      <div class="cr-tactics">${ideas
+        .map((id, i) =>
+          btn(
+            'tactic',
+            `${career.TACTICS[id].label}${i ? '' : '<i>★</i>'}<small>${career.trade(career.TACTICS[id])}</small>`,
+            p.tactic === id ? 'on' : '',
+            `data-key="${id}" aria-pressed="${p.tactic === id}"`,
+          ),
+        )
+        .join('')}</div>
+      <p class="cr-note">${p.n ? '<em>You left this game. Leave again and the match is lost.</em>' : `For the next game only. ★ is what ${k.name} would do. You can stop here and carry on later: the score is saved.`}</p>
+      ${s.said ? `<p class="cr-quote">${esc(s.foe.short)}: "${esc(s.said)}"</p>` : ''}
+      ${btn('play', p.tactic ? 'Back on court' : 'Play as before', 'cr-main cr-wide')}
+    </section>`;
 }
 
 export function recap(c) {
@@ -490,7 +551,7 @@ export function crossroads(c) {
 export function ending(c) {
   const l = career.legacy(c);
   return `<div class="cr-card cr-end"><small>Your career</small><h1>${l.title}</h1><p>${l.text}</p>
-    <div class="cr-cast">${face(career.playerLook(c), 'happy')}<span>${esc(c.name)} · won ${l.won} of ${l.played} · ${l.titles.length} titles · ${l.goals} coach's goals · last coach ${l.coach}</span></div>
+    <div class="cr-cast">${face(career.playerLook(c), 'happy')}<span>${esc(c.name)} · won ${l.won} of ${l.played} · ${l.diff} · ${l.titles.length} titles · ${l.goals} coach's goals · last coach ${l.coach}</span></div>
     ${l.titles.length ? `<h3>Titles</h3><ul>${l.titles.map(t => `<li>${t.name}: beat ${esc(t.beat)} ${t.score.join('-')}</li>`).join('')}</ul>` : ''}
     <h3>Rivals</h3><ul>${l.rivals.map(r => `<li>${r.name}: ${r.w} won, ${r.l} lost</li>`).join('')}</ul>
     <p>Nico: ${l.nico}</p>

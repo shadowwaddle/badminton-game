@@ -68,7 +68,7 @@ export function initCareer({ enter, menu }) {
       const setup = career.matchSetup(c);
       store(); // someone met once is remembered
       dressUp(setup.id, setup.venue);
-      [name, html] = ['match', views.prematch(c, setup)];
+      [name, html] = career.between(c) ? ['break', views.interval(c, setup)] : ['match', views.prematch(c, setup)];
     } else
       [name, html] = {
         title: () => ['card', views.title(c)],
@@ -243,6 +243,13 @@ export function initCareer({ enter, menu }) {
       career.decide(c, career.current(c).id, +b.dataset.i);
       store();
     },
+    tactic(b) {
+      if (career.setTactic(c, b.dataset.key)) store();
+    },
+    diff(b) {
+      if (!c) ui.draft.diff = b.dataset.key;
+      else if (career.setDiff(c, b.dataset.key)) store();
+    },
     path(b) {
       if (career.takePath(c, b.dataset.key)) {
         store();
@@ -299,9 +306,10 @@ export function initCareer({ enter, menu }) {
     career.startMatch(c);
     store();
     const setup = career.matchSetup(c),
-      game = new Game({ ...setup.options, assist: save.settings.assist === '1' });
-    begin(game, setup.foe.short, { setup, tally: career.newTally() });
+      game = career.carryOn(new Game({ ...setup.options, assist: save.settings.assist === '1' }), setup.games);
+    begin(game, setup.foe.short, { setup, tally: { ...career.newTally(), ...career.progress(c).tally } });
     dressUp(setup.id, setup.venue);
+    S.stage = { crowd: setup.venue.crowd, importance: setup.level, kind: setup.venue.kind };
   }
   function drill() {
     const stat = ui.stat,
@@ -352,9 +360,22 @@ export function initCareer({ enter, menu }) {
         return;
       }
       career.tally(live.tally, e, live.game);
-      if (e.type === 'match') {
+      if (e.type === 'game') {
+        // saved now: a finished game stays finished, whatever happens next
+        career.finishGame(c, e.score, live.tally);
+        store();
+        S.replayDue = 0;
+        endScreen(visit, 2600);
+      } else if (e.type === 'match') {
         // paid for now: closing the page from here loses nothing
-        career.finishMatch(c, live.setup, { won: e.winner === 0, score: e.score, tally: live.tally });
+        const { setup } = live,
+          games = [...setup.games, e.score];
+        career.finishMatch(c, setup, {
+          won: e.winner === 0,
+          score: setup.win > 1 ? career.gamesWon(games) : e.score,
+          games: setup.win > 1 ? games : [],
+          tally: live.tally,
+        });
         store();
         endScreen(visit, 1800);
       }
@@ -426,6 +447,7 @@ export function initCareer({ enter, menu }) {
     // the main menu is taking over
     leave() {
       live = null;
+      S.stage = null;
       open = false;
       el.hidden = true;
       marker.visible = false;

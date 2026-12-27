@@ -4,7 +4,7 @@ import * as core from './core.js';
 import { matchSetup, finishMatch, finishGame, startMatch, gamesWon, newTally } from './match.js';
 import { DIFFS } from './difficulty.js';
 import { TRAITS, MOST } from '../traits.js';
-import { offer } from './traits.js';
+import { offer, offered, takeTrait } from './traits.js';
 import { COACHES } from './data/people.js';
 import { PATHS, chapterFor } from './data/chapters.js';
 import { ENDINGS } from './data/messages.js';
@@ -130,11 +130,23 @@ export function toFinal(c) {
   }
   return false;
 }
+// The same, into the next season or chapter if this one has no more.
+export function findFinal(c) {
+  for (let guard = 0; guard < 30; guard++) {
+    if (toFinal(c)) return true;
+    const { t, few } = core.current(c);
+    if (t === 'trait') takeTrait(c, offered(c, few ? 2 : 3)[0]);
+    else if (t === 'crossroads') Object.keys(PATHS).some(id => core.takePath(c, id));
+    else if (t === 'ending') return false;
+    else skipWeek(c);
+  }
+  return false;
+}
 // One game each in a best of three, and in the break before the third.
 export function toDecider(c) {
-  if (core.current(c).t !== 'match' && !toMatch(c)) return false;
-  const { win, target } = matchSetup(c);
-  if (win < 2 && !toFinal(c)) return false;
+  const waiting = core.current(c).t === 'match' && matchSetup(c).win > 1;
+  if (!waiting && !findFinal(c)) return false;
+  const { target } = matchSetup(c);
   c.started = null;
   for (const score of [
     [target, target - 4],

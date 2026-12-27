@@ -244,3 +244,13 @@ test('an old save is on medium, and nonsense in the new fields is thrown out', (
   assert.deepEqual([bad.started.n, bad.started.games, bad.started.tactic, bad.started.tally.net], [2, [], null, 999]);
   assert.equal(career.restore({ ...plain(at('1', 1)), started: 'x' }).started, null);
 });
+
+test('the editor reaches a final and a deciding game from anywhere', () => {
+  for (const { id } of editor.PLACES) {
+    const c = at(id, 1);
+    assert.ok(editor.toDecider(c), id);
+    assert.deepEqual(career.gamesWon(career.matchSetup(c).games), [1, 1]);
+    assert.ok(editor.settle(c, false));
+    assert.deepEqual(career.current(c).data.score, [1, 2]);
+  }
+});
