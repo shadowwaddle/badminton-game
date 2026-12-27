@@ -2,7 +2,7 @@
 // Everything here is for show and hangs off events the rules already announce. Pools are made once; nothing is created while playing.
 import * as THREE from 'three';
 import './juice.css';
-import { sfx, unlock, sleep, setVolumes, crowdBed, music } from './audio.js';
+import { sfx, unlock, sleep, setVolumes, setHall, crowdBed, music } from './audio.js';
 import { S, $, save, keep } from './state.js';
 import { savePage } from './safe.js';
 import { scene, camera, hall, shuttle, dust, repaint } from './stage.js';
@@ -372,6 +372,9 @@ export function react(e) {
       power = smash ? smashPower(e.kmh) : 0,
       clean = mine && Math.abs(e.err) <= who.perfect && !e.held,
       hard = smash && (e.kmh >= 240 || /kill/.test(e.name));
+    // Loud for a smash, and a sound that climbs as a long rally refuses to end.
+    if (smash && e.kmh > 200) sfx.crowd('smash', power * (mine ? 1 : 0.75), mine);
+    else if (g.shots >= 9 && g.shots % 4 === 1) sfx.crowd('rally', crowdLevel(g.shots), mine);
     if (mine) {
       buzz(hard ? 45 : clean ? 14 : 8);
       setStreak(nextStreak(streak, clean));
@@ -379,7 +382,7 @@ export function react(e) {
     }
     if (who.diving && g.now < who.lungeUntil && g.traj.net !== 'net') {
       callout(mine ? 'Great save!' : 'Saved!');
-      sfx.gasp(mine ? 1.6 : 1);
+      sfx.crowd('save', mine ? 1 : 0.7);
       if (mine) buzz(90);
     }
     rib.life = 0;
@@ -425,9 +428,12 @@ export function react(e) {
     sfx.chime(e.winner === 0 ? 'you' : 'them');
     if (e.winner === 0 && g.phase !== 'over') confetti(28, you().x, 2.3, you().z - 0.8, 1.2, 0.5);
     rib.life = 0;
-  } else if (e.type === 'game') sfx.chime('game', 1);
-  else if (e.type === 'match') {
+  } else if (e.type === 'game') {
+    sfx.chime('game', 1);
+    sfx.crowd('point', 0.95, e.winner === 0);
+  } else if (e.type === 'match') {
     sfx.chime('match', 1);
+    sfx.crowd(e.winner === 0 ? 'won' : 'lost', 1, e.winner === 0);
     if (e.winner === 0) {
       wave = 3;
       buzz([60, 60, 60, 60, 120]);
@@ -452,14 +458,17 @@ export function drawn(frames, poses) {
 }
 
 // Once a frame, after the camera has been placed.
-let waved = 0;
+let waved = 0,
+  was = false;
 export function update(real, dt, ms) {
-  if (S.game !== game) {
+  const playing = S.mode === 'play';
+  if (S.game !== game || playing !== was) {
+    was = playing;
     game = S.game;
     reset();
+    setHall(playing ? S.stage : null); // who has come to watch this one
   }
-  const playing = S.mode === 'play',
-    live = playing && !S.paused && !S.replay;
+  const live = playing && !S.paused && !S.replay;
   if (punch > 0.01) {
     camera.fov -= punch * 2.4;
     camera.updateProjectionMatrix();
@@ -590,7 +599,7 @@ for (const [key, label, options] of ROWS) {
       if (key === 'picture') repaint();
       if (key === 'assist' && S.game && !S.game.live) S.game.assist = value === '1';
       if (key === 'effectsVol') sfx.hit(200, 0.9, 'drive', 0, false);
-      if (key === 'crowdVol') sfx.cheer(0.3);
+      if (key === 'crowdVol') sfx.crowd('point', 0.5);
       if (key === 'vibrate') buzz(40);
     };
     row.append(b);

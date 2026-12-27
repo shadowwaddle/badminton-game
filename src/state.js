@@ -13,6 +13,7 @@ export const S = {
   meterUntil: 0, // when the shot card goes away
   shake: 0,
   quickAt: -9,
+  stage: null, // in a career match: { crowd: 0..1, importance: 0..2, kind }, for the sound of the hall
   focus: null, // {body}: the camera looks at the player from the front, close or whole
 };
 export const save = load(localStorage);

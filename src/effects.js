@@ -51,7 +51,7 @@ export function handle(e, { rival, demo }) {
       card('Missed', 0, false);
     }
   } else if (e.type === 'fooled' && loud) {
-    sfx.gasp();
+    sfx.crowd('save', 0.4);
     $('timing').textContent = 'Wrong-footed!';
     $('timing').className = 'held';
   } else if (e.type === 'stuck') {
@@ -75,7 +75,8 @@ export function handle(e, { rival, demo }) {
     if (!loud) return;
     if (e.why === 'Net') sfx.net();
     else sfx.land(e.spot.x);
-    sfx.cheer(joy);
+    if (e.clean) sfx.crowd('point', joy, e.winner === 0);
+    else sfx.crowd('error', joy, e.winner === 0);
     say(
       e.clean ? (e.winner === 0 ? 'Your point' : `${rival}'s point`) : e.why,
       e.clean ? `${e.why}, ${e.shots} shots` : e.winner === 0 ? 'Your point' : `${rival}'s point`,
