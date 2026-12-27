@@ -112,12 +112,18 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 - [x] Rackets and shoes with small trade-offs; sponsors for the racket and the shirt who give gear and weekly coins, ask for something, and drop you if you fall short (`data/gear.js`)
 - [x] Things to save for from chapter 3: special kits and racket paint (only for show), a home gym (training counts 3% more a level, inside the season limit) and a physio paid by the week (`data/extras.js`)
 - [x] Opponents think more from chapter 3, and most on the world tour: they choose the shot that makes you run, and wait where you keep hitting (`wits` in `ai.js`). They are no faster or stronger for it, and quick matches have none
-- [x] Character maker: face, 20 hairstyles, fringes, dye, marks, build, tops, bottoms, socks, wristbands, bows, earrings arm sleeves and 20 ready-made outfits, with a live view and a portrait, for career and quick matches
+- [x] Character maker: face, 20 hairstyles, fringes, dye, marks, build, tops, bottoms, socks, wristbands, bows, earrings, arm sleeves and 20 ready-made outfits, with a live view and a portrait, for career and quick matches
+- [x] **Every match has a weight** (`stakes.js`): ordinary, big or huge. Huge is a final, a duel with a rival who is level with you (one a season) or a must-win. Before a match the screen says what a win and a loss mean, afterwards what moved and what is next. A huge loss costs form, trust and a week of sponsor coins; the next win gives some of it back. Nothing here trains a stat
+- [x] **Best of three** in finals and duels. Every finished game is saved, so you can stop between games and carry on another day; a lost game stays lost. In the break the coach offers three small, even trades for the next game (`tactics.js`)
+- [x] **Easy, medium, hard** (`difficulty.js`), chosen at the start and again before each season. It changes how well opponents play and think, never the speed or the controls. Medium opponents are what everybody had before; hard ones are County to Elite from the first match
+- [x] Short scenes for matches that matter (the walk on, the break, the end of a final), skipped by a tap; a coach beside the court; rivals who comment and can be answered (`talk.js`)
 - [ ] Daily challenge
 
 Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
 
 `node tools/ladder.js` plays whole careers with a middling computer player and sensible weekly choices; `builds` does it for nine ways of spending the points. They win about 65% of their matches in chapter 1, 55% in chapter 2, 23 to 55% in chapters 3 and 4 and 12 to 42% on the world tour (five careers each, so roughly). Never training wins almost nothing after chapter 2. `node tools/traits.js` measures traits: against the same points spread evenly and no traits, the strongest set of three wins about 56% of the points and the weakest about 48%. A person is not the computer, so real playtests decide the rest.
+
+`node tools/ladder.js diff` plays each difficulty. Matches won in chapters 1 to 5, six careers each: easy by a Club player 85, 86, 90, 84, 82%; medium by a Club player 61, 55, 58, 34, 12%; hard by a County player 42, 52, 29, 35, 22%. A Club player on hard wins about one in twenty.
 
 Balance is tested by simulation: `tools/simulate.js` plays matches without graphics, so thousands of computer matches can check that each upgrade helps, none is a must-buy, and there is no wall where players get stuck.
 
@@ -194,7 +200,7 @@ Still open:
 
 ## Career editor
 
-The menu has an **Editor** button while developing (`npm run dev`). A published build does not contain it. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and traits, and wins or loses a match without playing it. It has its own save, so a real career is never changed.
+The menu has an **Editor** button while developing (`npm run dev`). A published build does not contain it. It jumps to any week, chapter, crossroads or ending, sets every stat, coin and relationship, changes coach and traits, wins or loses a match without playing it, sets the difficulty, and jumps to the next final or to one game each in it. It has its own save, so a real career is never changed.
 
 ## How the code is laid out
 

@@ -13,7 +13,8 @@ export const S = {
   meterUntil: 0, // when the shot card goes away
   shake: 0,
   quickAt: -9,
-  stage: null, // in a career match: { crowd: 0..1, importance: 0..2, kind }, for the sound of the hall
+  scene: null, // a short scene in the hall that draws in place of the match: {frame(ms, seconds), calm: drawn at the pace of a menu}
+  stage: null, // a career match on screen, for the sound: {crowd: 0 to 1, importance: 0, 1 or 2, kind: of hall}
   focus: null, // {body}: the camera looks at the player from the front, close or whole
 };
 export const save = load(localStorage);

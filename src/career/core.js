@@ -8,6 +8,7 @@ import { train } from './growth.js';
 import { CHECKPOINTS, offer, playOf } from './traits.js';
 import { newBag, newDeals, inHand, item, deals, allowance, settleDeals } from './gear.js';
 import { newExtras, kitOn, paintOn, gymBoost, physioWeek } from './extras.js';
+import { DIFFS, diffId } from './difficulty.js';
 import { MESSAGES } from './data/messages.js';
 import { makeCup, makeTie, makeTable, tickTable, standings } from './cups.js';
 
@@ -30,7 +31,7 @@ export function rand(c) {
 }
 export const choose = (c, list) => list[Math.floor(rand(c) * list.length)];
 
-export function newCareer({ name = 'You', look, seed } = {}) {
+export function newCareer({ name = 'You', look, seed, diff = 'medium' } = {}) {
   const c = {
     v: 2,
     name: name.trim().slice(0, 12) || 'You',
@@ -78,6 +79,13 @@ export function newCareer({ name = 'You', look, seed } = {}) {
     table: null,
     scouted: false,
     ending: null,
+    diff: Object.hasOwn(DIFFS, diff) ? diff : 'medium', // difficulty.js
+    bond: {}, // how the rivals other than Nico feel about you
+    talk: null, // what was said about the match that is waiting: talk.js
+    told: [], // lines said lately, so that nobody repeats themselves
+    started: null, // a match begun: match.js
+    sore: null, // the big match you lost last
+    walks: null, // the last walk-on that was shown
   };
   enterChapter(c);
   send(c, 'start');
@@ -346,6 +354,7 @@ function startWeek(c) {
     c.strain = clamp(c.strain - 4);
     if (ch.school) c.grades = clamp(c.grades - 5);
     c.coins = Math.max(0, c.coins + weekly(c));
+    c.deals.quiet = false;
     physioWeek(c);
     if (c.family >= 70) c.coins += 8;
     if (c.friend < 30) {
@@ -404,6 +413,7 @@ function endChapter(c) {
     titles: c.titles.slice(c.wins0.titles),
     rank,
     deals: settleDeals(c),
+    diff: diffId(c),
     next: through ? 'on' : wildcard ? 'wildcard' : 'again',
   });
   c.queue.push({ t: 'recap' });

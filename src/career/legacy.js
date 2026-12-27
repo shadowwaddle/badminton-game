@@ -1,6 +1,9 @@
 // How it all turned out, and reading a save back. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
+import { tidyTalk } from './talk.js';
+import { tidyStarted } from './match.js';
+import { DIFFS, diffId, playedOn } from './difficulty.js';
 import { offer, missed } from './traits.js';
 import { tidyTraits } from '../traits.js';
 import { tidyExtras } from './extras.js';
@@ -32,6 +35,7 @@ export function legacy(c) {
     titles: c.titles,
     coach: COACHES[c.coach].name,
     goals: c.scored ?? 0,
+    diff: playedOn(c),
     rivals: Object.entries(c.h2h)
       .filter(([id]) => RIVALS[id])
       .map(([id, h]) => ({ name: RIVALS[id].name, w: h.w, l: h.l })),
@@ -99,6 +103,24 @@ export function restore(data) {
   for (const r of c.record) r.next ??= 'on';
   c.look = c.look ? tidyLook(c.look) : lookFrom(c);
   c.swapped = !!c.swapped;
+  // from before there was a choice, everybody is on medium
+  c.diff = diffId(c);
+  for (const r of c.record) if (r.diff && !Object.hasOwn(DIFFS, r.diff)) r.diff = 'medium';
+  c.started = tidyStarted(c.started);
+  c.deals.quiet = !!c.deals.quiet;
+  const bond = c.bond && typeof c.bond === 'object' ? c.bond : {};
+  c.bond = Object.fromEntries(
+    Object.keys(RIVALS)
+      .filter(id => id !== 'nico' && Number.isFinite(bond[id]))
+      .map(id => [id, Math.round(core.clamp(bond[id], -100))]),
+  );
+  c.told = (Array.isArray(c.told) ? c.told : []).filter(t => typeof t === 'string').slice(0, 30);
+  c.talk = tidyTalk(c.talk);
+  const text = v => (typeof v === 'string' ? v.slice(0, 40) : null);
+  c.sore = text(c.sore);
+  if (c.duel !== undefined) c.duel = text(c.duel);
+  const walks = c.walks;
+  c.walks = walks && typeof walks === 'object' ? { n: Math.max(0, walks.n | 0), key: text(walks.key) } : null;
   if (!c.traits) catchUp(c);
   c.traits = tidyTraits(c.traits);
   return c;

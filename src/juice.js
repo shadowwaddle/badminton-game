@@ -459,15 +459,16 @@ export function drawn(frames, poses) {
 
 // Once a frame, after the camera has been placed.
 let waved = 0,
-  was = false;
+  was = false,
+  hallFor = null;
 export function update(real, dt, ms) {
   const playing = S.mode === 'play';
   if (S.game !== game || playing !== was) {
     was = playing;
     game = S.game;
     reset();
-    setHall(playing ? S.stage : null); // who has come to watch this one
   }
+  if (S.stage !== hallFor) setHall((hallFor = S.stage)); // who has come to watch this one
   const live = playing && !S.paused && !S.replay;
   if (punch > 0.01) {
     camera.fov -= punch * 2.4;
@@ -507,12 +508,13 @@ export function update(real, dt, ms) {
   if (live && heat > 0.15) hall.cheer(heat * (tense ? 0.15 : 0.4) * strength());
   const grow = rally && strength() ? 1 + heat * 0.45 : 1;
   if (grow !== update.grow) $('rally').style.setProperty('--grow', (update.grow = grow));
-  crowdBed(!playing || S.paused ? 0 : tense ? 0.05 : 0.14 + heat * 0.6);
+  const show = S.scene && !S.scene.calm; // a walk on or a prize giving: the hall is alive, and there is no menu tune over it
+  crowdBed(show ? 0.4 : !playing || S.paused ? 0 : tense ? 0.05 : 0.14 + heat * 0.6);
   if (tense && live && ms > nextBeat) {
     nextBeat = ms + 950;
     sfx.beat();
   }
-  music(!playing);
+  music(!playing && !show && !S.stage);
 }
 
 // Settings, reached from the menu and from the pause screen.

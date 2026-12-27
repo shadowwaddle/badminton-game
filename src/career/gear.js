@@ -39,7 +39,7 @@ export const extras = c => {
 
 // ---- sponsors: one for the racket, one for the shirt, each for a season
 
-export const newDeals = () => ({ racket: null, shirt: null, sour: {} });
+export const newDeals = () => ({ racket: null, shirt: null, sour: {}, quiet: false });
 export function offers(c) {
   return Object.entries(SPONSORS)
     .filter(([id, s]) => s.ch.includes(c.ch) && !c.deals[s.kind] && c.deals.sour[id] !== c.ch)
@@ -66,7 +66,8 @@ export const deals = c =>
       const s = SPONSORS[d.id];
       return { ...s, id: d.id, done: d.done, of: s.ask[1], task: ASKS[s.ask[0]](s.ask[1]), met: d.done >= s.ask[1] };
     });
-export const allowance = c => deals(c).reduce((n, d) => n + d.weekly, 0);
+// after a huge match lost they pay nothing for a week
+export const allowance = c => (c.deals.quiet ? 0 : 1) * deals(c).reduce((n, d) => n + d.weekly, 0);
 // something they asked for happened
 export function count(c, what, n = 1) {
   for (const kind of ['racket', 'shirt']) {

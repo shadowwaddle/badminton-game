@@ -1,9 +1,10 @@
 // The career editor: go anywhere, be anyone. It works on a career of its own, so nothing here can reach the real one. No graphics.
 import { STATS } from '../stats.js';
 import * as core from './core.js';
-import { matchSetup, finishMatch, newTally } from './match.js';
+import { matchSetup, finishMatch, finishGame, startMatch, gamesWon, newTally } from './match.js';
+import { DIFFS } from './difficulty.js';
 import { TRAITS, MOST } from '../traits.js';
-import { offer } from './traits.js';
+import { offer, offered, takeTrait } from './traits.js';
 import { COACHES } from './data/people.js';
 import { PATHS, chapterFor } from './data/chapters.js';
 import { ENDINGS } from './data/messages.js';
@@ -41,7 +42,8 @@ export function set(c, key, value) {
   else if (key === 'coach' && COACHES[value]) {
     c.coach = value;
     c.trust[value] ??= 10;
-  } else if (key === 'trait' && TRAITS[value])
+  } else if (key === 'diff' && Object.hasOwn(DIFFS, value)) c.diff = value;
+  else if (key === 'trait' && TRAITS[value])
     // on or off; a fourth pushes out the first
     c.traits = c.traits.includes(value) ? c.traits.filter(t => t !== value) : [...c.traits, value].slice(-MOST);
 }
@@ -118,12 +120,59 @@ export function toMatch(c) {
   while (c.queue[0].t !== 'match') c.queue.shift();
   return true;
 }
+// To the next final: every round before it is won.
+export function toFinal(c) {
+  for (let guard = 0; guard < 12; guard++) {
+    if (!toMatch(c)) return false;
+    if (matchSetup(c).win > 1) return true;
+    settle(c, true);
+    core.advance(c);
+  }
+  return false;
+}
+// The same, into the next season or chapter if this one has no more.
+export function findFinal(c) {
+  for (let guard = 0; guard < 30; guard++) {
+    if (toFinal(c)) return true;
+    const { t, few } = core.current(c);
+    if (t === 'trait') takeTrait(c, offered(c, few ? 2 : 3)[0]);
+    else if (t === 'crossroads') Object.keys(PATHS).some(id => core.takePath(c, id));
+    else if (t === 'ending') return false;
+    else skipWeek(c);
+  }
+  return false;
+}
+// One game each in a best of three, and in the break before the third.
+export function toDecider(c) {
+  const waiting = core.current(c).t === 'match' && matchSetup(c).win > 1;
+  if (!waiting && !findFinal(c)) return false;
+  const { target } = matchSetup(c);
+  c.started = null;
+  for (const score of [
+    [target, target - 4],
+    [target - 3, target],
+  ]) {
+    startMatch(c);
+    finishGame(c, score, newTally());
+  }
+  return true;
+}
 // Settle the match on screen without playing it.
 export function settle(c, won) {
   if (core.current(c).t !== 'match') return false;
   const setup = matchSetup(c),
     top = setup.target,
     low = Math.floor(top * 0.6);
-  finishMatch(c, setup, { won, score: won ? [top, low] : [low, top], tally: newTally() });
+  const game = won ? [top, low] : [low, top],
+    games =
+      setup.win > 1
+        ? [...setup.games, game, game].filter((_, i, all) => gamesWon(all.slice(0, i)).every(n => n < 2))
+        : [];
+  finishMatch(c, setup, {
+    won: games.length ? gamesWon(games)[0] === 2 : won,
+    score: games.length ? gamesWon(games) : game,
+    games,
+    tally: newTally(),
+  });
   return true;
 }
