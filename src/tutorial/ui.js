@@ -163,7 +163,7 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
   function demonstrate() {
     const { show: kind, keys } = t.lesson,
       busy = $('pads').querySelector(
-        kind === 'roam' || kind === 'push' || kind === 'tap' || t.lesson.id === 'charge' ? '.left.on' : '.right.on',
+        kind === 'roam' || kind === 'push' || kind === 'tap' || kind === 'load' ? '.left.on' : '.right.on',
       ),
       on = !!kind && !S.paused && t.wait === null && t.count === 0 && !busy;
     thumb.hidden = !on;

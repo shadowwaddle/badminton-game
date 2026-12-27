@@ -127,7 +127,7 @@ export const TRICKS = [
       'Get under it, then rest your left thumb in the middle: your legs load. Lift it, and smash from up there.',
       'Get under it and hold Space: your legs load. Let go of it, and smash with → from up there.',
     ],
-    show: 'wait',
+    show: 'load',
     keys: 'Hold Space, then →',
     need: 2,
     hint: [
