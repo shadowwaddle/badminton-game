@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { PARTS, PLAIN, OUTFITS, dressed, tidyLook, randomLook } from '../src/looks.js';
 import { buildHead } from '../src/head.js';
 import { skirt, collar, wrists } from '../src/wear.js';
+import { buildBody, buildOf, weave, hasSleeve } from '../src/body.js';
 import { seeded } from '../tools/simulate.js';
 import { EXTRAS, extraLook, RIVALS, COACHES, FOLK } from '../src/career/data/people.js';
 
@@ -101,4 +102,41 @@ test('a woman saved before clothes could be chosen keeps her skirt, and anyone m
   assert.equal(tidyLook({ woman: false }).bottom, 'shorts');
   assert.equal(tidyLook({ woman: true, bottom: 'pants' }).bottom, 'pants');
   assert.equal(tidyLook({ woman: false, bottom: 'skirt', headwear: 'bow' }).headwear, 'bow');
+});
+
+test('the body is whole in every build and in all clothes, inside the paint, and every point hangs on bones that add up', () => {
+  for (const woman of [false, true])
+    for (const build of Object.keys(PARTS.build.of))
+      for (const top of Object.keys(PARTS.top.of))
+        for (const [i, bottom] of Object.keys(PARTS.bottom.of).entries()) {
+          const socks = Object.keys(PARTS.socks.of)[(i + top.length) % 6],
+            wrist = Object.keys(PARTS.wrist.of)[(i + build.length) % 6],
+            name = [woman, build, top, bottom, socks, wrist].join(' ');
+          let points = 0,
+            triangles = 0;
+          for (const part of buildBody(dressed(tidyLook({ woman, build, top, bottom, socks, wrist }))))
+            weave(
+              part,
+              (p, n, u, v, w) => {
+                assert.ok([p.x, p.y, p.z, n.x, n.y, n.z].every(Number.isFinite), name);
+                assert.ok(Math.abs(n.length() - 1) < 1e-6, `${name}: no light on it`);
+                assert.ok(u >= 0 && u <= 128 && v >= 0 && v <= 128, `${name}: ${u} ${v}`);
+                const all = Object.values(w);
+                assert.ok(all.every(x => x > -1e-9) && Math.abs(all.reduce((a, b) => a + b) - 1) < 1e-6, name);
+                return points++;
+              },
+              () => triangles++,
+            );
+          assert.ok(triangles < 3900, `${name}: ${triangles} triangles`);
+        }
+});
+
+test('three builds that are plain to see, for men and women, and sleeves on the arm that was asked for', () => {
+  for (const woman of [false, true]) {
+    const [slim, athletic, strong] = ['slim', 'athletic', 'strong'].map(build => buildOf({ woman, build }));
+    for (const part of ['shoulder', 'arm', 'leg', 'chest'])
+      assert.ok(slim[part] < athletic[part] * 0.95 && athletic[part] < strong[part] * 0.95, part);
+  }
+  assert.ok(hasSleeve({ wrist: 'sleeve', hand: 'right' }, 'Right') && !hasSleeve({ wrist: 'sleeve' }, 'Left'));
+  assert.ok(hasSleeve({ wrist: 'sleeve', hand: 'left' }, 'Left') && !hasSleeve({ wrist: 'one' }, 'Right'));
 });

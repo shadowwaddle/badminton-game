@@ -170,7 +170,7 @@ export function buildBody(k) {
       wide = (b.waist + (b.chest - b.waist) * high) * (1 - step(1.44, 1.5, y)) + b.neck * step(1.44, 1.5, y),
       low = 1 - step(0.9, 1.02, y);
     const tuck = k.skirt ? 1 - 0.24 * step(1.01, 0.95, y) : 1; // a skirt goes over the shirt
-    w = w * (wide + (b.hip - wide) * low) * tuck + off;
+    w = w * (wide + (b.hip * 1.04 - wide) * low) * tuck + off;
     const deep = b.deep + (b.neck - b.deep) * step(1.44, 1.5, y);
     const s = -Math.sin(u * TAU),
       c = -Math.cos(u * TAU),
@@ -256,6 +256,7 @@ export function buildBody(k) {
       return { [`${side}Arm`]: 1 - one, [`${side}Elbow`]: one - two, [`${side}ForeArm`]: two };
     };
     const skinV = (u, a) => [64 + u * 32, a < 0.28 ? 40 + (Math.max(0, a) / 0.28) * 16 : 56 + ((a - 0.28) / 0.29) * 16],
+      bareV = (u, a) => (a < 0.28 ? [64 + u * 32, 40 + ((a + 0.046) / 0.326) * 16] : skinV(u, a)), // a vest is cut at the top of the shoulder
       clothV = to => (u, a) => [96 + u * 32, 40 + Math.max(0, Math.min(1, (a + 0.045) / (to + 0.045))) * 16],
       top = [-0.046, -0.038, -0.018, 0.018, 0.055, 0.1];
     if (long) {
@@ -286,10 +287,10 @@ export function buildBody(k) {
         rows.splice(i, 1, [SLEEVE_TOP - 0.002, 0], [SLEEVE_TOP, 0.0035]);
         const [x, y, w, h] = SLEEVE;
         add(12, rows, arm, bend, [
-          [0, i, skinV],
+          [0, i, bare ? bareV : skinV],
           [i, rows.length - 1, (u, a) => [x + 0.25 + u * (w - 0.5), y + 0.5 + step2(SLEEVE_TOP, 0.57, a) * (h - 1)]],
         ]);
-      } else add(12, list, arm, bend, [[0, list.length - 1, skinV]]);
+      } else add(12, list, arm, bend, [[0, list.length - 1, bare ? bareV : skinV]]);
     }
 
     // ---- legs: down from the hip; the inside of one is the outside of the other

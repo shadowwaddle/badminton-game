@@ -4,6 +4,11 @@ export const hex = (n, a = 1) => `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},$
 export const mix = (a, b, t) =>
   [16, 8, 0].reduce((o, s) => o | (Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s), 0);
 export const INK = 0x1d1020;
+// The second tone of a two-tone kit: a deeper one, or a paler one where the cloth is nearly black.
+export const tone = n => {
+  const l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
+  return l < 0.2 ? mix(n, 0xffffff, 0.17) : mix(n, 0x1a0b3a, l > 0.75 ? 0.2 : 0.34);
+};
 export const tones = skin => ({
   base: skin,
   low: mix(skin, 0xa8405c, 0.3),

@@ -110,7 +110,7 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 - [x] Rackets and shoes with small trade-offs; sponsors for the racket and the shirt who give gear and weekly coins, ask for something, and drop you if you fall short (`data/gear.js`)
 - [x] Things to save for from chapter 3: special kits and racket paint (only for show), a home gym (training counts 3% more a level, inside the season limit) and a physio paid by the week (`data/extras.js`)
 - [x] Opponents think more from chapter 3, and most on the world tour: they choose the shot that makes you run, and wait where you keep hitting (`wits` in `ai.js`). They are no faster or stronger for it, and quick matches have none
-- [x] Character maker: face, 20 hairstyles, fringes, dye, marks, build, tops, bottoms, socks, wristbands, bows, earrings and 16 ready-made outfits, with a live view and a portrait, for career and quick matches
+- [x] Character maker: face, 20 hairstyles, fringes, dye, marks, build, tops, bottoms, socks, wristbands, bows, earrings arm sleeves and 20 ready-made outfits, with a live view and a portrait, for career and quick matches
 - [ ] Daily challenge
 
 Best (10) against worst (1) in one stat, share of points won by computer players: speed 65%, control 64%, smash 63%, footwork 61%, timing 57%, stamina 57%, jump 56% (`node tools/balance.js`).
@@ -210,6 +210,7 @@ The menu has an **Editor** button while developing (`npm run dev`). A published 
 | `wear.js`                                 | Clothes with a shape of their own: skirts, collars, wristbands, bows, earrings                                                           |
 | `ai.js`                                   | Computer opponents                                                                                                                       |
 | `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                         |
+| `body.js`                                | The builds: how thick every part of the body is, and the clothes over it                                                                  |
 | `player.js`, `head.js`, `skin.js`         | The body that follows those joints: shapes, face and hair, painted kit                                                                   |
 | `themes.js`                               | The six arenas: school, club, college, academy, national, world                                                                          |
 | `art/retro-players/`                      | The supplied models the players are based on                                                                                             |
