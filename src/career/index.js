@@ -13,6 +13,7 @@ export * as numbers from './numbers.js';
 export * as gear from './gear.js';
 export * as extras from './extras.js';
 export * from './legacy.js';
+export * as trophies from './trophies.js';
 export * as editor from './editor.js';
 export { CHAPTERS, PATHS, TITLES, chapterFor } from './data/chapters.js';
 export { EVENTS, EVENT } from './data/events.js';

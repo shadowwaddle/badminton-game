@@ -10,6 +10,7 @@ import { diffOf } from './difficulty.js';
 import { TACTICS } from './tactics.js';
 import { after, bondOf } from './talk.js';
 import * as stake from './stakes.js';
+import { markBest } from './trophies.js';
 import { myTie, foeIn, playRound, finishCup, playTie, roundName, targetFor, addPoints, entrant } from './cups.js';
 
 export const average = stats => Object.keys(STATS).reduce((sum, k) => sum + stats[k], 0) / Object.keys(STATS).length;
@@ -212,19 +213,25 @@ export const newTally = () => ({
   smash: 0,
   clean: 0,
   run: 0,
+  rally: 0, // the longest one won
+  top: 0, // the fastest smash that was in or was reached, km/h
   streak: 0,
   tidy: 0,
   last: null,
 });
 export function tally(t, e, game) {
-  if (e.type === 'hit' && e.player === 0) {
-    t.last = { name: e.name ?? '', z: Math.abs(e.pt?.z ?? 9) };
+  const fast = () => /smash/i.test(t.last?.name) && (t.top = Math.max(t.top, t.last.kmh));
+  if (e.type === 'hit' && e.player === 1) fast();
+  else if (e.type === 'hit') {
+    t.last = { name: e.name ?? '', z: Math.abs(e.pt?.z ?? 9), kmh: e.kmh ?? 0 };
     if (!e.held && Math.abs(e.err) <= game.players[0].perfect) t.perfect++;
   } else if (e.type === 'point') {
     if (e.shots >= 10) t.long++;
     if (e.winner === 0) {
       t.streak++;
       t.run = Math.max(t.run, t.streak);
+      t.rally = Math.max(t.rally, e.shots);
+      fast();
       if (e.clean && t.last) {
         t.clean++;
         if (/smash/i.test(t.last.name)) t.smash++;
@@ -304,6 +311,7 @@ export function finishMatch(c, setup, { won, score, games = [], tally: t }) {
       notes.push(`${d.name} goes quiet: no sponsor coins next week.`);
     }
   }
+  notes.push(...markBest(c, won, foe.name, t));
   c.energy = core.clamp(c.energy - (core.perk(c) === 'legs' ? 6 : 10));
   if (c.energy < 25) c.strain = core.clamp(c.strain + 8);
   const nth = core.clamp(c.ch, 1, 5);

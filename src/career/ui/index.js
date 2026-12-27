@@ -7,6 +7,7 @@ import { unlock, sfx } from '../../audio.js';
 import { Game } from '../../game.js';
 import * as career from '../index.js';
 import * as views from './views.js';
+import { room } from './room.js';
 import * as lab from './editor.js';
 import { lookOf } from './html.js';
 import { Coach } from './figure.js';
@@ -28,8 +29,19 @@ export function initCareer({ enter, menu }) {
     c = career.restore(save.career),
     live = null, // the match or drill on screen
     open = false, // career screens are up
-    over = null; // a screen on top of the story: 'draw', 'reset' or 'edit'
-  const ui = { tab: 'Stats', drop: null, swap: null, pick: null, stat: null, said: '', draft: null, place: null };
+    over = null; // a screen on top of the story: 'draw', 'room', 'reset' or 'edit'
+  const ui = {
+    tab: 'Stats',
+    drop: null,
+    swap: null,
+    pick: null,
+    stat: null,
+    said: '',
+    draft: null,
+    place: null,
+    room: 'Cups',
+    cup: null,
+  };
 
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(0.8, 1, 40),
@@ -80,10 +92,11 @@ export function initCareer({ enter, menu }) {
     const item = c ? career.current(c) : null;
     if (item) store();
     let name, html;
-    if (!c) {
+    if (over === 'room') [name, html] = ['room', room(career.trophies.everyone(save.past, c), ui)];
+    else if (!c) {
       const m = me();
       ui.draft ??= { name: m?.name ?? '', look: m?.look ?? randomLook() };
-      [name, html] = ['new', views.create(ui)];
+      [name, html] = ['new', views.create(ui, save.past)];
     } else if (EDITOR && over === 'edit' && slot === 'lab') [name, html] = ['edit', lab.panel(c, ui, !!save.career)];
     else if (over === 'reset') [name, html] = ['card', views.confirmReset(c)];
     else if (over === 'draw' && c.cup) [name, html] = ['draw', views.bracket(c, c.cup)];
@@ -231,8 +244,17 @@ export function initCareer({ enter, menu }) {
     next: () => (next(), false),
     close: () => void (over = null),
     draw: () => void (over = 'draw'),
+    room() {
+      if (!c) readName();
+      over = 'room';
+      ui.room = 'Cups';
+      ui.cup = null;
+    },
+    wall: b => void ((ui.room = b.dataset.key), (ui.cup = null)),
+    cup: b => void (ui.cup = b.dataset.key),
     reset: () => void (over = 'reset'),
     wipe() {
+      if (slot === 'career') save.past = career.trophies.remember(save.past, c);
       c = null;
       over = null;
       store();

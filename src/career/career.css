@@ -1292,3 +1292,201 @@
   color: var(--mute);
   font-size: 17px;
 }
+
+/* the trophy room */
+#career.cr-room {
+  background: radial-gradient(ellipse 60% 70% at 50% 0, #ffc94d2b, transparent), linear-gradient(#251a22, #160f17);
+}
+
+.cr-room .cr-tabs {
+  flex: 0 1 420px;
+}
+.cr-shelves {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+}
+.cr-plank {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  min-height: 118px;
+  max-height: calc(11.5vw + 58px); /* no higher than its cups */
+}
+.cr-plank + .cr-plank {
+  max-height: calc(16.5vw + 58px);
+}
+.cr-plank section {
+  flex: var(--n) 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#career .cr-plank h4 {
+  font-size: 16px;
+  color: var(--mute);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cr-plank section > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+}
+#career .cr-cup {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 0.95;
+  text-transform: none;
+  color: var(--paper);
+}
+.cr-cup svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 0 9px #ffc94d38);
+}
+/* the plank itself, with the names on its edge */
+.cr-cup span {
+  flex: none;
+  align-self: stretch;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  border-top: 5px solid #a86a42;
+  background: #5a3324;
+}
+@media (max-width: 760px) {
+  #career .cr-cup {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}
+.cr-cup.on span {
+  background: var(--coral);
+}
+.cr-cup.none svg {
+  opacity: 0.4;
+  filter: brightness(0) drop-shadow(0 0 1px #ffffff90);
+}
+.cr-cup.none span {
+  color: #c9b9a4b0;
+}
+.cr-cup i {
+  position: absolute;
+  bottom: 40px;
+  right: 6%;
+  font-style: normal;
+  font-size: 20px;
+  color: var(--sand);
+}
+#career .cr-tale {
+  flex: none;
+  text-align: center;
+  color: var(--sand);
+}
+.cr-tale b {
+  color: var(--paper);
+}
+.cr-foes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  align-content: center;
+}
+.cr-foes figure,
+.cr-bests > div,
+.cr-ends > div {
+  background: #ffffff0f;
+  box-shadow: inset 0 -3px 0 #a86a42;
+}
+#career .cr-foes figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.cr-foes b {
+  font-size: 38px;
+  line-height: 1;
+}
+.cr-foes :is(small, p) {
+  color: var(--mute);
+}
+.cr-duel {
+  width: 80%;
+  height: 8px;
+  background: linear-gradient(90deg, var(--mint) var(--w), var(--coral) var(--w));
+}
+.cr-room .none :is(h4, b, p, small) {
+  opacity: 0.6;
+}
+.cr-foes .none .cr-face {
+  filter: brightness(0.25);
+}
+.cr-bests {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-content: center;
+}
+.cr-bests > div {
+  padding: 10px 14px 12px;
+}
+.cr-bests small {
+  color: var(--mute);
+  text-transform: uppercase;
+}
+.cr-bests b {
+  display: block;
+  font-size: 56px;
+  line-height: 0.95;
+}
+.cr-bests b em {
+  font-size: 24px;
+  margin-left: 6px;
+}
+.cr-bests p {
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cr-hall,
+.cr-ends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+.cr-ends > div {
+  padding: 8px 10px 10px;
+}
+.cr-ends h4 {
+  color: var(--sand);
+}
+.cr-ends p {
+  font-size: 16px;
+  color: var(--mute);
+}

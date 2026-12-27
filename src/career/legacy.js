@@ -9,6 +9,7 @@ import { tidyTraits } from '../traits.js';
 import { tidyExtras } from './extras.js';
 import { newBag, newDeals } from './gear.js';
 import { CLOTH, SKINS, HAIRS, tidyLook } from '../looks.js';
+import { tidyBest } from './trophies.js';
 import { ENDINGS, LEGACY } from './data/messages.js';
 import { RIVALS, COACHES } from './data/people.js';
 
@@ -119,6 +120,8 @@ export function restore(data) {
   c.talk = tidyTalk(c.talk);
   const text = v => (typeof v === 'string' ? v.slice(0, 40) : null);
   c.sore = text(c.sore);
+  c.best = tidyBest(c.best);
+  c.streak = Math.max(0, c.streak | 0);
   if (c.duel !== undefined) c.duel = text(c.duel);
   const walks = c.walks;
   c.walks = walks && typeof walks === 'object' ? { n: Math.max(0, walks.n | 0), key: text(walks.key) } : null;

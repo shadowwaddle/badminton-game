@@ -9,11 +9,11 @@ const MARK = 'FEATHER1.',
 // catches a letter lost or changed on the way
 const sum = bytes => bytes.reduce((h, b) => Math.imul(h ^ b, 16777619) >>> 0, 2166136261);
 
-export const worth = save => !!(save?.me || save?.career);
+export const worth = save => !!(save?.me || save?.career || save?.past?.length);
 
-// Your player, career and settings. Not what belongs to this device: the picture quality and the editor.
-export function makeCode({ version, settings, tutor, me, career }) {
-  const body = deflateSync(new TextEncoder().encode(JSON.stringify({ version, settings, tutor, me, career })), {
+// Your player, careers and settings. Not what belongs to this device: the picture quality and the editor.
+export function makeCode({ version, settings, tutor, me, career, past }) {
+  const body = deflateSync(new TextEncoder().encode(JSON.stringify({ version, settings, tutor, me, career, past })), {
       level: 9,
     }),
     all = new Uint8Array(body.length + 4);
@@ -58,7 +58,14 @@ export function readCode(text) {
     return { error: 'This code is from a newer version. Close the game, open it again and retry.' };
   try {
     const save = load({ getItem: k => (k === 'feather-save' ? JSON.stringify(clean(data)) : null) }),
-      out = { version: save.version, settings: save.settings, tutor: save.tutor ?? 'skipped', me: null, career: null };
+      out = {
+        version: save.version,
+        settings: save.settings,
+        tutor: save.tutor ?? 'skipped',
+        me: null,
+        career: null,
+        past: save.past,
+      };
     if (save.me) out.me = { ...named(save.me, data.me), look: tidyLook(save.me.look) };
     if (save.career) {
       out.career = career.restore(named(save.career, data.career));
@@ -74,6 +81,7 @@ export function readCode(text) {
 export function describe(save) {
   if (!worth(save)) return 'nothing yet';
   const c = save.career;
-  if (!c) return `${save.me.name || 'You'}, no career yet`;
+  if (!c)
+    return `${save.me?.name || 'You'}, ${save.past?.length ? `${save.past.length} past ${save.past.length > 1 ? 'careers' : 'career'}` : 'no career yet'}`;
   return `${c.name}, chapter ${c.ch}, age ${career.age(c)}, won ${c.won} of ${c.played}`;
 }

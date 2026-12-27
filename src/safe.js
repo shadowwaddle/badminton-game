@@ -75,7 +75,7 @@ export function savePage(el) {
       <h3>Back up</h3>
       ${
         worth(save)
-          ? `<p>A code holds your player, career and settings. Keep it somewhere else, like your notes. ${last()}</p>
+          ? `<p>A code holds your player, career, trophies and settings. Keep it somewhere else, like your notes. ${last()}</p>
              <div class="sf-row">${btn('copy', 'Copy my code', 'sf-main')}${navigator.share ? btn('send', 'Send it to myself') : ''}</div>`
           : '<p>Nothing to back up yet. Make a player or start a career first.</p>'
       }
@@ -100,7 +100,7 @@ export function savePage(el) {
               sure
                 ? `<p>This clears <b>${esc(describe(save))}</b>. You make a new player and start from scratch.</p>
                    <div class="sf-row">${btn('keep', 'Keep playing')}${btn('reset', 'Yes, reset', 'sf-main')}</div>`
-                : `<p>Clear your player and career, and start from scratch. Sound and controls stay as they are.</p>
+                : `<p>Clear your player, career and trophy room, and start from scratch. Sound and controls stay as they are.</p>
                    <div class="sf-row">${btn('reset', 'Reset game')}</div>`
             }`
           : ''

@@ -88,6 +88,8 @@ export function newCareer({ name = 'You', look, seed, diff = 'medium' } = {}) {
     started: null, // a match begun: match.js
     sore: null, // the big match you lost last
     walks: null, // the last walk-on that was shown
+    best: {}, // records: trophies.js
+    streak: 0, // matches won in a row
   };
   enterChapter(c);
   send(c, 'start');

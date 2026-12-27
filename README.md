@@ -42,6 +42,7 @@ Small, but everything after it is easier and can then be built side by side.
 - [x] **Cooler devices**: menus and paused matches draw far fewer frames, matches at most 60 a second, and Settings has a Picture choice (Best, Balanced, Battery saver)
 - [x] **Left-handed players**: rules, strokes and footwork are an exact mirror image
 - [x] A **backup code** for the whole save (Settings, Save), to bring it back on any phone or browser, and a **reset** to start from scratch, both with an undo
+- [x] **Arms** only do what arms can (`arm.js`): limits for shoulder, elbow and wrist, the hand never goes through the body, and the elbow takes the easiest way. `node tools/arms.js` plays matches and lists every arm out of joint
 - [x] Plays from the Home Screen like an app; phones are asked once, before a career starts
 - [x] Run the tests automatically on every push
 
@@ -106,6 +107,7 @@ A whole playing life, from a 14-year-old at tryouts to the national team at the 
 - [x] **No fast way up.** Every season has a level: practice counts for more on a stat that lags behind it and for less on one that is ahead, each chapter has a highest value, and coins buy at most two points a season (`growth.js`). `test/progress.test.js` plays careers that try every trick and must end level with the opponents
 - [x] **Points are never enough for everything.** Each chapter has a budget for all stats together (26, 33, 41, 47, then 52 of a possible 70). With all of them spent, one can be given up to move it (`growth.js`)
 - [x] **Seven traits, three at most** (`traits.js`): one for each stat, each with a gain and a cost. The ends of chapters 1, 2 and 4 offer those of your three best stats, two after a wildcard. One can be swapped, once, from chapter 4. Opponents have them too
+- [x] **Trophy room** (`career/trophies.js`, `ui/room.js`, `ui/trophy.js`): a shelf with all 17 cups, won or still in the dark, the score against every rival, records, and everybody who ever had a career with the ending they found. It is shared by all careers: a new one moves the old one there instead of deleting it, and backup codes carry it. College, academy and turning pro have cups of their own, so no single career wins them all
 - [x] Every upgrade says what it does in real units, worked out from the rules (`career/numbers.js`)
 - [x] Finish high enough in the table to move on, or play the season again. A wildcard comes in the end, so nobody is stuck
 - [x] Leaving a match can be done once; the second time it is lost

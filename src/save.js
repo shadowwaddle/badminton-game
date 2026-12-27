@@ -1,5 +1,6 @@
 // Everything the game remembers, in one place, with a version number so that an update can carry old saves forward and never wipes them.
 import { fromOld } from './career/legacy.js';
+import { tidyPast } from './career/trophies.js';
 
 const KEY = 'feather-save',
   BEFORE = 'feather-before'; // what a backup code or a reset replaced
@@ -44,6 +45,7 @@ const fresh = () => ({
   me: null, // your own character for quick matches: {name, look, play}
   tutor: null, // the tutorial: null until it was 'done' or 'skipped'
   career: null,
+  past: [], // careers that are over, for the trophy room: trophies.js
   lab: null, // the editor's own career
 });
 // UPGRADES[n] turns a version n save into version n + 1. Add one whenever the shape changes; never edit an old one.
@@ -71,7 +73,12 @@ export function load(store) {
   while (UPGRADES[data.version]) data = { ...UPGRADES[data.version](data), version: data.version + 1 };
   const base = fresh();
   if (data.tutor === undefined && (data.me || data.career)) data.tutor = 'skipped'; // they were here before there was one
-  return { ...base, ...data, settings: { ...base.settings, ...data.settings, ...volumes(data.settings) } };
+  return {
+    ...base,
+    ...data,
+    past: tidyPast(data.past),
+    settings: { ...base.settings, ...data.settings, ...volumes(data.settings) },
+  };
 }
 export function write(store, data) {
   try {
@@ -88,7 +95,7 @@ export const blank = now => ({ ...fresh(), settings: now.settings });
 export function swap(store, now, data) {
   const old = JSON.stringify(now);
   try {
-    if (now.me || now.career) store.setItem(BEFORE, old);
+    if (now.me || now.career || now.past?.length) store.setItem(BEFORE, old);
     store.setItem(
       KEY,
       JSON.stringify({

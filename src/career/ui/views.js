@@ -4,7 +4,7 @@ import { STATS } from '../../stats.js';
 import { heightOf, reachOf, said } from '../../heights.js';
 import { esc, hex, face, lookOf, nameOf, btn, meter, fill } from './html.js';
 
-export function create(ui) {
+export function create(ui, past = []) {
   const d = ui.draft,
     look = career.playerLook(career.newCareer({ ...d, seed: 1 }));
   return `<div class="cr-panel cr-create">
@@ -14,7 +14,7 @@ export function create(ui) {
       <p>Eight years, from a school hall to the Concord Games. You start with a borrowed racket and nobody watching.</p>
       ${levels(d.diff ?? 'medium')}
       ${btn('design', 'Design your player', 'cr-main')}
-      <div class="cr-row">${btn('menu', 'Back')}${btn('start', 'Start', 'cr-main')}</div>
+      <div class="cr-row">${btn('menu', 'Back')}${past.length ? btn('room', 'Trophy room') : ''}${btn('start', 'Start', 'cr-main')}</div>
     </div></div>`;
 }
 
@@ -404,7 +404,7 @@ export function hub(c, ui) {
   const ch = career.chapter(c);
   return `<header>${btn('menu', 'Menu')}
       <div class="cr-title"><h2>${career.TITLES[ch.n]}</h2><span>${esc(c.name)} · ${ch.weeks[c.week].month}, age ${career.age(c)}${c.again ? ` · season ${c.again + 1}` : ''}</span></div>
-      <b class="cr-coins">${c.coins} coins</b></header>
+      <b class="cr-coins">${c.coins} coins</b>${btn('room', 'Trophies')}</header>
     ${calendar(c)}
     ${status(c)}
     <section class="cr-panel cr-week">${activities(c, ui)}</section>
@@ -535,7 +535,7 @@ export function result(c, d, clip = '') {
       <ul class="cr-lines">${d.lines.map((l, i) => `<li style="--i:${i}"><span>${esc(l.label)}</span><b>+${l.coins}</b></li>`).join('')}<li class="cr-total"><span>Coins</span><b>${d.total}</b></li></ul></div>
     </div>
     ${d.next || onward(c) ? `<p class="cr-next">${esc(d.next ?? onward(c))}</p>` : ''}
-    <div class="cr-row">${clip}${d.cup ? btn('draw', 'Draw') : ''}${btn('next', 'Continue', 'cr-main')}</div></div>`;
+    <div class="cr-row">${clip}${d.champion ? btn('room', 'Trophy room') : ''}${d.cup ? btn('draw', 'Draw') : ''}${btn('next', 'Continue', 'cr-main')}</div></div>`;
 }
 // still in the cup: who is waiting in the next round
 function onward(c) {
@@ -609,14 +609,14 @@ export function crossroads(c) {
 export function ending(c) {
   const l = career.legacy(c);
   return `<div class="cr-card cr-end"><small>Your career</small><h1>${l.title}</h1><p>${l.text}</p>
-    <div class="cr-cast">${face(career.playerLook(c), 'happy')}<span>${esc(c.name)} · won ${l.won} of ${l.played} · ${l.diff} · ${l.titles.length} titles · ${l.goals} coach's goals · last coach ${l.coach}</span></div>
+    <div class="cr-cast">${face(career.playerLook(c), 'happy')}<span>${esc(c.name)} · won ${l.won} of ${l.played} · ${l.diff} · ${l.titles.length} ${l.titles.length === 1 ? 'title' : 'titles'} · ${l.goals} coach's goals · last coach ${l.coach}</span></div>
     ${l.titles.length ? `<h3>Titles</h3><ul>${l.titles.map(t => `<li>${t.name}: beat ${esc(t.beat)} ${t.score.join('-')}</li>`).join('')}</ul>` : ''}
     <h3>Rivals</h3><ul>${l.rivals.map(r => `<li>${r.name}: ${r.w} won, ${r.l} lost</li>`).join('')}</ul>
     <p>Nico: ${l.nico}</p>
     ${l.moments.length ? `<h3>Remembered</h3><ul>${l.moments.map(m => `<li>${m}</li>`).join('')}</ul>` : ''}
-    <div class="cr-row">${btn('menu', 'Menu')}${btn('reset', 'New career', 'cr-main')}</div></div>`;
+    <div class="cr-row">${btn('menu', 'Menu')}${btn('room', 'Trophy room')}${btn('reset', 'New career', 'cr-main')}</div></div>`;
 }
 
 export const confirmReset = c =>
-  `<div class="cr-card"><h1>Start over?</h1><p>${esc(c.name)}'s career will be gone for good.</p>
-  <div class="cr-row">${btn('close', 'Keep my career', 'cr-main')}${btn('wipe', 'Delete it')}</div></div>`;
+  `<div class="cr-card"><h1>${c.ending ? 'A new career?' : 'Start over?'}</h1><p>${c.played ? `${esc(c.name)} ${c.ending ? 'moves to the trophy room, with every cup and record.' : 'stops here for good. Cups and records stay in the trophy room.'}` : `${esc(c.name)}'s career will be gone for good.`}</p>
+  <div class="cr-row">${btn('close', 'Keep my career', 'cr-main')}${btn('wipe', c.ending ? 'New career' : 'Start over')}</div></div>`;
