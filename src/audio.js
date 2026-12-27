@@ -1,16 +1,19 @@
-// All sound is synthesised, but for five recorded hits (sounds/). Ten buses, each with its own volume, a short hall echo
+// All sound is synthesised, but for five recorded hits and six swings (sounds/). A bus for every kind, each with its own volume, a short hall echo
 // shared between the first two, and a compressor at the end.
 import { pickVariant, pingPitch, volumeGain } from './juice-logic.js';
 import { HITS, RATE, pock } from './strings.js';
 import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
-let ctx, noiseBuf, buses, sends, bed, echo, hits, master, others;
-let takes = []; // real hits, once they are loaded
+let ctx, noiseBuf, buses, sends, bed, echo, hits, master, others, slap;
+let flying = [null, null]; // the swing in the air on either side of the net: a new one takes its place
+let takes = [], // real hits, once they are loaded
+  swings = []; // and real rackets swung through the air
 let hushed = 0; // until when the hall holds its breath
 let quiet = 0; // until when the crowd is busy with its last shout
 // Every kind of sound has a volume of its own, 0 to 4, and `all` is over the lot. The numbers are how loud each is at full, measured against the others.
 const LEVEL = {
   hit: 1.55,
+  swing: 1.5,
   shuttle: 0.9,
   blast: 1,
   move: 0.9,
@@ -21,7 +24,19 @@ const LEVEL = {
   chat: 2.3,
   music: 1.6,
 };
-const volumes = { all: 4, hit: 4, blast: 4, move: 4, crowd: 3, chat: 3, chime: 4, heart: 4, click: 4, music: 2 };
+const volumes = {
+  all: 4,
+  hit: 4,
+  swing: 4,
+  blast: 4,
+  move: 4,
+  crowd: 3,
+  chat: 3,
+  chime: 4,
+  heart: 4,
+  click: 4,
+  music: 2,
+};
 const WHOSE = { shuttle: 'hit' }; // the net and the floor go with the racket
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function wire(c) {
@@ -66,6 +81,33 @@ export function wire(c) {
   room.buffer = ir;
   echo = c.createGain();
   echo.connect(room).connect(press);
+  // Another echo, only for smashes: a hard hall throwing the crack back. A few clear slaps from the walls, then a bright spray that is gone in half a second.
+  const m = (c.sampleRate * 0.7) | 0,
+    spray = c.createBuffer(2, m, c.sampleRate);
+  for (let k = 0; k < 2; k++) {
+    const a = spray.getChannelData(k);
+    let was = 0;
+    for (let i = 0; i < m; i++) {
+      const x = Math.random() * 2 - 1,
+        t = i / c.sampleRate;
+      a[i] = (x + was * 0.4) * 0.13 * Math.exp(-t / 0.085) * Math.min(1, t / 0.012);
+      was = x;
+    }
+    for (const [ms, g] of [[11, 0.9], [19, -0.7], [27, 0.6], [38, -0.5], [53, 0.4], [71, -0.3]]) a[((ms + k * 1.7) * c.sampleRate / 1000) | 0] += g; // prettier-ignore
+  }
+  const walls = c.createConvolver(),
+    thin = c.createBiquadFilter();
+  walls.normalize = false;
+  walls.buffer = spray;
+  thin.type = 'highpass';
+  thin.frequency.value = 480;
+  slap = c.createGain();
+  // people and curtains swallow the very top
+  const soft = c.createBiquadFilter();
+  soft.type = 'lowpass';
+  soft.frequency.value = 3600;
+  soft.Q.value = 0.3;
+  slap.connect(thin).connect(soft).connect(walls).connect(half);
   buses = {};
   sends = {};
   // weight at the bottom, and the edge taken off the top
@@ -78,14 +120,16 @@ export function wire(c) {
   high.frequency.value = 3200;
   high.gain.value = -2.5;
   low.connect(high).connect(press);
-  // The blast of a big smash is driven until it growls: that is what makes a small speaker sound as if something had blown up.
+  // The blast of a big smash is driven a little, so that it stays dense without hitting the ceiling.
   const drive = c.createWaveShaper();
-  drive.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 3.2) * 0.95);
+  drive.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.8) * 0.95);
   drive.connect(half);
   for (const k in LEVEL) {
     buses[k] = c.createGain();
     // Hits go round the compressor: it would press the crack flat, and the crack is all there is to them.
-    buses[k].connect(k === 'hit' ? half : k === 'blast' ? drive : /crowd|chat|music|heart/.test(k) ? press : low);
+    buses[k].connect(
+      /hit|swing/.test(k) ? half : k === 'blast' ? drive : /crowd|chat|music|heart/.test(k) ? press : low,
+    );
     sends[k] = c.createGain();
     sends[k].connect(echo);
   }
@@ -97,23 +141,40 @@ export function wire(c) {
       b.copyToChannel(pock(kind).subarray(0, b.length), 0);
       return b;
     });
+  flying = [null, null];
   takes = [];
+  swings = [];
   loaded = tapes(c);
   setVolumes(volumes);
   setHall(hallNow());
 }
-// Five real hits from recordings in the public domain (sources in the README), cut out and evened by hand.
+// Five real hits and six real swings from recordings in the public domain (sources in the README), cut out and evened by hand.
 let loaded = null;
-const TAPES = [
-  new URL('./sounds/hit-1.wav', import.meta.url),
-  new URL('./sounds/hit-2.wav', import.meta.url),
-  new URL('./sounds/hit-3.wav', import.meta.url),
-  new URL('./sounds/hit-4.wav', import.meta.url),
-  new URL('./sounds/hit-5.wav', import.meta.url),
-];
+const HIT_TAPES = [
+    new URL('./sounds/hit-1.wav', import.meta.url),
+    new URL('./sounds/hit-2.wav', import.meta.url),
+    new URL('./sounds/hit-3.wav', import.meta.url),
+    new URL('./sounds/hit-4.wav', import.meta.url),
+    new URL('./sounds/hit-5.wav', import.meta.url),
+  ],
+  // the quick, bright ones first
+  SWING_TAPES = [
+    new URL('./sounds/swing-2.wav', import.meta.url),
+    new URL('./sounds/swing-5.wav', import.meta.url),
+    new URL('./sounds/swing-6.wav', import.meta.url),
+    new URL('./sounds/swing-1.wav', import.meta.url),
+    new URL('./sounds/swing-3.wav', import.meta.url),
+    new URL('./sounds/swing-4.wav', import.meta.url),
+  ];
 const tapes = c =>
-  Promise.all(TAPES.map(async u => c.decodeAudioData(await (await fetch(u)).arrayBuffer()))).then(
-    list => c === ctx && (takes = list),
+  Promise.all(
+    [HIT_TAPES, SWING_TAPES].map(list =>
+      Promise.all(list.map(async u => c.decodeAudioData(await (await fetch(u)).arrayBuffer()))),
+    ),
+  ).then(
+    ([a, b]) => {
+      if (c === ctx) [takes, swings] = [a, b];
+    },
     () => {}, // without them the made ones play
   );
 // Who is watching, and where: { crowd: 0..1, importance: 0..2, kind }. A big arena answers with more people and a longer echo.
@@ -246,7 +307,7 @@ let choice = 'real';
 export const setHits = which => void (choice = which);
 // How each kind of stroke uses the recordings: speed of the tape, and where the top is taken off.
 const TAPE = { soft: [0.94, 5200], clean: [1, 20000], stick: [1.14, 20000], smash: [0.95, 20000] };
-function strings(x, far, kind, gain, wet = 0.2, slow = 1) {
+function strings(x, far, kind, gain, wet = 0.2, { speed: at = 1, late = 0, from = 0, echo: back = 0 } = {}) {
   const s = ctx.createBufferSource(),
     g = ctx.createGain(),
     p = ctx.createStereoPanner(),
@@ -254,7 +315,7 @@ function strings(x, far, kind, gain, wet = 0.2, slow = 1) {
     real = choice === 'real' && takes.length > 0,
     [speed, top] = TAPE[kind];
   s.buffer = real ? version('real', takes) : version(kind, hits[kind]);
-  s.playbackRate.value = (real ? speed : 1) * slow * rnd(0.96, 1.04);
+  s.playbackRate.value = (real ? speed : 1) * at * rnd(0.97, 1.03);
   g.gain.value = gain * (far ? 0.55 : 1);
   p.pan.value = Math.max(-0.7, Math.min(0.7, x / 5));
   w.gain.value = wet * (far ? 1.6 : 1);
@@ -266,7 +327,20 @@ function strings(x, far, kind, gain, wet = 0.2, slow = 1) {
   } else s.connect(g);
   g.connect(p).connect(buses.hit);
   p.connect(w).connect(sends.hit);
-  s.start(ctx.currentTime + (slow < 1 ? 0.004 : 0));
+  if (from) {
+    // only the top of it
+    const cut = ctx.createBiquadFilter();
+    cut.type = 'highpass';
+    cut.frequency.value = from;
+    g.disconnect();
+    g.connect(cut).connect(p);
+  }
+  if (back) {
+    const b = ctx.createGain();
+    b.gain.value = back;
+    p.connect(b).connect(slap);
+  }
+  s.start(ctx.currentTime + late);
 }
 const last = {};
 const version = (kind, list) => list[(last[kind] = pickVariant(list.length, last[kind]))];
@@ -328,21 +402,62 @@ const stomp = (v, delay) => {
     noise(to, { dur: 0.06, f: rnd(150, 280), q: 0.7, gain: v * 0.22, delay: t });
   }
 };
-// A big smash goes off: a push of air that drops through the floor, a burst that closes from bright to dark, and the hall rolling on after it. Everything
-// else steps back for a moment, which makes it bigger than any volume could. big: 0 to 1 from 180 to 330 km/h. huge: the last stretch, up to 390.
+// A racket cutting the air: it whistles up to the shuttle and is loudest just as it gets there. The recordings all peak 0.11 seconds in, so one is started
+// early enough to peak `lead` seconds from now, or further along if there is no time left. v: how hard the swing is, 0 to 1.
+const PEAK = 0.11;
+function whip(v, lead, x, far) {
+  const s = ctx.createBufferSource(),
+    g = ctx.createGain(),
+    p = ctx.createStereoPanner(),
+    t = ctx.currentTime,
+    speed = (0.8 + v * 0.5) * rnd(0.94, 1.06),
+    before = PEAK / speed, // how long it takes to its peak at this speed
+    skip = Math.max(0, before - Math.max(0, lead));
+  if (swings.length) s.buffer = v > 0.6 ? version('whip', swings.slice(0, 3)) : version('swing', swings.slice(3));
+  else s.buffer = noiseBuf;
+  s.playbackRate.value = speed;
+  p.pan.value = Math.max(-0.7, Math.min(0.7, x / 5));
+  const loud = (0.14 + v * v * 1.15) * (far ? 0.5 : 1),
+    top = t + before - skip;
+  if (swings.length) {
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(loud, t + Math.min(0.004, Math.max(0.001, lead)));
+    s.connect(g);
+  } else {
+    // until the recordings are here: noise through a rising band
+    const b = ctx.createBiquadFilter();
+    b.type = 'bandpass';
+    b.Q.value = 1.4;
+    b.frequency.setValueAtTime(900, t);
+    b.frequency.exponentialRampToValueAtTime(3400, top + 0.005);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(loud * 0.35, top + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.001, top + 0.07);
+    s.connect(b).connect(g);
+  }
+  g.connect(p).connect(buses.swing);
+  const other = flying[far ? 1 : 0];
+  if (other && other.until > t) {
+    other.g.gain.cancelScheduledValues(t);
+    other.g.gain.setTargetAtTime(0, t, 0.006);
+  }
+  flying[far ? 1 : 0] = { g, until: t + 0.3 };
+  s.start(t, skip * speed);
+  s.stop(t + 0.35);
+}
+// What a big smash leaves behind the crack: air torn open, bright and gone at once, and one short punch underneath, felt more than heard. The hall does
+// the rest (slap). No long boom: that only makes it dull. Everything else steps back for a moment, which makes it bigger than any volume could.
+// big: 0 to 1 from 180 to 330 km/h. huge: the last stretch, up to 390.
 function blast(x, far, big, huge) {
   const was = [vol, group];
   [vol, group] = [1, 'blast'];
-  const k = (0.1 + big * 0.55 + huge * 0.35) * (far ? 0.8 : 1),
-    to = spot(x * 0.5, false, 0.5 + big * 0.9 + huge * 0.8),
-    long = 0.6 + big * 0.3 + huge * 0.5;
-  tone(to, { f: 210, f1: 44, dur: 0.34 * long, gain: k * 0.72, type: 'sine', attack: 0.002, delay: 0.003 });
-  tone(to, { f: 520, f1: 130, dur: 0.2 * long, gain: k * 0.75, attack: 0.001, delay: 0.002 }); // what a phone can play of it
-  noise(to, { dur: 0.42 * long, f: 5200, f1: 190, q: 0.4, gain: k * 1.15, type: 'lowpass', delay: 0.002 });
-  noise(to, { dur: 0.24 * long, f: 1300, f1: 360, q: 0.6, gain: k * 1.7, delay: 0.004 });
+  const k = (0.08 + big * 0.5 + huge * 0.42) * (far ? 0.8 : 1),
+    to = spot(x * 0.5, false, 0.15 + big * 0.2);
+  noise(to, { dur: 0.05 + big * 0.05, f: 2600, q: 0.35, gain: k * 1.5, delay: 0.0015 }); // the burst
+  noise(to, { dur: 0.13 + big * 0.12 + huge * 0.1, f: 4600, f1: 1200, q: 0.5, gain: k * 0.6, delay: 0.004 }); // and its spray
+  tone(to, { f: 640, f1: 210, dur: 0.06, gain: k * 0.5, attack: 0.001, delay: 0.001 }); // the snap in the middle
+  tone(to, { f: 215, f1: 66, dur: 0.1 + huge * 0.04, gain: k * 0.5, type: 'sine', attack: 0.002, delay: 0.003 }); // the punch
   if (big > 0.4) {
-    noise(to, { dur: 0.9 * long, f: 210, f1: 75, q: 0.5, gain: k * 0.75, attack: 0.05, delay: 0.05 }); // rolls away through the hall
-    noise(to, { dur: 0.22, f: 3600, q: 0.6, gain: k * 0.13, attack: 0.02, delay: 0.03 }); // grit in the air
     const t = ctx.currentTime,
       g = others.gain;
     g.cancelScheduledValues(t);
@@ -405,16 +520,21 @@ export const sfx = {
     if (/stick/.test(n))
       strings(x, far, 'stick', 0.85 * clean, 0.25); // a flick of the wrist, not the whole body
     else if (/smash|kill/.test(n)) {
-      // The crack comes first; everything behind it is the blast.
-      const big = Math.max(0, Math.min(1, (kmh - 180) / 150));
-      strings(x, far, 'smash', (1 + big * 0.6) * clean, 0.4 + big * 0.6);
-      if (big > 0.5) strings(x, far, 'smash', big * 0.8, 0.6, 0.78); // a second, deeper one on its heels makes it split the air
-      blast(x, far, big, Math.max(0, Math.min(1, (kmh - 300) / 90)));
+      // The crack is everything: the strings, their top once more a hair later, and the walls throwing it back.
+      const big = Math.max(0, Math.min(1, (kmh - 180) / 150)),
+        huge = Math.max(0, Math.min(1, (kmh - 300) / 90));
+      strings(x, far, 'smash', (1 + big * 0.7) * clean, 0.15 + big * 0.1, {
+        speed: 1.04,
+        echo: big * 0.3 + huge * 0.25,
+      });
+      if (big > 0.3) strings(x, far, 'smash', big * 0.9, 0, { speed: 1.32, late: 0.0025, from: 1500, echo: big * 0.3 });
+      blast(x, far, big, huge);
     } else if (kmh < 75) strings(x, far, 'soft', 0.3 + (kmh / 75) * 0.18, 0.12);
     else strings(x, far, 'clean', (0.55 + p * 0.35) * clean, 0.22);
   }),
   ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03), 'chime'),
-  swish: on(2.5, (v, x) => noise(spot(x), { dur: 0.12, f: 380, f1: 1150, q: 0.9, gain: v, attack: 0.05 }), 'shuttle'),
+  whip: on(1, whip),
+  swish: on(1, (v, x) => whip(v * 1.6, 0.05, x, false)),
   step: on(2.1, (v, x, far) => {
     const to = spot(x, far);
     thud(to, v);

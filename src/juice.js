@@ -386,6 +386,10 @@ let streak = 0,
   punch = 0,
   hitAt = -9,
   hold = 0,
+  swung = [
+    { traj: null, at: 0, times: 0 },
+    { traj: null, at: 0, times: 0 },
+  ], // the last swing that was heard coming, of each player
   rising = false, // the crowd is drawing its breath
   smashes = 0, // in this rally
   blow = 0, // weight of the smash in the air, for where it lands
@@ -425,6 +429,8 @@ export function react(e) {
       power = kind === 'full' ? smashPower(e.kmh) : 0,
       clean = mine && Math.abs(e.err) <= who.perfect && !e.held,
       hard = kind === 'kill' || power > 0.12;
+    // and on it flies, past the shuttle
+    sfx.whip(stick ? 0.75 : smash ? 0.8 + power * 0.2 : clampSwing(e.kmh), 0, e.pt.x, !mine);
     if (rising) {
       rising = false;
       sfx.fall(smash ? 0.05 : 0.3); // cut off by the crack
@@ -548,6 +554,9 @@ export function react(e) {
   }
 }
 const you = () => S.game.players[0];
+// How hard each stroke cuts the air, 0 to 1.
+const SWING = { smash: 0.95, clear: 0.6, drive: 0.65, drop: 0.3 },
+  clampSwing = kmh => Math.min(0.65, 0.1 + kmh / 320);
 
 // The players to draw. Just after your hard smash they hang back a few hundredths of a second and then catch up: the shuttle,
 // the rules and your thumbs carry on regardless.
@@ -630,6 +639,18 @@ export function update(real, dt, ms) {
     sfx.beat();
   }
   music(!playing && !scenic && !S.stage);
+  // The racket whistles before it hits: a rise while the shuttle comes in, and all of it at the hit itself (react). Where they will meet still moves as
+  // long as the feet do, so the rise waits until it is close, and is timed again from there once the swing is let go.
+  if (rally && live)
+    for (const p of S.game.players) {
+      const w = swung[p.index],
+        due = p.pending?.at ?? (p.key || (p.ai && !p.ai.leave) ? S.game.contact(p)?.t : null),
+        lead = due - S.game.now;
+      if (due == null || !(lead < 0.075) || (w.traj === S.game.traj && Math.abs(w.at - due) < 0.03)) continue;
+      if (w.traj === S.game.traj && w.times > 1) continue;
+      Object.assign(w, { traj: S.game.traj, at: due, times: w.traj === S.game.traj ? w.times + 1 : 1 });
+      sfx.whip((SWING[p.pending?.key ?? p.key] ?? 0.6) * 0.85, Math.max(0, lead), p.x, p.index === 1);
+    }
   // A crowd that drew its breath for a jump lets it go if nothing comes of it.
   if (rising && !(playing && S.game.players.some(p => p.load || p.y > 0.02))) {
     rising = false;
@@ -642,7 +663,8 @@ export function update(real, dt, ms) {
 const SOUNDS = [
     ['allVol', 'Everything', 'All of it together', () => sfx.hit(200, 0.9, 'drive', 0, false)],
     ['hitVol', 'Racket', 'Strings, net, shuttle on the floor', () => sfx.hit(200, 0.9, 'drive', 0, false)],
-    ['blastVol', 'Smash blast', 'The boom behind a big smash', () => sfx.hit(370, 0.9, 'smash', 0, false)],
+    ['swingVol', 'Racket swing', 'The whip through the air', () => sfx.whip(1, 0.1, 0, false)],
+    ['blastVol', 'Smash blast', 'The burst behind a big smash', () => sfx.hit(370, 0.9, 'smash', 0, false)],
     [
       'moveVol',
       'Movement',

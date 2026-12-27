@@ -81,7 +81,13 @@
     h.textContent = title;
     row.className = 'row';
     document.getElementById('hits').append(h, row);
-    for (const [name, kmh] of HITS) button(row, name, () => (setHits(which), sfx.hit(kmh, 0.9, name, 0, false)));
+    for (const [name, kmh] of HITS)
+      button(row, name, () => {
+        const v = /mash/.test(name) ? (kmh > 200 ? 1 : 0.8) : Math.min(0.65, 0.1 + kmh / 320);
+        setHits(which);
+        sfx.whip(v, 0.1, 0, false);
+        setTimeout(() => (sfx.hit(kmh, 0.9, name, 0, false), /mash/.test(name) && sfx.whip(v, 0, 0, false)), 100);
+      });
     button(row, 'A rally', () => {
       setHits(which);
       [
@@ -105,7 +111,16 @@
   button(document.getElementById('crowd'), 'Jump, then a full smash', () => {
     sfx.rise(0.3);
     setTimeout(() => (sfx.rise(1), sfx.jump(0, false, 1)), 900);
-    setTimeout(() => (sfx.fall(0.05), sfx.hit(385, 1, 'Jump smash', 0, false), sfx.crowd('smash', 1, true)), 1400);
+    setTimeout(() => sfx.whip(1, 0.1, 0, false), 1300);
+    setTimeout(
+      () => (
+        sfx.fall(0.05),
+        sfx.hit(385, 1, 'Jump smash', 0, false),
+        sfx.whip(1, 0, 0, false),
+        sfx.crowd('smash', 1, true)
+      ),
+      1400,
+    );
   });
   for (const [name, kind, v] of [
     ['Smash', 'smash', 0.8],
