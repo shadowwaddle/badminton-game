@@ -4,6 +4,7 @@ import { Game } from '../src/game.js';
 import { LEVELS } from '../src/ai.js';
 import { makePose } from '../src/character.js';
 import { seeded } from '../tools/simulate.js';
+import { legs } from '../tools/legs.js';
 import { PLAYS, BANK, strokeOf } from '../src/strokes.js';
 
 test('a frame with a strange length never breaks a body', () => {
@@ -180,5 +181,57 @@ test('waiting to serve they stand still: no shaking, however long the match and 
       });
     }
     assert.ok(lift < 0.06, `the racket comes up smoothly, not in a snap: ${lift}`);
+  }
+});
+
+test('legs do only what legs can: no crossing through each other, no knees or toes against the hips, no wrung waist', () => {
+  for (const hand of [1, -1]) {
+    const seen = legs('County', 200, hand);
+    for (const name of ['lunge sideways forehand', 'lunge sideways backhand', 'lunge to the net backhand', 'dive'])
+      assert.ok(seen[name]?.frames > 50, `never saw: ${name}`);
+    for (const [name, { frames, bad, at }] of Object.entries(seen))
+      if (frames > 50) assert.ok(bad / frames < 0.1, `${name}: ${bad} of ${frames} frames wrong, first at ${at[0]}`);
+  }
+});
+
+test('a dash to the racket side keeps the chest to the net; a wide backhand turns the back to it, racket leg across', () => {
+  const at = (x, len, hand) => {
+    const g = new Game({ level: LEVELS.County, cpu: [false, false], rng: seeded(1) }),
+      p = g.players[0],
+      memo = {};
+    g.newRally();
+    g.phase = 'rally';
+    p.x = p.z = 0;
+    p.z = 3.6;
+    p.hand = hand;
+    g.launch(g.players[1], { x: 0, y: 1.2, z: -2 }, { x: x * hand * 2, z: 4.4 }, { kind: 'flat' }, 1, 'Drive', 0.1, 0);
+    p.swing = {
+      from: g.now,
+      at: g.now + 0.3,
+      pt: { x: x * hand * (len + 0.8), y: 0.8, z: 3.4 },
+      stroke: x > 0 ? 'forehand' : 'backhand',
+    };
+    for (let i = 0; i < 20; i++) makePose(p, g, memo, 1 / 60);
+    g.stretch(p, { x: x * hand, z: 0, d: len }, len, 5);
+    let q;
+    for (let i = 0; i < 34; i++) {
+      g.move(p, null, 1 / 120);
+      g.now += 1 / 120;
+      if (i % 2) q = makePose(p, g, memo, 1 / 60);
+    }
+    const racket = hand === 1 ? 1 : 0;
+    return {
+      hips: Math.abs(Math.atan2(q.hipFwd.x, -q.hipFwd.z)),
+      leads: (q.feet[racket].x - q.feet[1 - racket].x) * x * hand,
+      toe: q.toes[racket].x * x * hand,
+    };
+  };
+  for (const hand of [1, -1]) {
+    const fore = at(1, 1.3, hand),
+      wide = at(-1, 1.3, hand),
+      near = at(-1, 0.6, hand);
+    assert.ok(fore.hips < 0.85 && fore.leads > 0.8 && fore.toe > 0.8, JSON.stringify(fore));
+    assert.ok(wide.hips > 1.1 && wide.leads > 0.8 && wide.toe > 0.8, JSON.stringify(wide));
+    assert.ok(near.hips < 0.85 && near.leads < -0.5, JSON.stringify(near)); // the free foot goes
   }
 });
