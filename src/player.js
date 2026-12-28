@@ -228,9 +228,17 @@ export class Character {
     this.put('Hips', hip.clone().addScaledVector(UP, 0.03), X, Y, Z);
     square(su, right);
     this.put('Spine', hip.clone().addScaledVector(su, 0.05), X, Y, Z, 1, (back - 0.05) / 0.45, 1);
-    // head, and the neck between
+    // Head, and the neck between. The poses keep the head straight above the chest however far the back leans, which would leave all of the bend to the neck:
+    // here the neck goes on in the line of the back for most of the way, and only the face is lifted to watch.
     const F = this.face,
-      look = q.look.clone().sub(q.head),
+      reach = q.head.clone().sub(q.chest),
+      bend0 = reach.angleTo(su),
+      head = q.head.clone();
+    if (bend0 > 0.01) {
+      Q.setFromAxisAngle(T1.crossVectors(reach, su).normalize(), bend0 - 0.42 * Math.tanh((bend0 * 0.45) / 0.42));
+      head.copy(q.chest).add(reach.applyQuaternion(Q));
+    }
+    const look = q.look.clone().sub(head),
       l = Math.hypot(look.x, look.z);
     // Eyes do half of the watching: the head turns and nods only part of the way, and stays between the shoulders.
     {
@@ -241,14 +249,14 @@ export class Character {
         nod = up > 0 ? 0.7 * Math.tanh((up * 0.75) / 0.7) : 0.4 * Math.tanh((up * 0.6) / 0.4);
       look.set(Math.sin(yaw) * Math.cos(nod), Math.sin(nod), Math.cos(yaw) * Math.cos(nod));
     }
-    F.position.copy(q.head);
-    F.lookAt(q.head.clone().add(look));
+    F.position.copy(head);
+    F.lookAt(head.clone().add(look));
     const hx = V(1, 0, 0).applyQuaternion(F.quaternion),
       hy = V(0, 1, 0).applyQuaternion(F.quaternion),
       hz = V(0, 0, 1).applyQuaternion(F.quaternion),
-      chin = q.head.clone().addScaledVector(hy, -0.1).addScaledVector(UP, -0.1),
+      chin = head.clone().addScaledVector(hy, -0.1).addScaledVector(UP, -0.1),
       root = chest.clone().addScaledVector(su, 0.06),
-      rise = q.head.clone().addScaledVector(hy, -0.075).addScaledVector(hz, -0.03).sub(root),
+      rise = head.clone().addScaledVector(hy, -0.075).addScaledVector(hz, -0.03).sub(root),
       high = rise.length() || 0.07;
     square(rise.divideScalar(high), right);
     this.put('Neck', root, X, Y, Z, 1, high / 0.1, 1);
