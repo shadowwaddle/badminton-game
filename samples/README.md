@@ -30,3 +30,17 @@ and ordinary people of different ages, heights and builds. Nothing here is in th
 
 The shapes are too big for the repository. To make them again: `LITE=1 MH_DATA=<folder> python3 make/people.py`, then the same with `one` at the end (needs numpy and scipy).
 Bodies start from MakeHuman's base mesh and shape files, which are in the public domain (CC0); `MH_DATA` is a folder with its `3dobjs`, `rigs` and `targets`.
+
+## `rally/`: how a match could look and feel
+
+`http://localhost:5173/samples/rally/`: you and Nico at nine all, one rally, written beforehand. Tap to play; the buttons change the view and play it again.
+
+An ordinary sports hall: block walls with timber panels, high windows, banners, a scoreboard, a steel roof with lamps. Ocean colours are in the paint and the light, nowhere else.
+The mood is all lighting: daylight across the floor while the rally is gentle, a dark hall around a lit court when it gets fierce. The line under the score turns coral towards whoever is on top.
+A shot leaves one brushstroke, broad and coral for a smash, and nothing is ever drawn over the birdie. The flight and the sounds are the game's own; the movement was written for this sample only.
+
+- `rally.js`: the shots, one line each. `moves.js`: footwork and strokes, as a few key moments. `puppet.js`: joints worked out from where hands, feet and eyes should be
+- `hall.js`: walls, court, net and people, with the two moods in `MOOD`. `stroke.js`: the brushstroke. `main.js`: camera, score and sound
+- `pictures/`: finished pictures
+
+The two bodies are too big for the repository. To make them again: `LITE=2 MH_DATA=<folder> python3 people/make/people.py moving you nico`.

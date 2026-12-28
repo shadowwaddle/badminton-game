@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Nine all</title>
+    <style>
+      :root {
+        --foam: #fbf4e4;
+        --deep: #17384a;
+        --coral: #e8745a;
+        --soft: 'Fraunces Variable', Georgia, serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #2a5b6b;
+        color: var(--foam);
+        font-family: var(--soft);
+        font-variation-settings:
+          'SOFT' 100,
+          'WONK' 0;
+        -webkit-user-select: none;
+        user-select: none;
+        touch-action: none;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #score {
+        position: fixed;
+        left: 50%;
+        top: calc(10px + env(safe-area-inset-top));
+        transform: translateX(-50%);
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        width: min(380px, 56vw);
+        padding: 4px 24px 12px;
+        border-radius: 26px 22px 28px 20px / 22px 28px 20px 26px;
+        background: rgb(17 38 50 / 0.72);
+      }
+      #tide {
+        grid-column: 1 / -1;
+        position: relative;
+        height: 3px;
+        margin-top: 4px;
+        border-radius: 2px;
+        background: rgb(251 244 228 / 0.55);
+      }
+      #edge {
+        position: absolute;
+        left: 50%;
+        width: 50%;
+        height: 100%;
+        background: var(--coral);
+        transform: scaleX(0);
+        transform-origin: left;
+      }
+      .name {
+        font-size: 19px;
+        font-weight: 480;
+      }
+      #score .name:last-of-type {
+        text-align: right;
+      }
+      .nums {
+        display: flex;
+        gap: 26px;
+        font-size: 46px;
+        line-height: 1.1;
+        font-weight: 380;
+        font-variant-numeric: lining-nums tabular-nums;
+      }
+      .num {
+        position: relative;
+        min-width: 1.15em;
+        height: 1.1em;
+        overflow: hidden;
+        text-align: center;
+      }
+      .num span {
+        position: absolute;
+        inset: 0;
+        transition: transform 0.75s cubic-bezier(0.3, 1.25, 0.4, 1);
+      }
+      .num span + span {
+        transform: translateY(105%);
+      }
+      .up #mine span:first-child {
+        transform: translateY(-105%);
+      }
+      .up #mine span + span {
+        transform: none;
+      }
+      #word {
+        position: fixed;
+        left: 50%;
+        top: max(13%, 78px);
+        transform: translate(-50%, 14px);
+        font-size: clamp(34px, 9vh, 76px);
+        font-weight: 340;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        opacity: 0;
+        text-shadow: 0 2px 26px rgb(16 40 56 / 0.6);
+        transition:
+          opacity 0.6s,
+          transform 0.9s cubic-bezier(0.2, 0.8, 0.3, 1);
+      }
+      #word.on {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      #tools {
+        position: fixed;
+        right: calc(16px + env(safe-area-inset-right));
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        display: flex;
+        gap: 10px;
+      }
+      button {
+        font: 480 16px var(--soft);
+        font-variation-settings: inherit;
+        color: var(--foam);
+        background: rgb(23 56 74 / 0.62);
+        border: 0;
+        min-height: 44px;
+        padding: 10px 20px 11px;
+        border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px;
+        cursor: pointer;
+      }
+      button:active {
+        background: var(--coral);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--foam);
+        outline-offset: 2px;
+      }
+      #dark {
+        position: fixed;
+        inset: 0;
+        background: #0e1f2a;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #start {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        align-content: start;
+        justify-items: center;
+        padding-top: max(7vh, 14px);
+        gap: 10px;
+        text-align: center;
+        background: none;
+        border-radius: 0;
+        width: 100%;
+      }
+      #start b {
+        font-size: clamp(52px, 17vh, 132px);
+        text-shadow: 0 2px 30px rgb(16 40 56 / 0.5);
+        font-weight: 330;
+        letter-spacing: -0.03em;
+        line-height: 0.95;
+      }
+      body:has(#start:not([hidden])) :is(#score, #tools) {
+        visibility: hidden;
+      }
+      #start span {
+        position: fixed;
+        bottom: max(3vh, 12px);
+        font-size: 20px;
+        text-shadow: 0 1px 12px rgb(16 40 56 / 0.9);
+      }
+      #start[hidden] {
+        display: none;
+      }
+      @media (max-height: 500px) {
+        #score {
+          width: 270px;
+          padding: 1px 18px 8px;
+        }
+        .nums {
+          font-size: 30px;
+        }
+        .name {
+          font-size: 15px;
+        }
+        #word {
+          top: 62px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="score" aria-live="polite">
+      <span class="name">You</span>
+      <div class="nums">
+        <div class="num" id="mine"><span>9</span><span>10</span></div>
+        <div class="num"><span>9</span></div>
+      </div>
+      <span class="name">Nico</span>
+      <div id="tide"><i id="edge"></i></div>
+    </div>
+    <div id="word"></div>
+    <div id="tools">
+      <button id="side">Watch from the side</button>
+      <button id="again">Play it again</button>
+    </div>
+    <div id="dark"></div>
+    <button id="start"><b>Nine all</b><span id="hint">One moment</span></button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

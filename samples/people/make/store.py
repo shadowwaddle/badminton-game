@@ -28,6 +28,9 @@ def write(path, people, small=False):
             m['uv'] = put(p['uv'], '<f4')
             m['f'] = put(p['f'].ravel(), '<u4')
             m['small'] = small
+            if 'si' in p:
+                m['si'] = put(p['si'], '<u1')
+                m['sw'] = put(np.round(p['sw'] * 255), '<u1')
             parts.append(m)
         out.append({**{k: x for k, x in who.items() if k != 'parts'}, 'parts': parts})
     open(path + '.bin', 'wb').write(b''.join(blob))

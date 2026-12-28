@@ -336,7 +336,59 @@ def finish(v, head=0.945):
     return o + (v - o) * (1 - (1 - head) * k)
 
 
-def person(name, bare=False):
+# the few bones a moving figure needs; every other one goes with its nearest parent here
+FEW = ['root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'head'] + [
+    f'{b}.{s}' for s in 'LR' for b in ('clavicle', 'upperarm01', 'lowerarm01', 'lowerarm02', 'wrist', 'upperleg01', 'lowerleg01', 'foot')
+]
+
+
+def few_of(b):
+    while b not in FEW:
+        b = mh.PARENT[b]
+    return b
+
+
+def rigged(v, P, parts, info, hold, s):
+    """The skeleton in metres, and for every point the four bones that move it."""
+    to = np.array([FEW.index(few_of(b)) for b in mh.BONES])
+    bones = [dict(name=b, parent=few_of(mh.PARENT[b]) if mh.PARENT[b] else None, at=J(v, f'{b}____head')) for b in FEW]
+    for sd in 'LR':
+        bones.append(dict(name=f'palm.{sd}', parent=f'wrist.{sd}', at=J(v, f'finger3-1.{sd}____head')))
+        bones.append(dict(name=f'toe.{sd}', parent=f'foot.{sd}', at=J(v, f'toe2-1.{sd}____head')))
+    names = [b['name'] for b in bones]
+    if s['hair'] == 'pony':  # a tail swings on two bones of its own
+        K = hair.Skull(info).at(180, 6, 0.16)
+        names += ['tail1', 'tail2']
+        bones += [dict(name='tail1', parent='head', at=K), dict(name='tail2', parent='tail1', at=K + [0, -s['look'].get('long', 2.1) * 0.45, -0.3])]
+    for p in parts:
+        n = len(p['v'])
+        w = np.zeros((n, len(names)))
+        k = p['name']
+        if k in ('shoe', 'sole', 'lace'):
+            w[:, names.index('foot.L')] = p['v'][:, 0] > 0
+            w[:, names.index('foot.R')] = p['v'][:, 0] <= 0
+        elif k in ('racket', 'phone'):
+            w[:, names.index('wrist.R')] = 1
+        elif p['kind'] in ('ink', 'eye', 'hair') or k == 'glasses':
+            w[:, names.index('head')] = 1
+            if 'tail1' in names and k == 'hair':
+                a = np.clip((K[2] - 0.02 - p['v'][:, 2]) / 0.12, 0, 1) * np.clip((K[1] + 0.25 - p['v'][:, 1]) / 0.1, 0, 1)
+                b = a * np.clip((K[1] - 0.35 - p['v'][:, 1]) / 1.1, 0, 1)
+                w[:, names.index('head')], w[:, names.index('tail1')], w[:, names.index('tail2')] = 1 - a, a - b, b
+        else:
+            full = P.weights(p['v'], 6 if p['kind'] == 'skin' else 30)
+            np.add.at(w.T, to, full.T)
+            if p['kind'] != 'skin' and len(p['f']) > 200:
+                for _ in range(1):
+                    w = mh.relax(w, np.concatenate([p['f'], p['f'][:, :1]], 1), 5, 0.5)
+        i = np.argsort(-w, 1)[:, :4]
+        x = np.take_along_axis(w, i, 1)
+        p['si'], p['sw'] = i, x / x.sum(1, keepdims=True)
+    way = hold['along'] * np.cos(np.radians(s.get('grip', 40))) + hold['tips'] * np.sin(np.radians(s.get('grip', 40)))
+    return bones, dict(at=hold['at'], up=unit(way))
+
+
+def person(name, bare=False, moving=False):
     t0 = time.time()
     s = CAST[name]
     v = mh.shape(s['sex'], s['race'], s['muscle'], s['weight'], s['height'], s['ideal'], s['face'])
@@ -350,7 +402,9 @@ def person(name, bare=False):
         v[:, 2] = a[2] + (v[:, 2] - a[2]) * (1 + k * np.where(v[:, 2] > a[2], 2.0, 0.8))
     v = finish(v, s.get('head', 0.95))
     pose = dict(s['pose'])
-    if (h := s.get('lean')):  # weight on one leg: the hip goes up there, the shoulders the other way
+    if moving:
+        pose = {}
+    if (h := s.get('lean')) and not moving:  # weight on one leg: the hip goes up there, the shoulders the other way
         add = lambda b, *x: pose.update({b: list(pose.get(b, [])) + list(x)})
         add('root', ('z', h))
         for sd in 'LR':
@@ -419,16 +473,24 @@ def person(name, bare=False):
     if not bare:
         parts += body.shoes(v, P, s['shoes'])
     if s['racket'] and not bare:
-        parts.append(body.racket(P, hold, 'wrist.R', s['racket'], s['roll'], s.get('tilt', 0)))
+        parts.append(body.racket(P, hold, 'wrist.R', s['racket'], 0 if moving else s['roll'], s.get('grip', 40) if moving else s.get('tilt', 0)))
     if s.get('phone') and not bare:
         parts.append(body.phone(P, hold, 'wrist.R', s['phone']))
+    if moving:
+        bones, grip = rigged(v, P, parts, info, hold, s)
     low = min([p['v'][:, 1].min() for p in parts if p['name'] == 'sole'] or [v[:, 1].min()])
     for p in parts:
         p['v'] = p['v'] - [0, low, 0]
     e = P.rigid('head', np.mean(info['eyes'], 0))[0] - [0, low, 0]
     tall = max(p['v'][:, 1].max() for p in parts if p['name'] in ('skin',))
     print(name, round(time.time() - t0), 's', 'tall', round(tall * 10), 'cm', flush=True)
-    return dict(name=name, title=s['title'], tall=round(tall * 10), eye=(e / 10).tolist(), parts=parts)
+    out = dict(name=name, title=s['title'], tall=round(tall * 10), eye=(e / 10).tolist(), parts=parts)
+    if moving:
+        up = np.array([0, low, 0])
+        side = unit(np.cross(grip['up'], [0.0, 0, 1]))
+        out['bones'] = [dict(b, at=((b['at'] - up) / 10).tolist()) for b in bones]
+        out['grip'] = dict(at=((grip['at'] - up) / 10).tolist(), up=grip['up'].tolist(), face=np.cross(side, grip['up']).tolist())
+    return out
 
 
 if __name__ == '__main__':
@@ -437,6 +499,10 @@ if __name__ == '__main__':
     names = sys.argv[1:] or list(CAST)
     if names[0] == 'heads':
         store.write(f'{HERE}/../try', [person(n, True) for n in (names[1:] or CAST)])
+    elif names[0] == 'moving':  # tied to bones, for figures that play
+        os.makedirs(f'{HERE}/../data', exist_ok=True)
+        for n in names[1:]:
+            store.write(f'{HERE}/../data/{n}-moving', [person(n, moving=True)], small=True)
     elif names[0] == 'one':  # a small file for each
         os.makedirs(f'{HERE}/../data', exist_ok=True)
         for n in names[1:] or CAST:

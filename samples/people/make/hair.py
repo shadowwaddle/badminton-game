@@ -1,5 +1,6 @@
 # Hair as a sculptor would do it: a close cap, and broad locks combed over it. A lock starts on the scalp, follows a direction field and hangs free
 # where the head curves away.
+import os
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 from scipy.spatial import cKDTree
@@ -7,6 +8,7 @@ import mh
 from face import part, spline, hexed
 
 rad = np.radians
+LIGHT = os.environ.get('LITE') == '2'  # hair with fewer rings, for figures that move
 
 
 def unit(x):
@@ -78,6 +80,10 @@ def cap(S, colour, line='woman', h=0.03, puff=None, lift=0.0):
 
 def lock(S, path, width, thick, colour, tip=None, seed=0, round_=0.5, out=None, crease=0.35):
     """path: points. width, thick: half sizes along it. A leaf shape: rounded outside with a crease down it, flat inside."""
+    if LIGHT:
+        keep = np.unique(np.r_[0:len(path):3, len(path) - 1])
+        path, width, thick = path[keep], width[keep], thick[keep]
+        out = out[keep] if out is not None else None
     m = len(path)
     T = unit(np.gradient(path, axis=0))
     O = unit(path - S.c) if out is None else out

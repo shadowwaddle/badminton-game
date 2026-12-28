@@ -16,6 +16,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@fontsource-variable/fraunces": "^6.0.1",
     "prettier": "^3.10.3",
     "vite": "^8.4.5"
   }

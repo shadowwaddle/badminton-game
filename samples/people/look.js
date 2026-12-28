@@ -13,6 +13,10 @@ export async function load(url) {
         put = (name, at, k) => g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(bin, at, p.n * k), k)),
         slim = (name, at, Kind) => g.setAttribute(name, new THREE.BufferAttribute(new Kind(bin, at, p.n * 4), 4, true));
       put('position', p.v, 3);
+      if (p.si) {
+        g.setAttribute('si', new THREE.BufferAttribute(new Uint8Array(bin, p.si, p.n * 4), 4));
+        g.setAttribute('sw', new THREE.BufferAttribute(new Uint8Array(bin, p.sw, p.n * 4), 4, true));
+      }
       if (p.small) {
         slim('normal', p.nrm, Int8Array);
         slim('real', p.real, Int8Array);
@@ -40,24 +44,45 @@ export const LIGHT = {
   uMap: { value: null },
   uAt: { value: new THREE.Matrix4() },
   uTexel: { value: 1 / 4096 },
+  uLift: { value: 0.0035 }, // how far off its own surface a point asks for light: more for a coarse shadow
 };
 const NOISE = `float h3(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }`;
 const KIND = { skin: 0, eye: 1, ink: 2, cloth: 3, hair: 4, hard: 5 };
-export function material(kind, id = Math.random()) {
+// Bodies that move: up to four bones share each point.
+const BEND = `#ifdef MOVES
+uniform mat4 uBones[32]; in vec4 si, sw;
+mat4 bend() { return uBones[int(si.x)] * sw.x + uBones[int(si.y)] * sw.y + uBones[int(si.z)] * sw.z + uBones[int(si.w)] * sw.w; }
+#else
+mat4 bend() { return mat4(1.); }
+#endif`;
+// What throws a shadow, drawn from where the sun is.
+export const shadowOf = bones =>
+  new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    side: THREE.DoubleSide,
+    colorWrite: false,
+    uniforms: { uBones: { value: bones } },
+    defines: { MOVES: 1 },
+    vertexShader: `${BEND}
+    void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * bend() * vec4(position, 1.); }`,
+    fragmentShader: `precision mediump float; out vec4 o; void main() { o = vec4(1.); }`,
+  });
+export function material(kind, id = Math.random(), bones = null) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     side: THREE.DoubleSide,
-    uniforms: { ...LIGHT, uId: { value: id } },
-    defines: { KIND: KIND[kind] },
+    uniforms: { ...LIGHT, uId: { value: id }, ...(bones && { uBones: { value: bones } }) },
+    defines: { KIND: KIND[kind], ...(bones && { MOVES: 1 }) },
     vertexShader: `in vec3 tone, real; out vec3 vC, vN, vR, vP, vW; out vec2 vU; flat out float vK;
-    void main() { vC = tone; vU = uv; vK = uv.y; vP = position; vR = normalize(mat3(modelMatrix) * real); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    ${BEND}
+    void main() { vC = tone; vU = uv; vK = uv.y; vP = position; mat4 m = modelMatrix * bend(); vR = normalize(mat3(m) * real); vN = normalize(mat3(m) * normal); vec4 w = m * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `precision highp float; in vec3 vC, vN, vR, vP, vW; in vec2 vU; flat in float vK; layout(location = 0) out vec4 col; layout(location = 1) out vec4 info;
-    uniform vec3 uSun, uBack, uLit, uShade, uRim; uniform sampler2D uMap; uniform mat4 uAt; uniform float uTexel, uId;
+    uniform vec3 uSun, uBack, uLit, uShade, uRim; uniform sampler2D uMap; uniform mat4 uAt; uniform float uTexel, uId, uLift;
     ${NOISE}
     float open_(vec3 n, vec3 dir) { // how much of the light gets here
-      vec4 p = uAt * vec4(vW + n * .0035 + dir * .003, 1.); vec3 q = p.xyz / p.w * .5 + .5; float s = 0.;
-      for (int i = 0; i < 16; i++) { float a = float(i) * 2.4, r = sqrt(float(i) + .5) * .55; vec2 o = vec2(cos(a), sin(a)) * r * uTexel * 1.6; s += step(q.z - .0006, texture(uMap, q.xy + o).r); }
+      vec4 p = uAt * vec4(vW + n * uLift + dir * uLift, 1.); vec3 q = p.xyz / p.w * .5 + .5; float s = 0., f = clamp(dot(n, dir), .12, 1.), slant = .0006 + (uLift - .0035) * .1 * sqrt(1. - f * f) / f;
+      for (int i = 0; i < 16; i++) { float a = float(i) * 2.4, r = sqrt(float(i) + .5) * .55; vec2 o = vec2(cos(a), sin(a)) * r * uTexel * 1.6; s += step(q.z - slant, texture(uMap, q.xy + o).r); }
       return s / 16.; }
     void main() {
       vec3 n = normalize(vN), eye = normalize(cameraPosition - vW), flat_ = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -149,18 +174,22 @@ export class Easel {
   draw(scene, camera, centre, radius, to = null) {
     const { r, sun } = this;
     Object.assign(sun, { left: -radius, right: radius, top: radius, bottom: -radius });
-    sun.position.copy(centre).addScaledVector(LIGHT.uSun.value, 5);
+    sun.position.copy(centre).addScaledVector(LIGHT.uSun.value, this.away ?? 5);
     sun.lookAt(centre);
     sun.updateProjectionMatrix();
     sun.updateMatrixWorld();
     LIGHT.uAt.value.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse);
     const bg = scene.background;
     scene.background = null;
-    scene.overrideMaterial = this.dark;
+    const bent = [];
+    scene.traverse(m => m.userData.dark && bent.push(m));
+    if (bent.length) for (const m of bent) [m.material, m.userData.lit] = [m.userData.dark, m.material];
+    else scene.overrideMaterial = this.dark;
     r.setRenderTarget(this.map);
     r.clear();
     r.render(scene, sun);
     scene.overrideMaterial = null;
+    for (const m of bent) m.material = m.userData.lit;
     r.setRenderTarget(this.pic);
     r.setClearColor(0, 0);
     r.clear();
@@ -186,7 +215,8 @@ void main() {
   for (int k = 0; k < 4; k++) { vec2 o = (k == 0 ? vec2(1, 0) : k == 1 ? vec2(0, 1) : k == 2 ? vec2(.7, .7) : vec2(.7, -.7)) * d; float a = z(p + o), b = z(p - o); vec4 ia = texture2D(uInfo, p + o), ib = texture2D(uInfo, p - o);
     br = max(br, (a + b - 2. * here) / here); idd = max(idd, max(abs(ia.a - ib.a) > .0005 ? 1. : 0., 0.)); nn = max(nn, 1. - dot(normalize(ia.xyz * 2. - 1. + 1e-4), normalize(ib.xyz * 2. - 1. + 1e-4))); }
   float body = step(.001, c.a), any = 0.; for (int k = 0; k < 4; k++) { vec2 o = (k == 0 ? vec2(1, 0) : k == 1 ? vec2(-1, 0) : k == 2 ? vec2(0, 1) : vec2(0, -1)) * d; any = max(any, texture2D(uPic, p + o).a); }
-  ink = max(smoothstep(.004, .012, br), max(idd * .85, smoothstep(.3, .7, nn) * .8)) * body;
+  // (things drawn without a facing, like the birdie, get no ink on them)
+  ink = step(.02, dot(i.xyz, i.xyz)) * max(smoothstep(.004, .012, br), max(idd * .85, smoothstep(.3, .7, nn) * .8)) * body;
   // paper: a sky with broad brush marks
   vec2 q = p * vec2(1. , 1.) ; float w = n3(vec3(q.x * 3., q.y * 9., uSeed)) * .6 + n3(vec3(q.x * 9., q.y * 34., uSeed + 4.)) * .4;
   vec3 bg = mix(uLow, uTop, smoothstep(.0, 1., p.y + (w - .5) * .35)); bg = mix(bg, uAccent, smoothstep(.56, .74, n3(vec3(q.x * 2.2 + 3., q.y * 3.2, uSeed + 9.)) * .75 + w * .25) * .28);
