@@ -42,7 +42,7 @@
   gap: 0.7rem;
   padding: 0.4rem 0.5rem;
   border-radius: var(--r-l);
-  background: rgb(14 34 45 / 0.84);
+  background: rgb(10 15 27 / 0.84);
   z-index: 3;
 }
 #tu-panel .face {
@@ -62,7 +62,7 @@
   height: 7px;
   margin-left: 3px;
   border-radius: 50%;
-  background: rgb(251 244 228 / 0.24);
+  background: rgb(243 247 250 / 0.24);
 }
 #tu-panel small i.on {
   background: var(--good);
@@ -74,7 +74,7 @@
   color: var(--good);
 }
 #tu-panel .bad {
-  color: var(--sand);
+  color: var(--ice);
 }
 #tu-panel button {
   pointer-events: auto;
@@ -115,15 +115,15 @@
   content: '';
   position: absolute;
   inset: -58px;
-  border: 2px solid rgb(251 244 228 / 0.34);
+  border: 2px solid rgb(243 247 250 / 0.34);
   border-radius: 50%;
 }
 #tu-thumb i {
   position: absolute;
   inset: -27px;
   border-radius: 50%;
-  background: rgb(251 244 228 / 0.85);
-  box-shadow: 0 0 0 5px rgb(251 244 228 / 0.25);
+  background: rgb(243 247 250 / 0.85);
+  box-shadow: 0 0 0 5px rgb(243 247 250 / 0.25);
   animation: tu-drag 1.9s infinite;
 }
 #tu-thumb.up i {
@@ -161,7 +161,7 @@
   70% {
     transform: none;
     opacity: 1;
-    background: var(--sand);
+    background: var(--ice);
   }
   82%,
   100% {

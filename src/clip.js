@@ -131,15 +131,15 @@ function hear(e, rival) {
 }
 
 // ---- what is written over it. Kept away from the bottom and the right edge, where the apps put their own buttons.
-const DEEP = '#0e222d',
-  FOAM = '#fbf4e4',
-  SAND = '#ecd3a1',
-  CORAL = '#ee8166';
-function words(text, x, y, size, { colour = FOAM, align = 'left', weight = 480, most = W - 120 } = {}) {
-  pen.font = `${weight} ${size}px 'Fraunces Variable', Georgia, serif`;
+const DEEP = '#0a0f1b',
+  FOAM = '#f3f7fa',
+  ICE = '#a9cfe8',
+  RED = '#e0525c';
+function words(text, x, y, size, { colour = FOAM, align = 'left', weight = 500, most = W - 120 } = {}) {
+  pen.font = `${weight} ${size}px 'Shippori Mincho B1', Georgia, serif`;
   pen.letterSpacing = `${size * -0.02}px`;
   pen.textAlign = align;
-  pen.shadowColor = 'rgb(10 28 38 / 0.8)';
+  pen.shadowColor = 'rgb(6 10 20 / 0.8)';
   pen.shadowBlur = size * 0.24;
   pen.fillStyle = colour;
   pen.fillText(text, x, y, most);
@@ -147,9 +147,9 @@ function words(text, x, y, size, { colour = FOAM, align = 'left', weight = 480, 
 }
 // the soft dark shape that the score is written on, too
 function plate(x, y, w, h) {
-  pen.fillStyle = 'rgb(14 34 45 / 0.78)';
+  pen.fillStyle = 'rgb(10 15 27 / 0.78)';
   pen.beginPath();
-  pen.roundRect(x, y, w, h, [34, 28, 38, 26]);
+  pen.roundRect(x, y, w, h, 8);
   pen.fill();
 }
 // the shuttle of the loading screen, drawn on a grid of 24
@@ -164,10 +164,10 @@ function logo(x, y, k) {
   pen.scale(k, k);
   pen.fillStyle = FOAM;
   pen.fill(FEATHERS);
-  pen.strokeStyle = '#7f9ba3';
+  pen.strokeStyle = '#7f90a8';
   pen.lineWidth = 0.9;
   pen.stroke(RIBS);
-  pen.fillStyle = CORAL;
+  pen.fillStyle = RED;
   pen.fill(CORK);
   pen.restore();
 }
@@ -180,16 +180,16 @@ function paint(clip, t, out) {
   words('Feather', 164, 272, 84, { weight: 420 });
   if (since < 0 && shots > 3) {
     const text = `Shot ${shots}`;
-    pen.font = "480 58px 'Fraunces Variable', Georgia, serif";
+    pen.font = "500 58px 'Shippori Mincho B1', Georgia, serif";
     plate(48, 324, 52 + pen.measureText(text).width, 90);
-    words(text, 74, 388, 58, { colour: SAND });
+    words(text, 74, 388, 58, { colour: ICE });
   }
   if (since >= 0 && !out) {
     const pop = 1 + 0.35 * Math.exp(-since * 26), // it lands with the hit
       y = 560; // over the wall, clear of the players
     words(clip.final.name, W / 2, y, 168 * pop, { align: 'center', weight: 360 });
     if (clip.final.kmh > 150)
-      words(`${clip.final.kmh} km/h`, W / 2, y + 140, 112 * pop, { colour: SAND, align: 'center', weight: 420 });
+      words(`${clip.final.kmh} km/h`, W / 2, y + 140, 112 * pop, { colour: ICE, align: 'center', weight: 420 });
   }
   if (!out) return;
   pen.globalAlpha = Math.min(0.88, out * 4);
@@ -199,7 +199,7 @@ function paint(clip, t, out) {
   logo(W / 2 - 132, 620, 11);
   words('Feather', W / 2, 1110, 250, { align: 'center', weight: 340 });
   words(`${clip.names[0]} ${clip.end.score[0]} – ${clip.end.score[1]} ${clip.names[1]}`, W / 2, 1230, 68, {
-    colour: SAND,
+    colour: ICE,
     align: 'center',
   });
   pen.globalAlpha = 1;
@@ -271,7 +271,7 @@ async function open(clip) {
   const me = (now = { clip, was: { scene: S.scene, kits: wearing(), venue: hall.now() }, file: null, url: null });
   unlock();
   await cover({ title: 'Your clip', least: 500 }, async () => {
-    await Promise.all([340, 480].map(w => document.fonts.load(`${w} 40px 'Fraunces Variable'`)));
+    await Promise.all([500, 700].map(w => document.fonts.load(`${w} 40px 'Shippori Mincho B1'`)));
     clip.kits.forEach((k, i) => dress(i, k));
     hall.venue(clip.venue);
     film([W, H]);

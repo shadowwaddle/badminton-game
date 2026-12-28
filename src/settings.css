@@ -36,7 +36,7 @@
   flex: 1;
   min-width: 0;
   padding: 0.3rem 0.5rem 0.6rem 0;
-  overflow-y: auto;
+  overflow: hidden auto;
   -webkit-overflow-scrolling: touch;
 }
 .st-row {
@@ -124,7 +124,7 @@
   margin-top: -10px;
   border-radius: 50%;
   background: var(--foam);
-  box-shadow: 0 1px 6px rgb(8 22 30 / 0.5);
+  box-shadow: 0 1px 6px rgb(6 10 20 / 0.5);
   appearance: none;
   -webkit-appearance: none;
 }
@@ -147,7 +147,7 @@
 }
 #tips li {
   padding: 0.42rem 0;
-  border-bottom: 1px solid rgb(251 244 228 / 0.09);
+  border-bottom: 1px solid rgb(243 247 250 / 0.09);
   color: var(--mist);
 }
 #tips li b {

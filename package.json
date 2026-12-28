@@ -11,7 +11,7 @@
     "phone": "vite --host"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^6.0.1",
+    "@fontsource/shippori-mincho-b1": "^6.0.0",
     "peerjs": "^1.5.5",
     "three": "^0.188.0"
   },

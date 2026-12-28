@@ -1,9 +1,9 @@
 // The places Feather is played in. All of them are real sports halls, drawn in the same way; each has its own plan, paint and light.
-// Colours: deep teal, slate, foam white and sand, with coral for what matters.
+// Colours: deep teal, slate, foam white and sand, with a deep red for what matters.
 const INK = 0x23475a,
   TEAL = 0x4e8690,
   SAND = 0xd9c4a0,
-  CORAL = 0xd9694c,
+  RED = 0xa63d45,
   FOAM = 0xf6efdf;
 
 // How a place is lit, calm and at the height of a match. key: under the lamps. far: everywhere else. pane: what the windows let in.
@@ -20,7 +20,7 @@ const NIGHT = {
 const club = {
   // half the width, both ends, the height of the walls and of the roof's ridge. The highest lift there is goes up 11.5 m: all steel stays above 12.
   room: { x: 10.4, back: -14, front: 14.6, eave: 12.3, ridge: 14.2 },
-  wall: { kind: 'block', top: 0xb9c7c6, low: 0x7f9ca1, rail: CORAL, wood: 0xb99a74, base: INK },
+  wall: { kind: 'block', top: 0xb9c7c6, low: 0x7f9ca1, rail: RED, wood: 0xb99a74, base: INK },
   roof: 0xc9cfcb,
   steel: 0x6d7f86,
   pitched: true,
@@ -40,7 +40,7 @@ const club = {
   lamps: { rows: [-3.9, 3.9], y: 9.8, n: 5, gap: 3.5 },
   score: { x: -5.2, y: 5.05, w: 3.5, title: '' },
   doors: [-7.4, 7.4],
-  flags: { x: [3.6, 5.4, 7.2], y: 4.85, words: ['', '', ''], paint: [INK, CORAL, TEAL], front: [SAND, FOAM, FOAM] },
+  flags: { x: [3.6, 5.4, 7.2], y: 4.85, words: ['', '', ''], paint: [INK, RED, TEAL], front: [SAND, FOAM, FOAM] },
   boards: null, // low boards round the court: [ground, letters, words]
   lit: 0, // how much light of their own the boards have
   judges: false,
@@ -74,7 +74,7 @@ export const THEMES = {
       y: 4.7,
       small: true,
       words: ['TRACK', 'CHESS', 'SWIM'],
-      paint: [INK, CORAL, TEAL],
+      paint: [INK, RED, TEAL],
       front: [SAND, FOAM, FOAM],
     },
     hoops: true,
@@ -126,7 +126,7 @@ export const THEMES = {
   academy: {
     ...club,
     room: { x: 18, back: -14.5, front: 17, eave: 13, ridge: 13 },
-    wall: { kind: 'panel', top: 0xe1e6e4, low: 0xc3d0d0, rail: CORAL, wood: 0xcdb692, base: 0x3f5662 },
+    wall: { kind: 'panel', top: 0xe1e6e4, low: 0xc3d0d0, rail: RED, wood: 0xcdb692, base: 0x3f5662 },
     roof: 0xe2e6e4,
     steel: 0xb3c0c3,
     pitched: false,
@@ -145,7 +145,7 @@ export const THEMES = {
       x: [3.4, 4.9, 6.4],
       y: 4.9,
       words: ['FEET', 'TOUCH', 'NERVE'],
-      paint: [INK, TEAL, CORAL],
+      paint: [INK, TEAL, RED],
       front: [FOAM, FOAM, FOAM],
     },
     chair: 0x6f8f99,
@@ -156,7 +156,7 @@ export const THEMES = {
   national: {
     ...club,
     room: { x: 15.5, back: -17, front: 18, eave: 12.6, ridge: 14.6 },
-    wall: { kind: 'panel', top: 0x5a7188, low: 0x3d566e, rail: CORAL, wood: null, base: 0x1c3044 },
+    wall: { kind: 'panel', top: 0x5a7188, low: 0x3d566e, rail: RED, wood: null, base: 0x1c3044 },
     roof: 0x3a4a5a,
     steel: 0x55687a,
     sun: false,
@@ -175,12 +175,12 @@ export const THEMES = {
       x: [-10.4, -8.4, -6.4, 6.4, 8.4, 10.4],
       y: 7.4,
       words: ['WEST', 'COAST', 'LAKES', 'SOUTH', 'HILLS', 'CITY'],
-      paint: [INK, CORAL, TEAL, TEAL, CORAL, INK],
+      paint: [INK, RED, TEAL, TEAL, RED, INK],
       front: [SAND, FOAM, FOAM, FOAM, FOAM, SAND],
     },
     boards: [
       ['#1c3044', '#f6efdf', 'NATIONAL CHAMPIONSHIPS'],
-      ['#d9694c', '#fff6ea', 'FEATHER SHUTTLES'],
+      ['#a63d45', '#fff6ea', 'FEATHER SHUTTLES'],
       ['#e9e4d6', '#1c3044', 'LIGHT ON YOUR FEET'],
       ['#4e8690', '#f6efdf', 'LIVE TONIGHT'],
     ],
@@ -215,7 +215,7 @@ export const THEMES = {
     boards: [
       ['#12283c', '#8fe6dc', 'WORLD TOUR'],
       ['#17747a', '#ffffff', 'FEATHER SHUTTLES'],
-      ['#d9694c', '#fff6ea', 'PLAY THE NEXT ONE'],
+      ['#a63d45', '#fff6ea', 'PLAY THE NEXT ONE'],
       ['#12283c', '#f6efdf', 'LIVE ON EVERY SCREEN'],
     ],
     lit: 0.95,

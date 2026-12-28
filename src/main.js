@@ -1,4 +1,5 @@
-import '@fontsource-variable/fraunces/soft.css';
+import '@fontsource/shippori-mincho-b1/latin-500.css';
+import '@fontsource/shippori-mincho-b1/latin-700.css';
 import * as THREE from 'three';
 import { Game, PACE, HOLD } from './game.js';
 import { LEVELS } from './ai.js';
@@ -36,6 +37,7 @@ import { handle, card } from './effects.js';
 import * as juice from './juice.js';
 import { openSettings, closeSettings, onLearn } from './settings.js';
 import { FX } from './surface.js';
+import { stroke, follow } from './stroke.js';
 import { cover, ready } from './loading.js';
 import { KEEP } from './rallies.js';
 import { rallies, offered, tick as clipTick, drop as dropClip, able as filming } from './clip.js';
@@ -78,7 +80,9 @@ let foe = opts.level, // the other side's name
 // The front page: the two of them play on behind it. Exhibition has a page of its own.
 function front(page) {
   for (const id of ['home', 'versus']) $(id).hidden = id !== page;
+  stroke($(page).querySelector('.main'));
 }
+follow($('home').querySelector('nav'), unlock);
 // somebody new across the net each time
 const rival = () => dress(1, dressed(randomLook(), { play: PLAYS[(Math.random() * PLAYS.length) | 0] }));
 rival();

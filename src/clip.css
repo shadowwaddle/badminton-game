@@ -8,15 +8,15 @@
   justify-content: center;
   gap: clamp(20px, 6vw, 70px);
   padding: var(--t) var(--r) var(--b) var(--l);
-  background: radial-gradient(ellipse 90% 110% at 40% 40%, #1d4657, #0e222d);
+  background: radial-gradient(ellipse 90% 110% at 40% 40%, #1a2744, #0a0f1b);
   animation: fade 0.18s;
 }
 .cl-film {
   height: 100%;
   aspect-ratio: 9 / 16;
-  border-radius: 18px 15px 20px 14px / 15px 20px 14px 18px;
+  border-radius: var(--r-l);
   overflow: hidden;
-  background: #0a1a22;
+  background: #070b14;
 }
 .cl-film canvas,
 .cl-film video {
@@ -64,7 +64,7 @@
 }
 #clip.can [data-c='share'],
 #clip.done:not(.can) [data-c='save'] {
-  background-color: var(--coral);
+  background-color: var(--foam);
   color: var(--ink);
   font-weight: 600;
 }

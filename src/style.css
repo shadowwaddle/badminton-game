@@ -1,26 +1,26 @@
 /* The look of every screen: colours, lettering, shapes and the pieces that screens are built from. Each screen's own file only arranges them.
    Pieces: button (.main .plain .on .back), .seg, .pane, .head, .item, .chip, .meter, .face, .note, .field, .dialog, .toast */
 :root {
-  /* deep water for the ground, foam for words, coral for the one thing that matters */
-  --deep: #0e222d;
-  --ink: #10242f;
-  --slate: #17384a;
-  --pane: rgb(21 50 64 / 0.95);
-  --veil: linear-gradient(90deg, rgb(13 32 43 / 0.95), rgb(13 32 43 / 0.84));
-  --glass: rgb(14 34 45 / 0.86);
-  --well: rgb(251 244 228 / 0.065);
-  --well-2: rgb(251 244 228 / 0.13);
-  --line: rgb(251 244 228 / 0.16);
-  --foam: #fbf4e4;
-  --mist: #bccfd3;
-  --sand: #ecd3a1;
-  --coral: #ee8166;
+  /* a night of dark ink for the ground, snow for words and for what is chosen, a little ice, and red only for the other side and for warnings */
+  --deep: #0a0f1b;
+  --ink: #0c1322;
+  --slate: #1b2740;
+  --pane: rgb(20 29 48 / 0.95);
+  --veil: linear-gradient(90deg, rgb(10 15 27 / 0.95), rgb(10 15 27 / 0.84));
+  --glass: rgb(10 15 27 / 0.86);
+  --well: rgb(243 247 250 / 0.065);
+  --well-2: rgb(243 247 250 / 0.13);
+  --line: rgb(243 247 250 / 0.16);
+  --foam: #f3f7fa;
+  --mist: #a9b8ca;
+  --ice: #a9cfe8;
+  --red: #e0525c;
   --good: #93dcbc;
-  --bad: #f8a993;
+  --bad: #f5a3a3;
   --violet: #c9bcf5;
 
-  /* lettering: a soft serif for names, titles and scores; the device's own plain letters for reading */
-  --soft: 'Fraunces Variable', Georgia, serif;
+  /* lettering: a Japanese book serif (Shippori Mincho) for names, titles and scores; the device's own plain letters for reading */
+  --soft: 'Shippori Mincho B1', Georgia, serif;
   --plain: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
   --t1: clamp(3.4rem, 20vh, 8.4rem);
   --t2: 2rem;
@@ -29,10 +29,9 @@
   --t5: 0.94rem;
   --t6: 0.84rem;
 
-  /* shapes as if cut by hand: no corner quite like the next */
-  --r-s: 11px 9px 12px 8px / 9px 12px 8px 11px;
-  --r-m: 17px 14px 19px 13px / 14px 19px 13px 17px;
-  --r-l: 26px 21px 28px 19px / 21px 28px 19px 26px;
+  --r-s: 3px;
+  --r-m: 4px;
+  --r-l: 6px;
 
   --gap: 0.5rem;
   --fast: 0.16s;
@@ -69,9 +68,6 @@ body {
 body {
   color: var(--foam);
   font: 450 var(--t5) / 1.35 var(--plain);
-  font-variation-settings:
-    'SOFT' 100,
-    'WONK' 0;
   -webkit-text-size-adjust: 100%;
   user-select: none;
   -webkit-user-select: none;
@@ -134,7 +130,7 @@ strong {
 }
 em {
   font-style: normal;
-  color: var(--sand);
+  color: var(--ice);
 }
 small {
   font-size: var(--t6);
@@ -169,8 +165,7 @@ button {
   border-radius: var(--r-m);
   background: var(--well-2);
   color: var(--foam);
-  font: 500 var(--t4) / 1.1 var(--soft);
-  font-variation-settings: inherit;
+  font: 600 var(--t4) / 1.1 var(--soft);
   cursor: pointer;
   transition:
     background-color var(--fast),
@@ -180,7 +175,7 @@ button {
 }
 @media (hover: hover) {
   button:not(:disabled):hover {
-    background-color: rgb(251 244 228 / 0.2);
+    background-color: rgb(243 247 250 / 0.2);
   }
 }
 button:not(:disabled):active {
@@ -202,29 +197,59 @@ button small {
   font: 450 0.8rem/1.15 var(--plain);
   color: var(--mist);
 }
-/* the one thing to do on this screen */
-button.main {
-  background-color: var(--coral);
-  color: var(--ink);
-  font-weight: 600;
-}
-button.main small {
-  color: inherit;
-}
-/* chosen */
-button.on {
+/* the one thing to do on this screen, and what is chosen among a few, lie on a stroke of the brush (src/stroke.js makes it travel) */
+button:is(.main, .on) {
   background-color: var(--foam);
   color: var(--ink);
 }
-button.on small {
-  color: #3d5763;
+button:is(.main, .on) small {
+  color: inherit;
+}
+button.main,
+:is(.seg, .mk-opts, #settings nav) > button.on {
+  background: none;
+}
+:where(button.main, .seg > button, .mk-opts > button, #settings nav > button) {
+  position: relative;
+}
+:where(button.main, .seg, .mk-opts, #settings nav, #menu nav) {
+  isolation: isolate;
+}
+button.main::before,
+:is(.seg, .mk-opts, #settings nav) > button.on::before {
+  content: '';
+  position: absolute;
+  inset: -5% -7% -7% -2%;
+  z-index: -1;
+  background: var(--foam);
+  -webkit-mask: url(brush.svg) 0 0 / 100% 100%;
+  mask: url(brush.svg) 0 0 / 100% 100%;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+/* on its way it lies over the words and turns them: dark where it covers them, light where it does not */
+:is(.seg, .mk-opts, #settings nav, #menu nav) > button {
+  transition: opacity var(--fast);
+}
+.sliding > button:not(.done),
+.sliding > button:not(.done) small {
+  color: var(--foam) !important;
+}
+.sliding > button::before {
+  z-index: 1 !important;
+  mix-blend-mode: difference;
+}
+/* in a group the stroke has to stay beneath every word, so its buttons may not be layers of their own */
+:is(.seg, .mk-opts, #settings nav, #menu nav) > button:not(:disabled):active {
+  transform: none;
 }
 @media (hover: hover) {
-  button.main:not(:disabled):hover {
-    background-color: #f59479;
-  }
   button.on:not(:disabled):hover {
     background-color: #fff;
+  }
+  button.main:not(:disabled):hover,
+  :is(.seg, .mk-opts, #settings nav) > button:not(:disabled):hover {
+    background: none;
   }
 }
 button.plain {
@@ -265,8 +290,7 @@ button.back::before {
   display: flex;
   gap: 2px;
   padding: 3px;
-  border-radius: var(--r-m);
-  background: var(--well);
+  border-bottom: 1px solid var(--line);
 }
 .seg > button {
   flex: 1;
@@ -278,9 +302,6 @@ button.back::before {
 }
 .seg > button:not(.on) {
   color: var(--mist);
-}
-.seg > button.on {
-  background-color: var(--foam);
 }
 
 /* ---- surfaces */
@@ -319,7 +340,7 @@ button.back::before {
 }
 .item.mine {
   background: var(--well-2);
-  box-shadow: inset 0 0 0 1.5px rgb(251 244 228 / 0.42);
+  box-shadow: inset 0 0 0 1.5px rgb(243 247 250 / 0.42);
 }
 .chip {
   display: inline-block;
@@ -348,7 +369,7 @@ button.back::before {
   background: linear-gradient(90deg, var(--fill, var(--foam)) calc(var(--n) * 10%), var(--well-2) 0);
 }
 .meter.foe {
-  --fill: var(--coral);
+  --fill: var(--red);
 }
 .field {
   width: 100%;
@@ -358,20 +379,19 @@ button.back::before {
   padding: 0.3rem 0.9rem;
   border: 0;
   border-radius: var(--r-m);
-  background: rgb(6 18 25 / 0.55);
+  background: rgb(4 7 15 / 0.55);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--foam);
   font: 480 max(1.1rem, 16px) / 1.2 var(--soft);
-  font-variation-settings: inherit;
   user-select: text;
   -webkit-user-select: text;
 }
 .field::placeholder {
-  color: #93abb2;
+  color: #8d9db3;
   opacity: 1;
 }
 .field.bad {
-  box-shadow: inset 0 0 0 2px var(--coral);
+  box-shadow: inset 0 0 0 2px var(--red);
 }
 /* a card over whatever is behind it */
 .over {
@@ -379,8 +399,8 @@ button.back::before {
   inset: 0;
   display: flex;
   padding: var(--t) var(--r) var(--b) var(--l);
-  background: radial-gradient(ellipse at 50% 50%, rgb(11 27 36 / 0.72), rgb(11 27 36 / 0.5));
-  overflow: auto;
+  background: radial-gradient(ellipse at 50% 50%, rgb(8 12 22 / 0.72), rgb(8 12 22 / 0.5));
+  overflow: hidden auto;
   animation: fade 0.18s;
 }
 .dialog {
@@ -388,7 +408,7 @@ button.back::before {
   margin: auto;
   padding: 1.15rem 1.4rem 1.25rem;
   border-radius: var(--r-l);
-  background: #153240;
+  background: #141d30;
   animation: rise 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 .dialog h1 {
@@ -447,11 +467,11 @@ button.back::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 55%, transparent 66%, rgb(8 22 30 / 0.34) 122%);
+  background: radial-gradient(ellipse at 50% 55%, transparent 66%, rgb(6 10 20 / 0.34) 122%);
 }
 /* paused, or over: the hall steps back */
 #hud:has(#choices:not([hidden]))::before {
-  background: radial-gradient(ellipse at 50% 55%, rgb(11 27 36 / 0.66), rgb(11 27 36 / 0.5));
+  background: radial-gradient(ellipse at 50% 55%, rgb(8 12 22 / 0.66), rgb(8 12 22 / 0.5));
 }
 #score,
 #rally,
@@ -478,7 +498,7 @@ button.back::before {
   height: 6px;
   margin-right: 0;
   border-radius: 50%;
-  background: var(--sand);
+  background: var(--ice);
   opacity: 0;
   transform: scale(0);
   transition: 0.2s;
@@ -519,14 +539,14 @@ button.back::before {
 @keyframes up {
   25% {
     transform: scale(1.4);
-    color: var(--sand);
+    color: var(--ice);
   }
 }
 #foeStamina,
 #stamina {
   border-radius: 3px;
   overflow: hidden;
-  background: rgb(251 244 228 / 0.2);
+  background: rgb(243 247 250 / 0.2);
 }
 #foeStamina {
   height: 3px;
@@ -542,10 +562,10 @@ button.back::before {
   transition: background 0.3s;
 }
 .low i {
-  background: var(--sand) !important;
+  background: var(--ice) !important;
 }
 .spent i {
-  background: var(--coral) !important;
+  background: var(--red) !important;
 }
 #rally {
   position: fixed;
@@ -579,7 +599,7 @@ button.back::before {
 }
 #shot small {
   margin-left: 0.5rem;
-  color: var(--sand);
+  color: var(--ice);
   font-size: 1rem;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -590,12 +610,12 @@ button.back::before {
   border-radius: 2px;
   background: linear-gradient(
     90deg,
-    rgb(251 244 228 / 0.08),
-    rgb(251 244 228 / 0.4) 26%,
+    rgb(243 247 250 / 0.08),
+    rgb(243 247 250 / 0.4) 26%,
     var(--good) 38%,
     var(--good) 62%,
-    rgb(251 244 228 / 0.4) 74%,
-    rgb(251 244 228 / 0.08)
+    rgb(243 247 250 / 0.4) 74%,
+    rgb(243 247 250 / 0.08)
   );
 }
 #needle {
@@ -607,7 +627,7 @@ button.back::before {
   margin: -5.5px;
   border-radius: 50%;
   background: var(--foam);
-  box-shadow: 0 0 0 3px rgb(14 34 45 / 0.6);
+  box-shadow: 0 0 0 3px rgb(10 15 27 / 0.6);
 }
 #needle.go {
   animation: settle 0.32s cubic-bezier(0.2, 1.7, 0.4, 1);
@@ -643,8 +663,8 @@ button.back::before {
 }
 #stamina {
   height: 6px;
-  background: rgb(14 34 45 / 0.7);
-  box-shadow: 0 0 0 2px rgb(14 34 45 / 0.7);
+  background: rgb(10 15 27 / 0.7);
+  box-shadow: 0 0 0 2px rgb(10 15 27 / 0.7);
 }
 #call {
   position: fixed;
@@ -655,8 +675,8 @@ button.back::before {
   font: 360 clamp(2.1rem, 11.5vh, 5rem) / 1.05 var(--soft);
   letter-spacing: -0.02em;
   text-shadow:
-    0 1px 4px rgb(10 28 38 / 0.55),
-    0 2px 28px rgb(10 28 38 / 0.85);
+    0 1px 4px rgb(6 10 20 / 0.55),
+    0 2px 28px rgb(6 10 20 / 0.85);
 }
 #call small {
   display: block;
@@ -664,8 +684,8 @@ button.back::before {
   font: 480 1.16rem/1.25 var(--soft);
   letter-spacing: 0;
   text-shadow:
-    0 0 3px rgb(10 28 38 / 0.9),
-    0 1px 14px rgb(10 28 38 / 0.95);
+    0 0 3px rgb(6 10 20 / 0.9),
+    0 1px 14px rgb(6 10 20 / 0.95);
 }
 /* the halls are light, so big words bring their own dusk with them */
 #call,
@@ -678,7 +698,7 @@ button.back::before {
   position: absolute;
   z-index: -1;
   inset: -2.4rem 12%;
-  background: radial-gradient(closest-side, rgb(10 28 38 / 0.66), rgb(10 28 38 / 0.48) 45%, transparent);
+  background: radial-gradient(closest-side, rgb(6 10 20 / 0.66), rgb(6 10 20 / 0.48) 45%, transparent);
 }
 #speed:not(:empty)::before {
   inset: -1.8rem -2.4rem;
@@ -718,7 +738,7 @@ kbd {
   height: 34px;
   margin: -17px;
   border-radius: 50%;
-  border: 1.5px solid rgb(251 244 228 / 0.42);
+  border: 1.5px solid rgb(243 247 250 / 0.42);
   display: none;
 }
 #ring i {
@@ -738,7 +758,7 @@ kbd {
   box-shadow: 0 0 14px rgb(92 240 171 / 0.6);
 }
 #ring.late i {
-  border-color: var(--coral);
+  border-color: var(--red);
 }
 #ring.hold {
   border-color: transparent;
@@ -806,16 +826,15 @@ kbd {
   gap: 0.6rem;
   animation: fade 0.18s;
 }
+#choices button:not(.main) {
+  background-color: rgb(17 25 42 / 0.94);
+}
 #choices button {
   flex: 1;
   min-height: 52px;
-  background-color: rgb(18 44 57 / 0.94);
 }
 #choices #again {
   flex-basis: 100%;
-  background-color: var(--coral);
-  color: var(--ink);
-  font-weight: 600;
   font-size: 1.2rem;
 }
 
@@ -831,8 +850,8 @@ kbd {
   height: 184px;
   margin: -92px;
   border-radius: 50%;
-  background: radial-gradient(rgb(14 34 45 / 0.08), rgb(14 34 45 / 0.4));
-  box-shadow: inset 0 0 0 1.5px rgb(251 244 228 / 0.32);
+  background: radial-gradient(rgb(10 15 27 / 0.08), rgb(10 15 27 / 0.4));
+  box-shadow: inset 0 0 0 1.5px rgb(243 247 250 / 0.32);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s;
@@ -849,28 +868,28 @@ kbd {
   height: 58px;
   margin: -29px;
   border-radius: 50%;
-  background: rgb(251 244 228 / 0.88);
-  box-shadow: 0 3px 14px rgb(8 22 30 / 0.35);
+  background: rgb(243 247 250 / 0.88);
+  box-shadow: 0 3px 14px rgb(6 10 20 / 0.35);
 }
 .stick.right::before {
   content: '';
   position: absolute;
   inset: 38px;
   border-radius: 50%;
-  background: rgb(251 244 228 / 0.1);
-  box-shadow: inset 0 0 0 1.5px rgb(251 244 228 / 0.32);
+  background: rgb(243 247 250 / 0.1);
+  box-shadow: inset 0 0 0 1.5px rgb(243 247 250 / 0.32);
 }
 .stick.right::after {
   content: '';
   position: absolute;
   inset: -9px;
   border-radius: 50%;
-  background: conic-gradient(var(--sand) var(--power, 0deg), transparent 0);
+  background: conic-gradient(var(--ice) var(--power, 0deg), transparent 0);
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
   mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
 }
 .stick.right i {
-  background: var(--coral);
+  background: var(--ice);
 }
 /* the name of the shot, over the stick */
 .stick b {
@@ -882,8 +901,8 @@ kbd {
   font: 440 34px/1 var(--soft);
   letter-spacing: -0.01em;
   text-shadow:
-    0 1px 3px rgb(10 28 38 / 0.7),
-    0 1px 16px rgb(10 28 38 / 0.9);
+    0 1px 3px rgb(6 10 20 / 0.7),
+    0 1px 16px rgb(6 10 20 / 0.9);
 }
 .stick.left {
   width: 144px;
@@ -900,7 +919,7 @@ kbd {
   position: absolute;
   inset: 32px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgb(251 244 228 / 0.28);
+  box-shadow: inset 0 0 0 1.5px rgb(243 247 250 / 0.28);
 }
 .stick.left.push::after {
   box-shadow: inset 0 0 0 2px var(--good);
@@ -929,11 +948,11 @@ kbd {
 }
 /* the legs are loading for a big jump */
 .stick.left.charge i {
-  background: conic-gradient(var(--sand) var(--charge, 0deg), rgb(251 244 228 / 0.66) 0);
+  background: conic-gradient(var(--ice) var(--charge, 0deg), rgb(243 247 250 / 0.66) 0);
 }
 .stick.left.full i {
   background: var(--good);
-  box-shadow: 0 0 0 4px rgb(14 34 45 / 0.5);
+  box-shadow: 0 0 0 4px rgb(10 15 27 / 0.5);
 }
 .stick.left.full b::before {
   content: 'Let go';
@@ -944,8 +963,8 @@ kbd {
 @keyframes flash {
   from {
     box-shadow:
-      inset 0 0 0 4px var(--sand),
-      0 0 26px var(--sand);
+      inset 0 0 0 4px var(--ice),
+      0 0 26px var(--ice);
   }
 }
 

@@ -29,19 +29,19 @@
 .cr-coins {
   font: 480 1.15rem/1 var(--soft);
   font-variant-numeric: lining-nums;
-  color: var(--sand);
+  color: var(--ice);
   white-space: nowrap;
 }
 .badge {
   flex: none;
   padding: 0.28rem 0.7rem 0.34rem;
   border-radius: var(--r-s);
-  background: var(--sand);
+  background: var(--ice);
   color: var(--ink);
   font: 560 1rem/1.05 var(--soft);
 }
 .badge.l2 {
-  background: var(--coral);
+  background: var(--red);
 }
 /* buttons that stay in sight at the bottom of a page that scrolls */
 :is(.cr-week, .cr-plan, .cr-end-of) > .acts:last-child {
@@ -55,7 +55,7 @@
   position: absolute;
   inset: -0.5rem 0 -0.8rem;
   z-index: -1;
-  background: linear-gradient(rgb(21 50 64 / 0), #153240 0.6rem);
+  background: linear-gradient(rgb(20 29 48 / 0), #141d30 0.6rem);
 }
 .cr-plan,
 .cr-week,
@@ -65,7 +65,7 @@
 
 /* ---- a new career */
 #career:is(.cr-new, .cr-card, .cr-result, .cr-event) {
-  overflow: auto;
+  overflow: hidden auto;
 }
 .cr-create {
   display: flex;
@@ -99,7 +99,7 @@
 
 /* ---- a page of the story: chapters, endings, the end of a season */
 #career.cr-card {
-  background: radial-gradient(ellipse 80% 90% at 50% 50%, rgb(13 32 43 / 0.94), rgb(13 32 43 / 0.7));
+  background: radial-gradient(ellipse 80% 90% at 50% 50%, rgb(10 15 27 / 0.94), rgb(10 15 27 / 0.7));
 }
 .cr-page {
   margin: auto;
@@ -111,7 +111,7 @@
   text-align: center;
 }
 .cr-page > small {
-  color: var(--sand);
+  color: var(--ice);
   font-size: var(--t5);
 }
 .cr-page h1 {
@@ -128,7 +128,7 @@
   text-wrap: pretty;
 }
 .cr-verdict {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-page > .acts {
   width: min(26rem, 100%);
@@ -161,7 +161,7 @@
 
 /* ---- somebody talks to you */
 #career.cr-event {
-  background: linear-gradient(75deg, rgb(13 32 43 / 0.88), rgb(13 32 43 / 0.72) 60%, rgb(13 32 43 / 0.55));
+  background: linear-gradient(75deg, rgb(10 15 27 / 0.88), rgb(10 15 27 / 0.72) 60%, rgb(10 15 27 / 0.55));
 }
 .cr-talk {
   margin: auto;
@@ -183,7 +183,7 @@
   padding: 1rem 1.2rem 1.1rem;
 }
 .cr-speech h3 {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-speech p {
   font: 440 1.22rem/1.28 var(--soft);
@@ -232,7 +232,7 @@
   white-space: nowrap;
 }
 .cr-cal li b {
-  color: var(--sand);
+  color: var(--ice);
   font-weight: 560;
 }
 .cr-cal li.done {
@@ -279,7 +279,7 @@
   color: var(--bad);
 }
 .cr-status .warn .meter {
-  --fill: var(--coral);
+  --fill: var(--red);
 }
 .cr-week,
 .cr-side {
@@ -288,10 +288,10 @@
   gap: 0.45rem;
   min-height: 0;
   padding: 0.6rem 0.7rem 0.7rem;
-  overflow: auto;
+  overflow: hidden auto;
 }
 .cr-week h3 span {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-now {
   align-items: center;
@@ -335,7 +335,7 @@
 }
 .cr-focus i {
   margin-left: 0.25rem;
-  color: var(--sand);
+  color: var(--ice);
   font: 0.75rem/1 var(--plain);
 }
 @media (max-width: 720px) {
@@ -386,7 +386,7 @@
   min-width: 1.15rem;
   padding: 0.08rem 0.22rem;
   border-radius: 0.6rem;
-  background: var(--coral);
+  background: var(--red);
   color: var(--ink);
   font: 700 0.75rem/1.2 var(--plain);
 }
@@ -396,7 +396,7 @@
   flex-direction: column;
   gap: 0.45rem;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden auto;
   -webkit-overflow-scrolling: touch;
 }
 .cr-side .cr-body {
@@ -439,7 +439,7 @@
   display: block;
   height: 2px;
   border-radius: 1px;
-  background: linear-gradient(90deg, var(--sand) calc(var(--p) * 100%), rgb(251 244 228 / 0.08) 0);
+  background: linear-gradient(90deg, var(--ice) calc(var(--p) * 100%), rgb(243 247 250 / 0.08) 0);
 }
 .cr-stat > b {
   font: 460 1.3rem/1 var(--soft);
@@ -456,10 +456,10 @@
   font-size: 0.95rem;
 }
 .cr-drop.on {
-  background-color: var(--coral);
+  background-color: var(--red);
 }
 .cr-points b {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-points em {
   color: var(--good);
@@ -478,7 +478,7 @@
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.22rem 0;
-  border-bottom: 1px solid rgb(251 244 228 / 0.1);
+  border-bottom: 1px solid rgb(243 247 250 / 0.1);
   color: var(--foam);
   line-height: 1.25;
 }
@@ -537,14 +537,14 @@
   flex: 1;
   min-width: 0;
   padding: 0.5rem 0.8rem 0.6rem;
-  border-radius: 6px 17px 14px 16px;
+  border-radius: 1px var(--r-l) var(--r-l) var(--r-l);
   background: var(--well);
 }
 .cr-msg.new > div {
   background: var(--well-2);
 }
 .cr-msg h4 {
-  color: var(--sand);
+  color: var(--ice);
   font-size: 0.95rem;
 }
 .cr-msg p {
@@ -590,7 +590,7 @@
   position: relative;
 }
 .cr-table li.cut + li {
-  border-top: 1.5px solid var(--sand);
+  border-top: 1.5px solid var(--ice);
   border-radius: 0 0 var(--r-s) var(--r-s);
 }
 .cr-table li.cut + li.me {
@@ -605,7 +605,7 @@
   border: 3.5px solid var(--a);
   border-bottom-color: var(--b);
   border-radius: 50%;
-  background: repeating-linear-gradient(0deg, rgb(251 244 228 / 0.28) 0 0.7px, transparent 0 4px);
+  background: repeating-linear-gradient(0deg, rgb(243 247 250 / 0.28) 0 0.7px, transparent 0 4px);
 }
 .cr-racket::after {
   content: '';
@@ -622,7 +622,7 @@
   width: 1.9rem;
   height: 0.95rem;
   margin: 0 0.13rem;
-  border-bottom: 4px solid var(--coral);
+  border-bottom: 4px solid var(--red);
   border-radius: 5px 14px 3px 3px;
   background: var(--foam);
 }
@@ -635,7 +635,7 @@
 }
 /* dark colours have to show on a dark panel */
 .item > i {
-  filter: drop-shadow(0 0 1px #fbf4e4) drop-shadow(0 0 1px #fbf4e4);
+  filter: drop-shadow(0 0 1px #f3f7fa) drop-shadow(0 0 1px #f3f7fa);
 }
 
 /* ---- before a match */
@@ -658,7 +658,7 @@
   gap: 0.5rem;
   min-height: 0;
   padding: 0.75rem 0.85rem;
-  overflow: auto;
+  overflow: hidden auto;
   font-size: var(--t6);
   line-height: 1.32;
 }
@@ -706,7 +706,7 @@
   background: var(--well);
 }
 .cr-stake.l2 {
-  background: rgb(238 129 102 / 0.17);
+  background: rgb(224 82 92 / 0.17);
 }
 .cr-stake dt {
   color: var(--good);
@@ -721,7 +721,7 @@
 .cr-quote {
   font: italic 440 1.05rem/1.28 var(--soft);
   font: 440 1.08rem/1.28 var(--soft);
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-replies {
   display: flex;
@@ -735,10 +735,10 @@
   font: 500 0.86rem/1.2 var(--plain);
 }
 .cr-replies small {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-goal b {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-goal em {
   margin-right: 0.2rem;
@@ -828,7 +828,7 @@
   display: flex;
   gap: 1.6rem;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden auto;
 }
 .cr-round {
   flex: 1;
@@ -839,7 +839,7 @@
   align-items: center;
 }
 .cr-round h4 {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-round ul {
   position: relative;
@@ -870,11 +870,11 @@
   text-overflow: ellipsis;
 }
 .cr-round li.me {
-  color: var(--sand);
+  color: var(--ice);
   font-weight: 620;
 }
 .cr-round li.out {
-  color: #9fb4ba;
+  color: #9aabc0;
 }
 .cr-s16 .cr-round ul {
   padding: 0.12rem 0.6rem;
@@ -930,7 +930,7 @@
   padding: 0.14rem 0;
 }
 .cr-lines b {
-  color: var(--sand);
+  color: var(--ice);
   font-variant-numeric: tabular-nums;
 }
 .cr-lines .cr-total {
@@ -944,10 +944,10 @@
 }
 .cr-news {
   margin-top: 0.4rem;
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-next {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-end-of .main {
   flex: 1.6;
@@ -968,7 +968,7 @@
   gap: 0.3rem 0.5rem;
   min-height: 0;
   padding: 0.9rem 0.9rem 0.8rem;
-  overflow: auto;
+  overflow: hidden auto;
 }
 .cr-ways h3 {
   font-size: 1.35rem;
@@ -998,11 +998,11 @@
   bottom: -0.1rem;
 }
 .cr-ways section > button:not(.main) {
-  background-color: #38525f;
+  background-color: #3a4760;
 }
 .cr-ways ul:not(.cr-changes) li {
   padding: 0.24rem 0;
-  border-bottom: 1px solid rgb(251 244 228 / 0.1);
+  border-bottom: 1px solid rgb(243 247 250 / 0.1);
 }
 
 @media (min-height: 600px) {
@@ -1021,7 +1021,7 @@
 
 /* ---- the break between games: the hall and the coach on the left stay in sight */
 #career.cr-break {
-  background: linear-gradient(90deg, rgb(13 32 43 / 0) 30%, rgb(13 32 43 / 0.8));
+  background: linear-gradient(90deg, rgb(10 15 27 / 0) 30%, rgb(10 15 27 / 0.8));
 }
 .cr-break > header {
   align-self: flex-start;
@@ -1040,7 +1040,7 @@
   gap: 0.6rem;
   width: min(29rem, 60%);
   margin: auto 0 0 auto;
-  overflow: auto;
+  overflow: hidden auto;
 }
 .cr-talks > * {
   flex: none;
@@ -1063,7 +1063,7 @@
   position: absolute;
   top: 2px;
   right: 7px;
-  color: var(--coral);
+  color: var(--red);
   font: 0.8rem/1.3 var(--plain);
 }
 @media (max-height: 420px) {
@@ -1075,7 +1075,7 @@
 
 /* ---- words over a scene */
 #career.cr-film {
-  background: linear-gradient(0deg, rgb(10 27 36 / 0.86), rgb(10 27 36 / 0) 58%);
+  background: linear-gradient(0deg, rgb(6 10 20 / 0.86), rgb(6 10 20 / 0) 58%);
   justify-content: flex-end;
 }
 .cr-caption {
@@ -1093,7 +1093,7 @@
 }
 .cr-caption small {
   font: 460 1.1rem/1.2 var(--soft);
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-caption b {
   display: inline-block;
@@ -1110,7 +1110,7 @@
 /* ---- the trophy room */
 #career.cr-room {
   background:
-    radial-gradient(ellipse 60% 75% at 50% 0, rgb(236 211 161 / 0.16), transparent), linear-gradient(#17384a, #0c1e28);
+    radial-gradient(ellipse 60% 75% at 50% 0, rgb(169 207 232 / 0.16), transparent), linear-gradient(#1b2740, #090e19);
 }
 .cr-room .cr-tabs {
   flex: 0 1 26rem;
@@ -1182,7 +1182,7 @@
   min-height: 0;
   width: 100%;
   display: block;
-  filter: drop-shadow(0 0 10px rgb(236 211 161 / 0.22));
+  filter: drop-shadow(0 0 10px rgb(169 207 232 / 0.22));
 }
 /* the shelf itself, with the names on its edge */
 .cr-cup span {
@@ -1193,8 +1193,8 @@
   align-items: center;
   justify-content: center;
   padding: 0 2px;
-  border-top: 4px solid #c9ad80;
-  background: #274c5b;
+  border-top: 4px solid #7f9fb8;
+  background: #263248;
   color: var(--foam);
   font: 500 0.8rem/1.05 var(--plain);
   letter-spacing: -0.01em;
@@ -1211,17 +1211,17 @@
 }
 .cr-cup.none svg {
   opacity: 0.42;
-  filter: brightness(0) drop-shadow(0 0 1px rgb(251 244 228 / 0.7));
+  filter: brightness(0) drop-shadow(0 0 1px rgb(243 247 250 / 0.7));
 }
 .cr-cup.none:not(.on) span {
-  color: #aec3c8;
+  color: #a4b4c7;
 }
 .cr-cup i {
   position: absolute;
   bottom: 2.7rem;
   right: 6%;
   font: 560 1.1rem/1 var(--soft);
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-tale {
   flex: none;
@@ -1269,7 +1269,7 @@
   width: 80%;
   height: 5px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--foam) var(--w), var(--coral) var(--w));
+  background: linear-gradient(90deg, var(--foam) var(--w), var(--red) var(--w));
 }
 .cr-room .none .face {
   filter: brightness(0.3);
@@ -1285,7 +1285,7 @@
   padding: 0.8rem 1.1rem 0.9rem;
 }
 .cr-bests small {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-bests b {
   display: block;
@@ -1316,7 +1316,7 @@
   padding: 0.7rem 0.9rem 0.8rem;
 }
 .cr-ends h4 {
-  color: var(--sand);
+  color: var(--ice);
 }
 .cr-ends p {
   color: var(--mist);
@@ -1340,7 +1340,7 @@
   pointer-events: none;
 }
 #cr-goal b {
-  color: var(--sand);
+  color: var(--ice);
 }
 #cr-goal.met {
   color: var(--good);
@@ -1400,7 +1400,7 @@
 .cr-slide b {
   width: 2.7rem;
   text-align: right;
-  color: var(--sand);
+  color: var(--ice);
 }
 
 /* phones: every pixel of height counts, so two rows look slimmer than the area that can be touched */
