@@ -20,7 +20,31 @@ export const PARTS = {
   height: { label: 'Height', of: Object.fromEntries(Object.entries(HEIGHTS).map(([id, h]) => [id, h.name])) }, // changes how they play: heights.js
   hand: { label: 'Plays', of: { right: 'Right-handed', left: 'Left-handed' } },
   build: { label: 'Build', of: { slim: 'Slim', athletic: 'Athletic', strong: 'Strong' } },
-  jaw: { label: 'Jaw', of: { square: 'Square', sharp: 'Sharp', round: 'Round', long: 'Long' } },
+  jaw: {
+    label: 'Face shape',
+    of: {
+      oval: 'Oval',
+      heart: 'Heart',
+      diamond: 'Diamond',
+      soft: 'Soft',
+      round: 'Round',
+      sharp: 'Sharp',
+      square: 'Square',
+      long: 'Long',
+    },
+  },
+  air: {
+    label: 'Expression',
+    of: {
+      none: 'Natural',
+      cheerful: 'Cheerful',
+      determined: 'Determined',
+      cool: 'Cool',
+      shy: 'Shy',
+      dreamy: 'Dreamy',
+      curious: 'Curious',
+    },
+  },
   gaze: {
     label: 'Eyes',
     of: {
@@ -31,14 +55,20 @@ export const PARTS = {
       bright: 'Bright',
       sly: 'Sly',
       sleepy: 'Sleepy',
+      doe: 'Big',
+      almond: 'Almond',
     },
   },
-  brows: { label: 'Brows', of: { heavy: 'Heavy', sharp: 'Sharp', flat: 'Flat', thin: 'Thin', split: 'Split' } },
+  brows: {
+    label: 'Brows',
+    of: { heavy: 'Heavy', sharp: 'Sharp', flat: 'Flat', soft: 'Soft', thin: 'Thin', split: 'Split' },
+  },
   nose: { label: 'Nose', of: { straight: 'Straight', broad: 'Broad', hooked: 'Hooked', button: 'Small' } },
   mouth: {
     label: 'Mouth',
     of: {
       firm: 'Calm',
+      soft: 'Soft smile',
       smile: 'Smile',
       smirk: 'Smirk',
       grin: 'Grin',
@@ -48,6 +78,7 @@ export const PARTS = {
       cheeky: 'Cheeky',
       pout: 'Pout',
       full: 'Lips',
+      bow: 'Bow',
     },
   },
   beard: {
@@ -149,6 +180,14 @@ export const PARTS = {
     label: 'Socks',
     of: { none: 'Hidden', ankle: 'Ankle', crew: 'Crew', striped: 'Striped', calf: 'Calf, banded', knee: 'Knee' },
   },
+  shoeCut: { label: 'Cut', of: { low: 'Low', high: 'High-top' } },
+  shoeStyle: {
+    label: 'Design',
+    of: { stripes: 'Stripes', single: 'One stripe', toe: 'Toe cap', heel: 'Heel', bold: 'Bold', plain: 'Plain' },
+  },
+  // the racket: only how it looks, never how it plays
+  racketHead: { label: 'Head', of: { oval: 'Oval', square: 'Square' } },
+  racketStyle: { label: 'Design', of: { two: 'Two-tone', plain: 'One colour', bands: 'Bands', half: 'Half and half' } },
   wrist: {
     label: 'Wrists',
     of: {
@@ -190,19 +229,38 @@ export const PALETTES = {
   shorts: { label: 'Colour', of: CLOTH },
   sock: { label: 'Colour', of: CLOTH },
   shoe: { label: 'Shoes', of: CLOTH },
+  flash: { label: 'Shoe accent', of: CLOTH },
+  tread: { label: 'Sole', of: CLOTH },
+  lace: { label: 'Laces', of: CLOTH },
+  frame: { label: 'Frame', of: CLOTH },
+  frame2: { label: 'Second', of: CLOTH },
+  grip: { label: 'Grip', of: CLOTH },
+  strings: { label: 'Strings', of: CLOTH },
   cuff: { label: 'Colour', of: CLOTH },
   band: { label: 'Colour', of: CLOTH },
 };
+// Colours nobody has chosen yet go with the rest of the kit.
+export const MATCH = {
+  flash: l => l.shirt,
+  tread: () => CLOTH[11],
+  lace: () => CLOTH[11],
+  frame: l => l.shirt,
+  frame2: l => l.second,
+  grip: () => CLOTH[9],
+  strings: () => CLOTH[11],
+};
+export const colourOf = (look, id) => look[id] ?? MATCH[id]?.(look);
 export const PLAIN = {
   height: MIDDLE,
   woman: false,
   hand: 'right',
   build: 'athletic',
-  jaw: 'sharp',
-  gaze: 'fierce',
-  brows: 'sharp',
+  jaw: 'oval',
+  air: 'none',
+  gaze: 'almond',
+  brows: 'soft',
   nose: 'straight',
-  mouth: 'firm',
+  mouth: 'soft',
   beard: 'none',
   mark: 'none',
   hairStyle: 'messy',
@@ -214,6 +272,10 @@ export const PLAIN = {
   top: 'tee',
   bottom: 'shorts',
   socks: 'crew',
+  shoeCut: 'low',
+  shoeStyle: 'stripes',
+  racketHead: 'oval',
+  racketStyle: 'two',
   wrist: 'one',
   pattern: 'plain',
   skin: SKINS[2],
@@ -354,12 +416,14 @@ export function randomLook(rng = Math.random) {
   for (const [k, p] of Object.entries(PALETTES)) raw[k] = pick(p.of);
   if (raw.woman || rng() < 0.45) raw.beard = 'none';
   for (const k of ['mark', 'headwear', 'eyewear', 'dyed']) if (rng() < 0.6) raw[k] = 'none';
-  if (rng() < 0.6) raw.beard = 'none';
+  if (rng() < 0.75) raw.beard = 'none';
+  if (raw.mark === 'lines') raw.mark = 'none'; // young players
   raw.height = pick(['short', 'compact', 'compact', 'medium', 'medium', 'medium', 'tall', 'tall', 'towering']);
   raw.hand = rng() < 0.12 ? 'left' : 'right'; // about as many as there are
   // clothes that match, with a small change now and then
   Object.assign(raw, pick(Object.values(OUTFITS)).wear);
   if (rng() < 0.3) raw.pattern = pick(Object.keys(PARTS.pattern.of));
+  for (const k in MATCH) if (rng() < 0.75) delete raw[k]; // mostly in the colours of the kit
   raw.band = pick([raw.second, raw.shirt, raw.cuff]);
   return tidyLook(raw);
 }
@@ -370,8 +434,9 @@ export function dressed(look, { name = '', play = 'allrounder', racket = null } 
   const l = whole(look); // looks saved before a choice existed go without it
   return {
     ...l,
+    ...Object.fromEntries(Object.keys(MATCH).map(id => [id, colourOf(l, id)])),
     play,
-    racket,
+    racket: racket ?? [colourOf(l, 'frame'), colourOf(l, 'frame2')],
     name: name.toUpperCase().slice(0, 9),
     number: String(l.number),
     dark: shade(l.shirt, 0.45),

@@ -74,47 +74,50 @@ test('at every height the strings meet the shuttle and standing feet stay put', 
     ['towering', 1],
     ['towering', -1],
   ]) {
-    const g = new Game({
-        level: LEVELS.County,
-        cpu: [true, true],
-        rng: seeded(9),
-        heights: [height, height],
-      }),
-      memo = [{}, {}],
-      misses = [],
-      was = [];
+    const misses = [];
     let slid = 0,
       frames = 0;
-    for (const p of g.players) p.hand = hand;
-    for (let i = 0; i < 120 * 90; i++) {
-      g.step(1 / 120);
-      g.events.length = 0;
-      if (i % 2) continue;
-      g.players.forEach((p, k) => {
-        const q = Object.create(p);
-        q.size = sizeOf(height);
-        const pose = makePose(q, g, memo[k], 1 / 60),
-          real = v => v.clone().multiplyScalar(pose.size),
-          sw = p.swing;
-        if (sw?.pt && !sw.serve && Math.abs(g.now - sw.at - 0.015) < 0.009)
-          misses.push(
-            real(pose.hands[pose.lefty ? 0 : 1].clone().addScaledVector(pose.racket, 0.55)).distanceTo(sw.pt),
+    // three matches: in a single one, a handful of shots from behind the back can be a tenth of them all
+    for (const seed of [9, 10, 11]) {
+      const g = new Game({
+          level: LEVELS.County,
+          cpu: [true, true],
+          rng: seeded(seed),
+          heights: [height, height],
+        }),
+        memo = [{}, {}],
+        was = [];
+      for (const p of g.players) p.hand = hand;
+      for (let i = 0; i < 120 * 90; i++) {
+        g.step(1 / 120);
+        g.events.length = 0;
+        if (i % 2) continue;
+        g.players.forEach((p, k) => {
+          const q = Object.create(p);
+          q.size = sizeOf(height);
+          const pose = makePose(q, g, memo[k], 1 / 60),
+            real = v => v.clone().multiplyScalar(pose.size),
+            sw = p.swing;
+          if (sw?.pt && !sw.serve && Math.abs(g.now - sw.at - 0.015) < 0.009)
+            misses.push(
+              real(pose.hands[pose.lefty ? 0 : 1].clone().addScaledVector(pose.racket, 0.55)).distanceTo(sw.pt),
+            );
+          const feet = pose.feet.map(real);
+          assert.ok(
+            Math.hypot(pose.hip.x * pose.size - p.x, pose.hip.z * pose.size - p.z) < 1.3,
+            'the body is where the rules say',
           );
-        const feet = pose.feet.map(real);
-        assert.ok(
-          Math.hypot(pose.hip.x * pose.size - p.x, pose.hip.z * pose.size - p.z) < 1.3,
-          'the body is where the rules say',
-        );
-        if (was[k] && g.phase === 'rally' && p.y <= 0) {
-          frames++;
-          // one foot at least is still, or both are off the floor
-          if (Math.min(...feet.map((f, n) => (f.y > 0.09 ? 0 : f.distanceTo(was[k][n])))) > 0.05) slid++;
-        }
-        was[k] = feet;
-      });
+          if (was[k] && g.phase === 'rally' && p.y <= 0) {
+            frames++;
+            // one foot at least is still, or both are off the floor
+            if (Math.min(...feet.map((f, n) => (f.y > 0.09 ? 0 : f.distanceTo(was[k][n])))) > 0.05) slid++;
+          }
+          was[k] = feet;
+        });
+      }
     }
     misses.sort((a, b) => a - b);
-    assert.ok(misses.length > 25, `${misses.length} hits`);
+    assert.ok(misses.length > 75, `${misses.length} hits`);
     assert.ok(misses[Math.floor(misses.length * 0.9)] < 0.12, `${height}: ${misses[Math.floor(misses.length * 0.9)]}`);
     assert.ok(slid / frames < 0.06, `${height}: feet slid in ${slid} of ${frames} frames`);
   }

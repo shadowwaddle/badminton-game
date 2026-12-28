@@ -28,19 +28,36 @@ SEX = {'f': 'female', 'm': 'male'}
 # Athletes, all of them: lean, with muscle.
 BUILD = {'athletic': dict(muscle=0.5, weight=-0.6), 'slim': dict(muscle=0, weight=-0.9), 'strong': dict(muscle=0.95, weight=-0.25)}
 RACE = {'asian': 0.8, 'caucasian': 0.12, 'african': 0.08}
-# A small frame: how thick limbs and trunk are, against MakeHuman's.
-THIN = {'f': dict(Arm=0.8, ForeArm=0.86, UpLeg=0.82, Leg=0.87, trunk=0.86), 'm': dict(Arm=0.85, ForeArm=0.9, UpLeg=0.85, Leg=0.89, trunk=0.88)}
-BULK = {'athletic': 1, 'slim': 0.925, 'strong': 1.08}
+# A small frame with strong limbs: how thick limbs, joints and trunk are, against MakeHuman's.
+THIN = {'f': dict(Arm=0.96, ForeArm=0.97, UpLeg=1.0, Leg=1.0, Elbow=0.93, Knee=1.0, trunk=0.88), 'm': dict(Arm=1.08, ForeArm=1.07, UpLeg=1.06, Leg=1.05, Elbow=0.98, Knee=1.03, trunk=0.93)}
+BULK = {'athletic': 1, 'slim': 0.94, 'strong': 1.07}
+# Muscles: bone, where along it and how long (0 to 1), which way they lie (forwards, outwards), how narrow, and how far they stand out, as a part of the limb.
+MUSCLES = [
+    ('Arm', 0.20, 0.22, (0.15, 1), 1.0, 0.16),  # the cap of the shoulder
+    ('Arm', 0.58, 0.24, (1, 0.05), 1.4, 0.24),  # biceps
+    ('Arm', 0.48, 0.27, (-1, 0.25), 1.3, 0.22),  # triceps
+    ('ForeArm', 0.27, 0.26, (0.45, 1), 1.0, 0.20),
+    ('ForeArm', 0.30, 0.26, (-0.2, -1), 1.0, 0.15),
+    ('UpLeg', 0.50, 0.34, (0.9, 0.5), 1.1, 0.13),  # the long muscles in front and outside
+    ('UpLeg', 0.80, 0.12, (0.9, -0.75), 2.0, 0.12),  # the drop beside the knee
+    ('UpLeg', 0.52, 0.30, (-1, 0.1), 1.3, 0.11),  # hamstrings
+    ('Leg', 0.35, 0.21, (-0.9, -0.5), 1.2, 0.20),  # the calf: the inner half lower, the outer higher
+    ('Leg', 0.31, 0.20, (-0.8, 0.7), 1.2, 0.15),
+    ('Leg', 0.38, 0.26, (0.7, 0.7), 1.6, 0.06),  # beside the shin
+]
+TONE = {'athletic': 1.15, 'slim': 0.9, 'strong': 1.45}
 # An upright torso, by height above the floor: where the line of the back and of the front runs (z), and how much wider or narrower it gets.
-TORSO = {'f': ((0.76, None, None, 1), (0.87, -0.068, 0.114, 0.97), (0.94, -0.072, 0.114, 0.96), (1.01, -0.063, 0.114, 0.95), (1.08, -0.053, 0.112, 0.94), (1.15, -0.053, 0.118, 0.95),
-               (1.22, -0.06, 0.135, 0.98), (1.29, -0.068, 0.162, 1.01), (1.36, -0.074, None, 1.01), (1.44, None, None, 1)),
-         'm': ((0.76, None, None, 1), (0.87, -0.068, 0.112, 0.97), (0.94, -0.075, 0.114, 0.96), (1.01, -0.067, 0.113, 0.95), (1.08, -0.062, 0.112, 0.95), (1.15, -0.067, 0.119, 0.98),
-               (1.22, -0.078, 0.143, 1.03), (1.29, -0.09, 0.156, 1.05), (1.36, -0.091, 0.121, 1.04), (1.44, None, None, 1))}
-# Handsome faces: long rather than wide, high cheekbones, a clean jaw, a free neck. Every choice of the player's is added to these.
-FACE = {'f': {'eyes/eye-scale': 1.6, 'eyes/eye-height2': -0.25, 'eyes/eye-height1': -0.15, 'eyes/eye-corner2': 0.95, 'head/head-oval': 0.5, 'head/head-scale-horiz': -0.4, 'chin/chin-prominent': 0.05, 'chin/chin-height': -0.25, 'nose/nose-scale-horiz': -0.45, 'nose/nose-scale-vert': -0.25, 'nose/nose-scale-depth': -0.25, 'chin/chin-width': -0.3,
-              'cheek/cheek-bones': 0.1, 'cheek/cheek-volume': 0.1, 'head/head-fat': -0.25, 'neck/neck-double': -0.6, 'neck/neck-scale-horiz': -0.35, 'mouth/mouth-scale-horiz': -0.15, 'mouth/mouth-scale-vert': -0.25},
-        'm': {'eyes/eye-scale': 1.0, 'eyes/eye-height2': -0.3, 'eyes/eye-height1': -0.2, 'eyes/eye-corner2': 0.85, 'head/head-scale-horiz': -0.45, 'head/head-rectangular': 0.15, 'chin/chin-prominent': 0.05, 'chin/chin-height': -0.1, 'nose/nose-scale-horiz': -0.35, 'nose/nose-scale-depth': -0.15, 'chin/chin-width': -0.1,
-              'cheek/cheek-bones': 0.2, 'cheek/cheek-volume': -0.25, 'head/head-fat': -0.4, 'neck/neck-double': -0.6, 'neck/neck-scale-horiz': -0.25, 'mouth/mouth-scale-vert': -0.35}}
+TORSO = {'f': ((0.76, None, None, 1), (0.87, -0.068, 0.112, 1.05), (0.94, -0.072, 0.112, 1.05), (1.01, -0.063, 0.110, 1.0), (1.08, -0.053, 0.106, 0.95), (1.15, -0.055, 0.108, 0.95),
+               (1.22, -0.064, 0.116, 0.98), (1.29, -0.074, 0.116, 1.02), (1.36, -0.080, 0.094, 1.03), (1.44, None, None, 1)),
+         'm': ((0.76, None, None, 1), (0.87, -0.068, 0.110, 1.03), (0.94, -0.075, 0.112, 1.02), (1.01, -0.067, 0.110, 0.98), (1.08, -0.062, 0.108, 0.97), (1.15, -0.069, 0.112, 1.0),
+               (1.22, -0.082, 0.126, 1.05), (1.29, -0.092, 0.131, 1.08), (1.36, -0.092, 0.112, 1.07), (1.44, None, None, 1))}
+# A natural bust under a sports top, the same modest one for all: how far out, the middle (x, y), how wide, how far up and down.
+BUST = dict(out=0.023, x=0.070, y=1.243, wide=0.046, up=0.046, down=0.030)
+# Handsome faces of about twenty: large eyes, a small nose, a short way from the eyes to the chin, smooth cheeks, a clean jaw, a free neck. Every choice of the player's is added to these.
+FACE = {'f': {'head/head-age': -0.5, 'eyes/eye-scale': 2.2, 'eyes/eye-height2': -0.1, 'eyes/eye-height1': -0.05, 'eyes/eye-corner2': 0.95, 'head/head-oval': 0.5, 'head/head-scale-horiz': -0.6, 'chin/chin-prominent': 0.25, 'chin/chin-height': -0.25, 'nose/nose-scale-horiz': -0.6, 'nose/nose-scale-vert': -0.35, 'nose/nose-scale-depth': -0.4, 'nose/nose-point-up': 0.15, 'chin/chin-width': -0.3,
+              'cheek/cheek-bones': 0.15, 'cheek/cheek-volume': 0.05, 'mouth/mouth-angles-up': 0.2, 'mouth/mouth-trans-backward': 0.45, 'mouth/mouth-scale-depth': -0.3, 'cheek/cheek-inner': 0.3, 'head/head-fat': -0.25, 'neck/neck-double': -0.6, 'neck/neck-scale-horiz': -0.35, 'mouth/mouth-scale-horiz': -0.15, 'mouth/mouth-scale-vert': -0.25},
+        'm': {'head/head-age': -0.5, 'eyes/eye-scale': 1.7, 'eyes/eye-height2': -0.15, 'eyes/eye-height1': -0.1, 'eyes/eye-corner2': 0.85, 'head/head-scale-horiz': -0.65, 'head/head-rectangular': 0.15, 'chin/chin-prominent': 0.3, 'chin/chin-height': -0.1, 'nose/nose-scale-horiz': -0.5, 'nose/nose-scale-vert': -0.2, 'nose/nose-scale-depth': -0.3, 'chin/chin-width': -0.1,
+              'cheek/cheek-bones': 0.2, 'cheek/cheek-volume': -0.2, 'mouth/mouth-angles-up': 0.15, 'mouth/mouth-trans-backward': 0.45, 'mouth/mouth-scale-depth': -0.3, 'cheek/cheek-inner': 0.3, 'head/head-fat': -0.4, 'neck/neck-double': -0.6, 'neck/neck-scale-horiz': -0.25, 'mouth/mouth-scale-vert': -0.35}}
 HEAD = {'f': dict(muscle=0, weight=-0.25), 'm': dict(muscle=0.1, weight=-0.4)}  # the same head on every build
 
 
@@ -61,12 +78,19 @@ def raw(sex, build='athletic', face=()):
 
 def corner(sex, th):
     """How much lower the jaw comes down below the ear than in life, by the direction round the head: that gives it a corner."""
-    return (0.007 if sex == 'f' else 0.012) * np.exp(-(((th - 68) / 20) ** 2))
+    return (0.002 if sex == 'f' else 0.006) * np.exp(-(((th - 68) / 24) ** 2))
 
 
 # The edge of the jaw before that: direction round the head in degrees, height above the eyes in metres
 JAW = {'f': ((0, 14, 28, 40, 52, 64, 76, 86, 93), (-0.103, -0.0975, -0.087, -0.077, -0.066, -0.057, -0.048, -0.041, -0.03)),
        'm': ((0, 14, 28, 40, 52, 64, 76, 86, 93), (-0.112, -0.106, -0.096, -0.087, -0.075, -0.062, -0.050, -0.043, -0.03))}
+
+
+SHORT = {'f': 0.075, 'm': 0.075}  # how much shorter than in life the face is below the eyes: that is what makes it young
+
+
+def shorter(y, sex):
+    return y * (1 - SHORT[sex] * np.clip(-(y + 0.01) / 0.05, 0, 1))
 
 
 def drawn(v, sex):
@@ -78,12 +102,14 @@ def drawn(v, sex):
     down = np.clip(-(y + 0.012) / (chin - 0.012), 0, 1)
     front = s(-0.115, -0.03, z)  # the corner of the jaw moves less than the chin
     neck = s(-chin - 0.03, -chin + 0.012, y)  # the neck stays
-    a = (0.23 if sex == 'f' else 0.13) * down**0.9 * (0.45 + 0.55 * front) * neck * (abs(x) < 0.12)
+    a = (0.34 if sex == 'f' else 0.25) * down**1.1 * (0.45 + 0.55 * front) * neck * (abs(x) < 0.12)
     x2 = x * (1 - a)
     y2 = y - (0.004 if sex == 'f' else 0.004) * down**2 * front * neck * np.exp(-((x / 0.03) ** 2))
     y2 = y2 + (0.010 if sex == 'f' else 0.007) * s(0.012, 0.075, -y) * s(-0.1, -0.02, z) * neck * (abs(x) < 0.12)  # a shorter way from the eyes to the mouth
     th = np.degrees(np.arctan2(abs(x), z + 0.085))
     y2 = y2 - corner(sex, th) * s(0.010, 0.044, -y) * s(-0.12, -0.085, y) * (abs(x) < 0.12)
+    k = s(-0.15, 0.0, z) * (abs(x) < 0.12) * s(-0.19, -0.115, y)  # the neck takes up what the chin gives
+    y2 = y2 + (shorter(y2, sex) - y2) * k
     return np.stack([x2, y2 + eye[1], z + eye[2]], 1)
 
 
@@ -120,14 +146,28 @@ def body(sex, build='athletic', face=()):
     t = np.where((y > 0.76) & (y < 1.44), t * t * (3 - 2 * t), 0)
     c = c * THIN[sex]['trunk'] * BULK[build] ** 0.6
     v = np.stack([x * (1 + (c - 1) * t), y, (z + ((a - 1) * z + b) * t - 0.022) * (1 - 0.09 * t) + 0.022], 1)
+    if sex == 'f':
+        g, h = BUST, v[:, 1] - BUST['y']
+        v[:, 2] += g['out'] * np.exp(-(((abs(v[:, 0]) - g['x']) / g['wide']) ** 2) - (h / np.where(h > 0, g['up'], g['down'])) ** 2) * np.clip((v[:, 2] - 0.02) / 0.05, 0, 1)
     w, move = weights(), 0
     for S, d in (('Left', 'L'), ('Right', 'R')):
         for bone, p, q, bend in (('Arm', 'upperarm01', 'lowerarm01', 'Elbow'), ('ForeArm', 'lowerarm01', 'wrist', 'Elbow'), ('UpLeg', 'upperleg01', 'lowerleg01', 'Knee'), ('Leg', 'lowerleg01', 'foot', 'Knee')):
             A, B = mh.joint(v, f'{p}.{d}____head'), mh.joint(v, f'{q}.{d}____head')
             u = (B - A) / np.linalg.norm(B - A)
             off = v - A - ((v - A) @ u)[:, None] * u
-            k = w[:, BONES.index(S + bone)] + w[:, BONES.index(S + bend)] / 2
-            move = move - off * ((1 - THIN[sex][bone] * BULK[build]) * k)[:, None]
+            k, joint = w[:, BONES.index(S + bone)], w[:, BONES.index(S + bend)] / 2
+            grow = (THIN[sex][bone] * BULK[build] - 1) * k + (THIN[sex][bend] * BULK[build] ** 0.5 - 1) * joint
+            along = ((v - A) @ u) / np.linalg.norm(B - A)
+            way = off / np.maximum(np.linalg.norm(off, axis=1), 1e-6)[:, None]
+            front = np.array([0, 0, 1.0]) - u[2] * u
+            front /= np.linalg.norm(front)
+            side = np.cross(u, front)
+            side *= np.sign(side[0]) * (1 if S == 'Left' else -1)
+            for on, at, size, (f, o), narrow, much in MUSCLES:
+                if on == bone:
+                    dir_ = (front * f + side * o) / np.hypot(f, o)
+                    grow = grow + much * TONE[build] * (0.82 if sex == 'f' else 1) * np.exp(-(((along - at) / size) ** 2)) * np.maximum(way @ dir_, 0) ** narrow * (k + joint)
+            move = move + off * grow[:, None]
     return v + move
 
 

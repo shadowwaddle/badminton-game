@@ -400,7 +400,7 @@ export function print(k, high = 1024) {
     text = String(k.number ?? ''),
     second = k.panel ?? k.second ?? PAPER,
     dark = k.dark ?? mix(k.shirt, 0x141126, 0.55),
-    key = [k.shirt, second, dark, k.ink, k.pattern, k.top, name, text, k.logo, high].join();
+    key = [k.shirt, second, dark, k.ink, k.pattern, k.top, k.woman, name, text, k.logo, high].join();
   if (kept.has(key)) return kept.get(key);
   if (typeof document === 'undefined') return null; // in the tests
   const canvas = document.createElement('canvas');
@@ -426,12 +426,13 @@ export function print(k, high = 1024) {
   if (name) word(name, BACK, 12.4, 5.2, 24.5, css(ink), edge);
   if (text) number(text, BACK, 27.6, 18, css(ink), edge);
   // in front: nothing over a zip or a row of buttons
-  const breast = k.top === 'sleeveless' || k.top === 'dress' ? 7 : 8.6;
+  const breast = (k.top === 'sleeveless' || k.top === 'dress' ? 7 : 8.6) + (k.woman ? 0.6 : 0),
+    high_ = k.woman ? 13.6 : 17.5; // on the flat of the chest
   if (k.logo && k.top !== 'jacket') word(k.logo, FRONT, 21, 4.6, 23, css(ink), edge);
   else {
-    if (text) number(text, FRONT - breast, 17.5, 5.2, css(ink), edge);
-    if (k.logo) word(k.logo, FRONT + 9.5, 17.5, 2.7, 12.5, css(ink), edge);
-    else at(FRONT + breast, 17.5, 3.6, 0.42, () => feather(css(ink)));
+    if (text) number(text, FRONT - breast, high_, k.woman ? 4.6 : 5.2, css(ink), edge);
+    if (k.logo) word(k.logo, FRONT + 9.5, high_, 2.7, 12.5, css(ink), edge);
+    else at(FRONT + breast, high_, 3.6, 0.42, () => feather(css(ink)));
   }
   // the top of the sheet stays empty: whatever carries no print looks there
   g.clearRect(0, 0, W, H * 0.012);

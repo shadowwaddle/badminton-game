@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as career from '../src/career/index.js';
 import { STATS, STANDARD, evenStats, abilities } from '../src/stats.js';
 import { load, write, VERSION } from '../src/save.js';
-import { HAIRS, CLOTH, PARTS, PALETTES, randomLook, tidyLook } from '../src/looks.js';
+import { colourOf, HAIRS, CLOTH, PARTS, PALETTES, randomLook, tidyLook } from '../src/looks.js';
 import { RACKETS, SPONSORS, ASKS } from '../src/career/data/gear.js';
 import { seeded } from '../tools/simulate.js';
 import { playMatch, run, tossMatch } from '../tools/ladder.js';
@@ -31,7 +31,7 @@ test('any mixture of parts is a whole look, and is not changed by saving it', ()
   const rng = seeded(5);
   for (let i = 0; i < 200; i++) {
     const l = randomLook(rng);
-    for (const k of [...Object.keys(PARTS), ...Object.keys(PALETTES)]) assert.ok(l[k] !== undefined, k);
+    for (const k of [...Object.keys(PARTS), ...Object.keys(PALETTES)]) assert.ok(colourOf(l, k) !== undefined, k);
     assert.deepEqual(tidyLook(JSON.parse(JSON.stringify(l))), l);
   }
   for (const bad of [null, 5, 'x', [], { jaw: 'constructor', skin: '1', number: 'x' }])

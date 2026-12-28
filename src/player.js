@@ -13,9 +13,9 @@ export { ready } from './people/figure.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   UP = V(0, 1, 0);
 // How far apart the shoulders are, for each build. Only ever for show.
-const SHOULDER = { slim: 0.79, athletic: 0.85, strong: 0.93 },
+const SHOULDER = { slim: 0.93, athletic: 0.98, strong: 1.05 },
   buildOf = k => ({
-    shoulder: (SHOULDER[k.build] ?? SHOULDER.athletic) * (k.woman ? 0.87 : 1),
+    shoulder: (SHOULDER[k.build] ?? SHOULDER.athletic) * (k.woman ? 0.88 : 1),
     hand: 1,
     // The poses leave 38 cm between hip and chest, for the old figures with their long legs and big heads. These people have a back of full length:
     // the hips are drawn this much lower along it and the shoulders this much higher. Head, elbows, hands, racket, knees and feet stay where they are.
@@ -24,28 +24,36 @@ const SHOULDER = { slim: 0.79, athletic: 0.85, strong: 0.93 },
     tuck: 0.16, // the pelvis upright under the back, not tipped forward
   });
 
-let strings;
+const strings = new Map(); // by colour
 function racket(k, paint) {
   const m = new THREE.Mesh(solid(racketShape(k)), paint);
   m.castShadow = true;
-  if (!strings) {
+  const colour = k.strings ?? 0xf3eee0;
+  if (!strings.has(colour)) {
     const e = document.createElement('canvas');
     e.width = e.height = 256;
     const g = e.getContext('2d');
-    g.fillStyle = '#ffffff12';
+    const [r, gr, b] = [colour >> 16, (colour >> 8) & 255, colour & 255];
+    g.fillStyle = `rgb(${r} ${gr} ${b} / 0.07)`;
     g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#fffdf4c8';
+    g.fillStyle = `rgb(${r} ${gr} ${b} / 0.8)`;
     for (let i = 6; i < 256; i += 12.8) {
       g.fillRect(i, 0, 1.9, 256);
       g.fillRect(0, i, 256, 1.9);
     }
     const map = new THREE.CanvasTexture(e);
     map.anisotropy = 4;
-    strings = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false });
-    strings.userData.shared = true;
+    map.colorSpace = THREE.SRGBColorSpace;
+    const paint = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    paint.userData.shared = true;
+    strings.set(colour, paint);
   }
-  const { wide, tall } = stringShape();
-  m.add(new THREE.Mesh(new THREE.CircleGeometry(1, 32).scale(wide, tall, 1).translate(0, HEAD, 0), strings));
+  const { p, u, f } = stringShape(k),
+    sheet = new THREE.BufferGeometry();
+  sheet.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  sheet.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  sheet.setIndex(f);
+  m.add(new THREE.Mesh(sheet, strings.get(colour)));
   const ink = new THREE.Mesh(m.geometry, OUTLINE);
   ink.userData.ink = true;
   m.add(ink);

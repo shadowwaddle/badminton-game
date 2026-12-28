@@ -427,7 +427,9 @@ function pose(p, game, m, dt) {
                 : relaxed
                   ? moving
                     ? 0.045
-                    : 0.035
+                    : game.atEase
+                      ? -0.03 // to be looked at, on nearly straight legs
+                      : 0.035
                   : moving
                     ? 0.14
                     : live

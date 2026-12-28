@@ -58,16 +58,20 @@ export function wardrobe(k) {
   });
   // On the feet; socks, sleeves and wristbands are the body's own (paint.js).
   const flash = [k.flash, k.shirt, second, k.shorts, DARK].find(c => c !== undefined && apart(c, k.shoe)),
-    white = bright(k.shoe) > 0.2;
-  put(`worn-shoes-${sex}`, 'cloth', {
+    on = (...designs) => designs.includes(k.shoeStyle ?? 'stripes'),
+    sole = k.tread ?? WHITE;
+  put(`worn-shoes${k.shoeCut === 'high' ? '-high' : ''}-${sex}`, 'cloth', {
     shoe: k.shoe,
-    accent: flash,
-    guard: deep(k.shoe, 0.2),
-    tongue: deep(k.shoe, 0.3),
-    collar: deep(k.shoe, 0.12),
+    accent: on('stripes', 'single', 'bold') ? flash : k.shoe,
+    accent2: on('stripes', 'bold') ? flash : k.shoe,
+    heel: on('stripes', 'heel', 'bold') ? flash : deep(k.shoe, 0.12),
+    'heel-sole': on('plain', 'toe', 'single') ? sole : flash,
+    guard: on('toe', 'bold') ? flash : deep(k.shoe, 0.2),
+    tongue: on('heel', 'bold') ? deep(flash, 0.15) : deep(k.shoe, 0.3),
+    collar: on('heel') ? flash : deep(k.shoe, 0.12),
     lining: DARK,
-    lace: white ? 0xfffdf6 : 0xc9c6bf,
-    sole: WHITE,
+    lace: k.lace ?? 0xfffdf6,
+    sole,
     gum: mix(0xc99a62, flash, 0.25),
   });
   // Hair: the style, and a fringe where the brow is not bare. Dye is only another colour for the ends, a strand or the lowest layer.

@@ -10,17 +10,33 @@ const camAt = new THREE.Vector3(0, 5, 13),
   lookGo = new THREE.Vector3(0, 1, 0);
 let peek = 1;
 let lift = 0;
+// The character maker: how far off, how high the camera stands, how high it looks, how wide, and how far beside and in
+// front of the player the middle is. Always from a little above.
+const VIEWS = {
+    body: [3.3, 1.12, 0.93, 42, 0, 0],
+    face: [1.6, 1.68, 1.6, 24, 0, 0],
+    shoes: [1.6, 0.8, 0.14, 34, 0, 0.06],
+    racket: [1.9, 1.05, 0.62, 36, 0.24, 0.42], // round the racket, which hangs beside them and in front
+  },
+  seen = { v: null, turn: 0, at: 0 };
 export function moveCamera(sh, dt, cut) {
   if (S.focus) {
-    // the character maker: from the front, swaying a little; all the way round for the kit. Off centre, beside the panel.
+    // the character maker: they stand still, and a finger turns them round (maker.js). Off centre, beside the panel.
     const p = S.game.players[0],
-      t = performance.now() / 1000,
-      turn = S.focus.body ? t * 0.6 : Math.sin(t * 0.7) * 0.5,
-      far = S.focus.body ? 3.2 : 1.75, // never as far as the net
-      high = S.focus.body ? 0.95 : 1.52;
-    camera.fov = S.focus.body ? 45 : 34;
-    camera.position.set(p.x + Math.sin(turn) * far, high + 0.12, p.z - Math.cos(turn) * far);
-    camera.lookAt(p.x, high, p.z);
+      now = performance.now(),
+      { view: name, turn, size = 1, hand = 1 } = S.focus,
+      goal = VIEWS[name],
+      fresh = !seen.v || now - seen.at > 400,
+      k = fresh ? 1 : 1 - Math.exp(-(now - seen.at) / 110);
+    seen.v = fresh ? [...goal] : seen.v.map((v, i) => v + (goal[i] - v) * k);
+    seen.turn += (turn - seen.turn) * (fresh ? 1 : 1 - Math.exp(-(now - seen.at) / 45));
+    seen.at = now;
+    const [far, high, look, fov, side, ahead] = seen.v,
+      x = p.x + side * hand * size,
+      z = p.z - ahead * size;
+    camera.fov = fov;
+    camera.position.set(x + Math.sin(seen.turn) * far * size, high * size, z - Math.cos(seen.turn) * far * size);
+    camera.lookAt(x, look * size, z);
     // the panel covers the left 62%
     camera.rotateY(Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * 0.62));
     camera.updateProjectionMatrix();

@@ -106,20 +106,29 @@ function glow(g, x, y, rx, ry, colour, a) {
 
 // [height at the nose, at a quarter, at the peak, at the end (metres above the eye), how thick]
 const BROWS = {
-  heavy: [0.0122, 0.0152, 0.0186, 0.0148, 0.0058],
-  sharp: [0.0118, 0.0158, 0.0214, 0.0158, 0.0043],
-  flat: [0.0128, 0.0146, 0.0164, 0.0146, 0.0042],
-  thin: [0.0128, 0.0168, 0.0206, 0.0142, 0.0027],
-  split: [0.0118, 0.0157, 0.0212, 0.0156, 0.0046],
+  heavy: [0.0148, 0.0168, 0.0192, 0.0156, 0.0052],
+  sharp: [0.0144, 0.0172, 0.0212, 0.0164, 0.0038],
+  flat: [0.0156, 0.0166, 0.0174, 0.0152, 0.0042],
+  soft: [0.0164, 0.0184, 0.0198, 0.0156, 0.0036],
+  thin: [0.0152, 0.0182, 0.0208, 0.0152, 0.0026],
+  split: [0.0144, 0.0172, 0.0212, 0.0164, 0.0041],
 };
 function brows(g, k, D, mood) {
   const [a, b, c, d, thick] = BROWS[k.brows] ?? BROWS.sharp,
     ex = (D.hi[0][0] + D.hi.at(-1)[0]) / 2,
-    w = thick * (k.woman ? 1.05 : 1.4),
-    drop = k.woman ? 0.0006 : -0.002,
-    [i, o] = { angry: [-0.0035, 0.0012], sad: [0.004, -0.002], surprised: [0.008, 0.0055], happy: [0.0015, 0.001] }[
+    w = thick * (k.woman ? 1 : 1.25),
+    drop = k.woman ? 0.0014 : 0.0002,
+    [i, o] = { angry: [-0.0045, 0.0012], sad: [0.004, -0.002], surprised: [0.008, 0.0055], happy: [0.0015, 0.001] }[
       mood
-    ] ?? [0, 0],
+    ] ??
+      {
+        cheerful: [0.002, 0.0018],
+        determined: [-0.0024, 0.0006],
+        cool: [-0.0014, -0.0012],
+        shy: [0.0034, -0.0014],
+        dreamy: [0.0026, 0.0012],
+        curious: [0.0046, 0.0036],
+      }[k.air] ?? [0, 0],
     pts = [
       [ex - 0.0172 + (k.woman ? 0.0012 : 0), a + i],
       [ex - 0.0055, b + i * 0.5],
@@ -306,12 +315,12 @@ function mouths(g, k, D, mood, t) {
     { seam } = D,
     w = seam.at(-1)[0],
     y = seam[10][1],
-    big = k.mouth === 'full' ? 1 : 0.8,
+    big = ['full', 'bow'].includes(k.mouth) ? 1 : 0.85,
     round = p => seam.map((_, i) => 1 - Math.abs(i / 10 - 1) ** p), // lips run out to the corners, as drawn lips do
     lipTop = round(1.5).map((r, i) => [seam[i][0] * 0.97, seam[i][1] + (D.lipTop[10][1] - y) * big * (r + (Math.abs(i - 10) === 3 ? 0.12 : 0))]), // prettier-ignore
     lipLow = round(2.4).map((r, i) => [seam[i][0] * 0.97, seam[i][1] - (y - D.lipLow[10][1]) * big * 0.88 * r]),
     ink = times(t.lip, 0.26, 0.16, 0.18),
-    colour = mix(k.skin, t.lip, k.mouth === 'full' ? 0.85 : k.woman ? 0.45 : 0.2);
+    colour = mix(k.skin, t.lip, ['full', 'bow'].includes(k.mouth) ? 0.8 : k.woman ? 0.55 : 0.3);
   const lips = (up = 0, down = 0) => {
     // up, down: how far they are parted
     g.beginPath();
@@ -550,21 +559,26 @@ function sides(g, k) {
     brush(g, [[x - 0.001, y + 0.02], [x, y], [x + 0.0022, Math.max(end - 0.004, y - long)]], u => 0.0042 * (1 - u) + 0.0002, colour, 1, 10); // prettier-ignore
   g.restore();
 }
-// One short line of ink under the cheekbone.
+// One short line of ink under the cheekbone: only for hard faces and older ones, it adds years.
 function cheek(g, k, D, t) {
+  const hard = k.mark === 'lines' ? 1 : ({ square: 0.7, sharp: 0.7, long: 0.6 }[k.jaw] ?? 0);
+  if (!hard) return;
   const ink = mix(t.line, 0x120a0c, 0.35),
-    hard = k.jaw === 'round' ? 0.5 : k.jaw === 'square' ? 1.15 : 1;
-  const ex = (D.hi[0][0] + D.hi.at(-1)[0]) / 2;
-  brush(g, [[ex + 0.047, -0.027], [ex + 0.038, -0.037], [ex + 0.0315, -0.049]], u => 0.0011 * hard * (1 - u) ** 0.6, ink, k.woman ? 0.45 : 0.75, 14); // prettier-ignore
+    ex = (D.hi[0][0] + D.hi.at(-1)[0]) / 2;
+  brush(g, [[ex + 0.047, -0.027], [ex + 0.038, -0.037], [ex + 0.0315, -0.049]], u => 0.001 * hard * (1 - u) ** 0.6, ink, k.woman ? 0.35 : 0.6, 14); // prettier-ignore
 }
-// The nose is one line round its tip, with the wing of one side drawn up, and colder or warmer skin above it.
+// The nose is hardly drawn: the shadow under its tip, two nostrils, and a touch of light. Older and broader ones have wings.
 function nose(g, k, D, t) {
   const [, tip] = D.tip,
-    w = D.wing[0] * (k.nose === 'broad' ? 0.74 : k.woman ? 0.56 : 0.63),
-    low = D.nostril[0][1] - 0.0012,
-    ink = mix(t.line, t.warm, 0.12);
-  glow(g, 0, tip + 0.002, 0.0115, 0.011, t.warm, 0.36);
-  brush(g, [[-w * 0.86, tip + 0.0085], [-w * 1.02, tip + 0.0005], [-w * 0.84, low + 0.0008], [-w * 0.42, low + 0.0004], [0, low - 0.0028], [w * 0.42, low + 0.0004], [w * 0.84, low + 0.0008], [w * 1.02, tip + 0.0005], [w * 0.93, tip + 0.005]], u => 0.00125 * swell(0.06 + u * 0.88), ink, 0.95, 40); // prettier-ignore
+    w = D.wing[0] * (k.nose === 'broad' ? 0.74 : k.woman ? 0.54 : 0.6),
+    low = D.nostril[0][1] - 0.0008,
+    ink = mix(t.line, t.warm, 0.2);
+  glow(g, 0, tip + 0.002, 0.0115, 0.01, t.warm, 0.3);
+  brush(g, [[-w * 0.5, low - 0.0002], [-w * 0.2, low - 0.0016], [0, low - 0.0022], [w * 0.2, low - 0.0016], [w * 0.5, low - 0.0002]], u => 0.00105 * swell(u), ink, 0.85, 20); // prettier-ignore
+  both(g, () => brush(g, [[w * 0.38, low + 0.0008], [w * 0.62, low + 0.0014], [w * 0.8, low + 0.0008]], u => 0.0013 * swell(u), ink, 0.8, 10)); // prettier-ignore
+  if (k.nose === 'broad' || k.nose === 'hooked' || k.mark === 'lines')
+    both(g, () => brush(g, [[w * 0.86, low + 0.001], [w * 1.03, tip], [w * 0.92, tip + 0.0055]], u => 0.001 * swell(u), ink, 0.7, 12)); // prettier-ignore
+  glow(g, 0.0012, tip + 0.0055, 0.0028, 0.0034, t.pale, 0.55);
 }
 function ears(g, t) {
   glow(g, 0.1405, -0.011, 0.0085, 0.015, t.line, 0.55);
@@ -599,13 +613,24 @@ export function paintFace(g, k, D, low, mood = 'neutral') {
   const t = tones(k.skin),
     ex = (D.hi[0][0] + D.hi.at(-1)[0]) / 2,
     tip = D.tip[1],
-    red = k.mark === 'blush' ? 0.75 : ({ happy: 0.42, sad: 0.3 }[mood] ?? (k.woman ? 0.3 : 0.17));
+    red =
+      k.mark === 'blush'
+        ? 0.75
+        : ({ happy: 0.42, sad: 0.3 }[mood] ?? { shy: 0.6, cheerful: 0.42 }[k.air] ?? (k.woman ? 0.34 : 0.24));
   g.lineCap = g.lineJoin = 'round';
   // warm where blood is near the skin, cool and dark round the eyes
   both(g, () => {
     glow(g, ex + 0.012, tip + 0.003, 0.028, 0.017, t.warm, red);
     glow(g, 0.122, -0.012, 0.02, 0.03, t.warm, 0.3); // ears
-    glow(g, ex, -0.001, 0.02, 0.0135, times(k.skin, 0.62, 0.46, 0.46), 0.3 + (k.gaze === 'sleepy' ? 0.15 : 0));
+    glow(
+      g,
+      ex,
+      -0.001,
+      0.02,
+      0.0135,
+      times(k.skin, 0.62, 0.46, 0.46),
+      (k.mark === 'lines' ? 0.3 : 0.12) + (k.gaze === 'sleepy' ? 0.08 : 0),
+    );
     if (k.mark === 'blush')
       for (const d of [-0.006, 0, 0.006])
         brush(g, [[ex + 0.0125 + d, tip + 0.0075], [ex + 0.0105 + d, tip + 0.0005]], u => 0.0011 * swell(u), mix(t.warm, 0xb83048, 0.4), 0.8, 8); // prettier-ignore
@@ -615,11 +640,11 @@ export function paintFace(g, k, D, low, mood = 'neutral') {
   both(g, () => {
     // the fold above the lid, and a hint of the lower lashes
     brush(g, D.fold.slice(2, -1), u => 0.0009 * swell(u), t.line, k.gaze === 'sleepy' ? 1 : 0.7);
-    if (k.gaze === 'fierce' || mood === 'angry') brush(g, [[D.lo[0][0] + 0.0005, D.lo[0][1] - 0.003], [D.lo[0][0] + 0.0055, D.lo[0][1] - 0.0085]], u => 0.0008 * swell(u), t.line, 0.6, 8); // prettier-ignore
-    if (k.gaze === 'sleepy') brush(g, D.lo.slice(2, 10).map(([a, b]) => [a, b - 0.0042]), u => 0.0009 * swell(u), t.fold, 0.8); // prettier-ignore
+    if (mood === 'angry' || k.mark === 'lines') brush(g, [[D.lo[0][0] + 0.0005, D.lo[0][1] - 0.003], [D.lo[0][0] + 0.0055, D.lo[0][1] - 0.0085]], u => 0.0008 * swell(u), t.line, 0.6, 8); // prettier-ignore
+    if (k.gaze === 'sleepy' && k.mark === 'lines') brush(g, D.lo.slice(2, 10).map(([a, b]) => [a, b - 0.0042]), u => 0.0009 * swell(u), t.fold, 0.8); // prettier-ignore
     brush(g, D.lo.slice(3).map(([a, b]) => [a, b - 0.0003]), u => 0.0011 * swell(0.05 + u * 0.85), t.line, 0.8); // prettier-ignore
     // brighter where light collects, by the nose
-    glow(g, D.hi[0][0] - 0.0012, -0.0024, 0.0016, 0.0016, 0xd98a80, 0.8);
+    glow(g, D.hi[0][0] - 0.0012, -0.0024, 0.0014, 0.0014, 0xd98a80, 0.3);
   });
   both(g, () => {
     ears(g, t);

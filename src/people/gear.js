@@ -99,17 +99,32 @@ export class Shape {
 export const HEAD = 0.55; // hand to middle of the strings
 const WIDE = 0.119 * 0.84,
   TALL = 0.119 * 1.07;
+// The rim, once round from the bottom: oval, or with fuller corners like most rackets today. Just as wide and as tall either way.
+export function rim(k, w) {
+  const q = k.racketHead === 'square' ? 0.76 : 1,
+    s = Math.sin(w),
+    c = Math.cos(w);
+  return [Math.sign(s) * Math.abs(s) ** q * WIDE, -Math.sign(c) * Math.abs(c) ** (c > 0 ? 1 : q) * TALL];
+}
+const PAINTED = {
+  two: w => Math.cos(w) < 0.45,
+  plain: () => true,
+  bands: w => Math.abs(Math.cos(w * 3)) > 0.35,
+  half: w => Math.sin(w) > 0,
+};
+const darker = (n, k) => [16, 8, 0].reduce((o, s) => o | (Math.round(((n >> s) & 255) * k) << s), 0);
 // The racket along y, the hand at the middle: same size and same grip as ever.
 export function racketShape(k) {
   const dark = 0x1f222b,
     steel = 0xdfe4e8,
     [a, b] = k.racket ?? [k.shirt, k.trim ?? 0xf4f1ea],
+    tape = k.grip ?? 0x343946,
     wrap = [];
   for (let i = 0; i < 9; i++)
     wrap.push(
-      [0.0162, -0.075 + i * 0.022, dark],
+      [0.0162, -0.075 + i * 0.022, darker(tape, 0.6)],
       [0.0172, -0.071 + i * 0.022],
-      [0.0172, -0.0565 + i * 0.022, 0x343946],
+      [0.0172, -0.0565 + i * 0.022, tape],
     ); // grip tape
   const s = new Shape().turned([
       [0.0125, -0.087, dark],
@@ -123,21 +138,31 @@ export function racketShape(k) {
       [0.0085, 0.405, b],
       [0.0085, 0.43],
     ]),
-    N = 40;
+    N = 36;
   s.tube(
     Array.from({ length: N }, (_, i) => {
-      const w = (i / N) * Math.PI * 2;
-      return [Math.sin(w) * WIDE, HEAD - Math.cos(w) * TALL, 0];
+      const w = (i / N) * Math.PI * 2,
+        [x, y] = rim(k, w);
+      return [x, HEAD + y, 0];
     }),
     0.0072,
-    (_, i) => (Math.cos((i / N) * Math.PI * 2) < 0.45 ? a : b),
-    { close: true, sides: 6, flat: 0.8 },
+    (_, i) => ((PAINTED[k.racketStyle] ?? PAINTED.two)((i / N) * Math.PI * 2) ? a : b),
+    { close: true, sides: 5, flat: 0.8 },
   );
   return s;
 }
-export function stringShape() {
-  // strings as thin crossed lines would be gone at a distance: one sheet with the mesh drawn on it, see player.js
-  return { wide: WIDE, tall: TALL };
+// Strings as thin crossed lines would be gone at a distance: one sheet with the mesh drawn on it, see player.js. Points and triangles as a fan.
+export function stringShape(k, m = 32) {
+  const p = [0, HEAD, 0],
+    u = [0.5, 0.5],
+    f = [];
+  for (let i = 0; i < m; i++) {
+    const [x, y] = rim(k, (i / m) * Math.PI * 2);
+    p.push(x, HEAD + y, 0);
+    u.push(0.5 + x / WIDE / 2, 0.5 + y / TALL / 2);
+    f.push(0, i + 1, ((i + 1) % m) + 1);
+  }
+  return { p, u, f };
 }
 
 // Glasses and earrings on the head of this body. at: places from the body's file (left side; the other is its mirror).

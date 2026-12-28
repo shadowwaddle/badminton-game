@@ -244,6 +244,8 @@ function wrists(k) {
 
 // Shapes of the face that go with each choice and mood: [name, how much].
 const MOUTH = {
+  soft: 'soft',
+  bow: 'bow',
   smile: 'smile',
   smirk: 'half',
   cheeky: 'half',
@@ -259,6 +261,8 @@ export function faceOf(k, mood) {
   if (k.jaw) out.push([`jaw.${k.jaw}`]);
   if (k.nose && k.nose !== 'straight') out.push([`nose.${k.nose}`]);
   if (k.gaze) out.push([`gaze.${k.gaze}`, mood === 'surprised' ? 0.4 : 1]);
+  if (k.mark === 'lines') out.push(['mark.lines']);
+  if (k.air && k.air !== 'none' && mood === 'neutral') out.push([`air.${k.air}`]);
   if (MOUTH[k.mouth]) out.push([`mouth.${MOUTH[k.mouth]}`, mood === 'sad' || mood === 'angry' ? 0.3 : 1]);
   if (mood !== 'neutral') out.push([`mood.${mood}`]);
   return out;
@@ -297,7 +301,9 @@ export function shapeOf(k, want, { body, got, plain }, { mood = 'neutral', fine 
       hung = hang(body, J),
       kinds = new Uint8Array(m),
       G = body.groups;
-    for (const [name, kind] of [['lash', KIND.ink], ['eyes', KIND.eye]]) for (let i = 0; i < G[name][1]; i++) kinds[A.f[G[name][0] + i]] = kind; // prettier-ignore
+    const LINE = 9, // a stroke along a muscle: ink too, but only a darker skin
+      line = [...rgb(k.skin).map((c, i) => c * [0.42, 0.33, 0.33][i]), KIND.ink];
+    for (const [name, kind] of [['lash', KIND.ink], ['eyes', KIND.eye], ['lines', LINE]]) for (let i = 0; i < G[name][1]; i++) kinds[A.f[G[name][0] + i]] = kind; // prettier-ignore
     const wrist = {};
     for (const g of wrists(k)) for (let i = 0; i < G[g][1]; i++) wrist[A.f[G[g][0] + i]] = g[0] === 'c' ? [...rgb(k.cuff), KIND.cloth] : [226, 176, 74, KIND.hard]; // prettier-ignore
     const looks = k.gaze === 'sly' ? 0.075 : 0;
@@ -309,7 +315,9 @@ export function shapeOf(k, want, { body, got, plain }, { mood = 'neutral', fine 
           ? [...rgb(k.eyes), KIND.eye]
           : kinds[i] === KIND.ink
             ? [24, 15, 14, KIND.ink]
-            : (wrist[i] ?? skin),
+            : kinds[i] === LINE
+              ? line
+              : (wrist[i] ?? skin),
         i * 4,
       );
     }

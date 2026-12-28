@@ -16,7 +16,7 @@ HEM, YTOP = 0.905, 1.465  # where shirts end, and where the print does
 UNDER, OVER = 0.008, 0.017
 fig = lru_cache(None)(Figure)
 # widths at the shoulders were cut for joints so far out; `broad` carries them to the body as it is
-broad = lambda sex: fig(sex).j['LeftArm'][0] / {'f': 0.1716, 'm': 0.2060}[sex]
+broad = lambda sex: fig(sex).j['LeftArm'][0] / {'f': 0.150, 'm': 0.2060}[sex]
 
 
 # ---- measures
@@ -712,8 +712,8 @@ def leg_table(sex):
 BOTTOMS = {
     # end: height of the hem; ease: over the thigh, at the knee, at the end; hang: how steeply the cloth may come in below the seat
     'shorts': dict(end={'f': 0.685, 'm': 0.655}, ease=(0.014, 0.022, 0.026), hang=0.02, goal=1950),
-    'short': dict(end={'f': 0.745, 'm': 0.73}, ease=(0.013, 0.019, 0.021), hang=0.05, goal=1800),
-    'baggy': dict(end={'f': 0.545, 'm': 0.545}, ease=(0.016, 0.026, 0.032), hang=0.0, goal=2150),
+    'short': dict(end={'f': 0.745, 'm': 0.73}, ease=(0.013, 0.019, 0.021), hang=0.02, goal=1800),
+    'baggy': dict(end={'f': 0.545, 'm': 0.545}, ease=(0.016, 0.030, 0.040), hang=0.0, goal=2150),
     'pants': dict(end={'f': 0.082, 'm': 0.082}, ease=(0.014, 0.020, 0.0085), hang=0.12, goal=2800),
     'leggings': dict(end={'f': 0.098, 'm': 0.098}, ease=(0.0085, 0.0055, 0.0042), hang=9.0, goal=2350),  # slim, but cut like trousers in front
     'capri': dict(end={'f': 0.34, 'm': 0.34}, ease=(0.0036, 0.0046, 0.0054), hang=None, goal=1650),
@@ -1043,7 +1043,7 @@ def bottoms(kind, sex):
 
 
 # ---- shoes
-def shoe(sex):
+def shoe(sex, tall=False):
     """A court shoe for the left foot: walls that rise from the outline of the sole to the ridge over the toes and to the collar round the ankle."""
     f = fig(sex)
     ids = np.unique(f.q)
@@ -1092,6 +1092,8 @@ def shoe(sex):
     ang = np.pi * (1 - np.clip(u / front, 0, 1)) ** 0.85
     cx, cz = np.sin(ang) * 0.0385 * s, np.cos(ang) * np.where(ang < np.pi / 2, (front - ankz) * L, 0.046)
     cy = np.interp(ang, [0, 0.5, 1.5, 2.3, 2.8, np.pi], [0.104, 0.093, 0.0705, 0.074, 0.088, 0.091]) * (0.35 + 0.65 * k)
+    if tall:  # the collar goes up round the ankle
+        cy = cy + np.interp(ang, [0, 0.5, 1.2, np.pi], [0.004, 0.020, 0.052, 0.046])
     T = np.where((u >= front)[:, None], at(ru, 0 * u + ankx * ease_in(0.75, front, ru), ridge_y), at(ankz + cz / L, ankx + cx, cy))
     C = S * 0.9 + T * 0.1
     C[:, 1] = S[:, 1] + (T[:, 1] - S[:, 1]) * np.where(u >= front, 0.88, 0.72)
@@ -1116,11 +1118,11 @@ def shoe(sex):
             if i < 4:
                 x = col[i + 1] if i else 'gum'
                 if i in (2, 3) and m < 0.24:
-                    x = 'accent'
+                    x = 'heel-sole'
             elif i == 4:
                 x = 'sole'
             elif i >= M - 3:
-                x = 'lining' if i == M - 2 else ('accent' if m < 0.09 else 'collar')
+                x = 'lining' if i == M - 2 else ('heel' if m < 0.09 else 'collar')
                 if m > front:
                     x = 'tongue'
             else:
@@ -1128,13 +1130,13 @@ def shoe(sex):
                 x = 'shoe'
                 if r == 0:
                     x = 'guard'
-                if 0.355 < m < 0.405 or 0.455 < m < 0.52:
-                    x = 'accent' if r < 4 else 'shoe'
+                if (0.355 < m < 0.405 or 0.455 < m < 0.52) and r < 4:
+                    x = 'accent' if m < 0.43 else 'accent2'
                 if r == 4 and front < m < 0.86:
                     x = 'tongue'
                 if m < 0.09 and r >= 2:
-                    x = 'accent'
-                x = x if out_side or x != 'accent' or m < 0.2 else ('shoe' if 0.455 < m < 0.52 else x)
+                    x = 'heel'
+                x = x if out_side or x != 'accent2' else 'shoe'
             cell[i, c] = x
     p = v.reshape(-1, 3)
     names = sorted(set(cell.ravel()))
@@ -1173,15 +1175,15 @@ def shoe(sex):
     return out
 
 
-def shoes(_, sex):
+def shoes(tall, sex):
     pieces = []
     for x, bone in ((1, 'LeftFoot'), (-1, 'RightFoot')):
-        for q in shoe(sex):
+        for q in shoe(sex, tall):
             m = np.array([x, 1, 1.0])
             w = np.zeros((len(q.p), len(core.BONES)))
             w[:, core.BONES.index(bone)] = 1
             pieces.append(Piece(q.p * m, q.t if x > 0 else q.t[:, ::-1], q.c, q.n * m, w=w))
-    write(f'worn-shoes-{sex}', sex, pieces, ('feet',))
+    write(f"worn-shoes{'-high' if tall else ''}-{sex}", sex, pieces, ('feet',))
 
 
 HIDES = dict(sleeveless=('belly',), dress=('belly',), long=('chest', 'belly', 'upperarms', 'forearms'), jacket=('chest', 'belly', 'upperarms', 'forearms'))
@@ -1203,7 +1205,7 @@ def tops(kind, sex):
     write(f'top-{kind}-{sex}', sex, make_top(kind, sex), HIDES.get(kind, ('chest', 'belly')), covers=dict(hem=1.0 if kind == 'dress' else HEM, sleeve=end and end[sex]), tune=lambda p, w: (drape if kind == 'dress' else lambda q, x: x)(p, lean(sex, p, w if end else by_the_side(p, w))))
 
 
-MAKE = {**{k: (tops, k) for k in TOPS}, **{k: (bottoms, k) for k in ('shorts', 'short', 'baggy', 'pants', 'leggings', *SKIRTS)}, 'shoes': (shoes, None)}
+MAKE = {**{k: (tops, k) for k in TOPS}, **{k: (bottoms, k) for k in ('shorts', 'short', 'baggy', 'pants', 'leggings', *SKIRTS)}, 'shoes': (shoes, False), 'high': (shoes, True)}
 
 
 def main(names):

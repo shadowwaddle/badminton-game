@@ -32,6 +32,11 @@ SHAPES = {
     'jaw.sharp': (('chin/chin-width', -0.45), ('cheek/cheek-volume', -0.45), ('cheek/cheek-bones', 0.45), ('chin/chin-prominent', 0.2)),
     'jaw.round': (('head/head-round', 0.55), ('cheek/cheek-volume', 0.55), ('chin/chin-height', -0.35), ('chin/chin-width', 0.1)),
     'jaw.long': (('chin/chin-height', 0.8), ('head/head-rectangular', 0.35), ('chin/chin-jaw-drop', 0.35), ('cheek/cheek-volume', -0.3)),
+    'jaw.oval': (('head/head-oval', 0.6), ('chin/chin-width', -0.2), ('cheek/cheek-volume', 0.15), ('chin/chin-bones', -0.4)),
+    'jaw.heart': (('head/head-invertedtriangular', 0.45), ('chin/chin-width', -0.6), ('cheek/cheek-bones', 0.3), ('chin/chin-height', -0.2), ('cheek/cheek-volume', 0.15)),
+    'jaw.diamond': (('head/head-diamond', 0.5), ('cheek/cheek-bones', 0.5), ('chin/chin-width', -0.3), ('cheek/cheek-volume', -0.1)),
+    'jaw.soft': (('cheek/cheek-volume', 0.65), ('chin/chin-height', -0.5), ('chin/chin-bones', -0.5), ('chin/chin-width', -0.25), ('head/head-round', 0.2)),
+    'mark.lines': (('head/head-age', 0.9), ('eyes/eye-scale', -0.9), ('cheek/cheek-volume', -0.5), ('chin/chin-height', 0.3), ('nose/nose-scale-vert', 0.3), ('nose/nose-scale-horiz', 0.3)),  # older people
     'nose.broad': (('nose/nose-scale-horiz', 0.75), ('nose/nose-flaring', 0.55), ('nose/nose-point-width', 0.5), ('nose/nose-scale-depth', -0.15)),
     'nose.hooked': (('nose/nose-hump', 0.85), ('nose/nose-curve', 0.5), ('nose/nose-point-down', 0.45), ('nose/nose-scale-depth', 0.35)),
     'nose.button': (('nose/nose-scale-vert', -0.55), ('nose/nose-point-up', 0.5), ('nose/nose-curve', -0.45), ('nose/nose-scale-depth', -0.3), ('nose/nose-scale-horiz', -0.15)),
@@ -42,6 +47,16 @@ SHAPES = {
     'gaze.bright': (('eyes/eye-scale', 0.45), ('eyes/eye-height2', 0.35), ('eyes/eye-height3', 0.3), ('eyes/eye-corner2', 0.3)),
     'gaze.sly': (('eyes/eye-corner2', 0.8), ('eyes/eye-height2', -0.35), ('eyes/eye-height1', -0.1), ('eyes/eye-corner1', -0.4)),
     'gaze.sleepy': (('eyes/eye-corner2', -0.5), *eye2('slit', 0.4), ('eyes/eye-height1', -0.2)),
+    'gaze.doe': (('eyes/eye-scale', 0.6), ('eyes/eye-height2', 0.4), ('eyes/eye-height1', 0.35), ('eyes/eye-height3', 0.35), ('eyes/eye-corner2', -0.3)),
+    'gaze.almond': (('eyes/eye-scale', 0.25), ('eyes/eye-corner2', 0.45), ('eyes/eye-height2', -0.05), ('eyes/eye-height3', -0.1), ('eyes/eye-corner1', -0.2)),
+    'air.cheerful': ((X + 'mouth-corner-puller', 0.25), *brow2('up', 0.3), *eye2('slit', 0.12)),
+    'air.determined': (*brow2('down', 0.45), *eye2('slit', 0.08)),
+    'air.cool': (*eye2('slit', 0.2), ('eyes/eye-corner2', 0.2)),
+    'air.shy': (*brow2('inner-up', 0.5), (X + 'mouth-corner-puller', 0.25), ('mouth/mouth-scale-horiz', -0.2)),
+    'air.dreamy': (*brow2('up', 0.35), *eye2('slit', 0.15), (X + 'mouth-corner-puller', 0.15)),
+    'air.curious': (*brow2('up', 0.6), *eye2('opened-up', 0.35)),
+    'mouth.soft': ((X + 'mouth-corner-puller', 0.28), ('mouth/mouth-lowerlip-volume', 0.35), ('mouth/mouth-upperlip-volume', 0.2), ('mouth/mouth-scale-horiz', -0.12)),
+    'mouth.bow': (('mouth/mouth-cupidsbow', 0.6), ('mouth/mouth-scale-horiz', -0.4), ('mouth/mouth-lowerlip-volume', 0.45), ('mouth/mouth-upperlip-volume', 0.35), ('mouth/mouth-angles-up', 0.2)),
     'mouth.smile': ((X + 'mouth-corner-puller', 0.5),),
     'mouth.half': ((X + 'mouth-corner-puller', 0.75),),  # one corner only: smirk, cheeky
     'mouth.grin': ((X + 'mouth-corner-puller', 0.95), ('cheek/cheek-volume', 0.15)),
@@ -52,7 +67,7 @@ SHAPES = {
     'mood.angry': (*brow2('down', 0.9), (X + 'nose-compression', 0.35), ('mouth/mouth-angles-down', 0.2), *eye2('slit', 0.15)),
     'mood.surprised': (*brow2('up', 0.9), *eye2('opened-up', 0.7), ('mouth/mouth-scale-horiz', -0.2)),
 }
-EYES = [n for n in SHAPES if n[:4] in ('gaze', 'mood')]
+EYES = [n for n in SHAPES if n[:4] in ('gaze', 'mood', 'air.', 'mark')]
 SOFT = 0.095  # metres on the paint for one radian round the head
 WIDE, HIGH, TOP = 0.34, 0.255, 0.085  # the face on its paint: metres across, metres high, and how far above the eyes it begins
 
@@ -388,21 +403,25 @@ def jaw_line(v, sex, m=26):
     tri = tri[(nk[tri].max(1) < 0.6) & (v[tri][:, :, 1].min(1) > eye[1] - 0.15) & (v[tri][:, :, 1].max(1) < eye[1] - 0.01)]
     bary = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 6) for b in np.linspace(0, 1, 6) if a + b <= 1.0001])
     q = np.einsum('kj,njd->nkd', bary, v[tri]).reshape(-1, 3)
+    nq = unit(np.einsum('kj,njd->nkd', bary, mh.relax(mh.normals(v, Fq), Fq, 4, 0.5)[tri]).reshape(-1, 3))
     tree = cKDTree(q)
     c = np.array([0, eye[1], eye[2] - 0.085])
     r = q - c
     th, R = np.degrees(np.arctan2(r[:, 0], r[:, 2])), np.hypot(r[:, 0], r[:, 2])
     a, h = (np.array(x, float) for x in core.JAW[sex])
-    h = h - core.corner(sex, a)
+    k = 1 - step(25, 85, a)
+    h = core.shorter(h, sex) * k + h * (1 - k) - core.corner(sex, a)
     t = np.linspace(0, 1, m)
     A = 3 + t * (81 - 3)
     H = np.interp(A, a, h)
-    P = np.zeros((m, 3))
+    # going down the cheek, the edge is where the skin first turns under: down, and near the ear backwards too
+    Y = np.zeros(m)
     for i, (x, y) in enumerate(zip(A, H)):
-        n = np.where((np.abs(th - x) < 3.5) & (np.abs(r[:, 1] - y) < 0.016))[0]
-        k = n[np.argmax(R[n] * 0.62 - r[n, 1])]
-        P[i] = [np.sin(np.radians(x)) * R[k], q[k, 1], np.cos(np.radians(x)) * R[k] + c[2]]
-    H = np.polyval(np.polyfit(A, P[:, 1], 3), A)  # a steady hand
+        d = unit(np.array([0, -1, -0.8 * step(50, 80, x)]))
+        n = np.where((np.abs(th - x) < 3) & (np.abs(r[:, 1] - y) < 0.022) & (nq @ d > 0.8))[0]
+        Y[i] = np.percentile(r[n, 1], 96) if len(n) else np.nan
+    ok = ~np.isnan(Y)
+    H = np.polyval(np.polyfit(A[ok], Y[ok], 3), A) + eye[1] - 0.001  # a steady hand
     F = np.zeros(m)
     for i, (x, y) in enumerate(zip(A, H)):
         n = np.where((np.abs(th - x) < 3) & (np.abs(q[:, 1] - y) < 0.004))[0]
@@ -421,6 +440,56 @@ def jaw_line(v, sex, m=26):
     b, f, n = face.ribbon((P + out * 0.0006) * 10, np.array([0.0, 1.0, 0]), (w * 0.014, w * 0.012), out, 0.004)
     k = len(b)
     return np.concatenate([b, b * [-1, 1, 1]]) / 10, np.concatenate([f, f[:, ::-1] + k]), np.concatenate([n, n * [-1, 1, 1]])
+
+
+# Where the drawing shows a muscle with one short stroke: bone, from (along, round), to (along, round). Round: 0 in front, 90 outside, 180 behind.
+STROKES = [
+    ('Arm', (0.17, 38), (0.43, 84)),  # the cap of the shoulder
+    ('Arm', (0.52, 88), (0.84, 72)),  # between biceps and triceps
+    ('ForeArm', (0.06, 30), (0.46, 62)),
+    ('UpLeg', (0.60, 66), (0.90, 48)),
+    ('UpLeg', (0.72, -58), (0.93, -36)),  # the drop beside the knee
+    ('Leg', (0.12, 176), (0.36, 180)),  # the two halves of the calf
+    ('Leg', (0.10, 104), (0.42, 124)),
+]
+
+
+def strokes(v, m=9):
+    """Those lines on the skin of the body v, as ribbons: points, triangles, facing."""
+    P, F, N, at = [], [], [], 0
+    w, tri = core.weights(), topology()
+    bary = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 5) for b in np.linspace(0, 1, 5) if a + b <= 1.0001])
+    for S, d in (('Left', 'L'), ('Right', 'R')):
+        for part, p, q in (('Arm', 'upperarm01', 'lowerarm01'), ('ForeArm', 'lowerarm01', 'wrist'), ('UpLeg', 'upperleg01', 'lowerleg01'), ('Leg', 'lowerleg01', 'foot')):
+            A, B = mh.joint(v, f'{p}.{d}____head'), mh.joint(v, f'{q}.{d}____head')
+            L = np.linalg.norm(B - A)
+            u = (B - A) / L
+            front = np.array([0, 0, 1.0]) - u[2] * u
+            front /= np.linalg.norm(front)
+            side = np.cross(u, front)
+            side *= np.sign(side[0]) * (1 if S == 'Left' else -1)
+            near = [core.BONES.index(S + b) for b in (part, 'Elbow' if 'Arm' in part else 'Knee') if S + b in core.BONES]
+            t = tri[w[tri][:, :, near].sum(2).min(1) > 0.3]
+            x = np.einsum('kj,njd->nkd', bary, v[t]).reshape(-1, 3) - A
+            along, X, Y = x @ u / L, x @ front, x @ side
+            ang, R = np.arctan2(Y, X), np.hypot(X, Y)
+            for on, (t0, a0), (t1, a1) in STROKES:
+                if on != part:
+                    continue
+                s_ = np.linspace(0, 1, m)
+                T, G = t0 + (t1 - t0) * s_, np.radians(a0 + (a1 - a0) * s_ ** 0.8)
+                r = []
+                for tt, g in zip(T, G):
+                    k = np.exp(-(((along - tt) * L / 0.006) ** 2) - ((np.angle(np.exp(1j * (ang - g))) * R / 0.006) ** 2))
+                    r.append((k * R).sum() / max(k.sum(), 1e-9))
+                out = np.cos(G)[:, None] * front + np.sin(G)[:, None] * side
+                line = A + (T * L)[:, None] * u + out * (np.array(r) + 0.0009)[:, None]
+                wide = 0.011 * np.sin(np.pi * np.clip(0.03 + s_ * 0.94, 0, 1)) ** 0.7
+                across = unit(np.cross(out, np.gradient(line, axis=0)))
+                b, f, n = face.ribbon(line * 10, across, (wide, wide), out, 0.003)
+                P.append(b / 10), F.append(f + at), N.append(n)
+                at += len(b)
+    return np.concatenate(P), np.concatenate(F), np.concatenate(N)
 
 
 def ball(r, m=6, k=18):
@@ -639,6 +708,15 @@ def build(sex):
             P.append(p), N.append(m), W.append(w), U.append(np.zeros((len(p), 2)))
             for b in base:
                 base[b].append(core.follow(sex, p, b))
+    # strokes along the muscles
+    Mp, Mf, Mn = strokes(raw)
+    groups['lines'] = [at * 3, Mf.size]
+    at += len(Mf)
+    near = cKDTree(rest[used]).query(Mp, k=3)[1]
+    F.append(Mf + count), P.append(Mp), N.append(Mn), W.append(core.weights()[used][near].mean(1)), U.append(np.zeros((len(Mp), 2)))
+    count += len(Mp)
+    for b in base:
+        base[b].append(strokes(bodies[b])[0] - Mp)
     f = np.concatenate(F)
     p, nn, uu, w = np.concatenate(P), np.concatenate(N), np.concatenate(U), np.concatenate(W)
     si, sw = core.top4(w)

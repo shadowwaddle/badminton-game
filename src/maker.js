@@ -3,26 +3,33 @@ import { S, $, save, keep } from './state.js';
 import { dress } from './stage.js';
 import { Game } from './game.js';
 import { LEVELS } from './ai.js';
-import { PARTS, PALETTES, OUTFITS, PLAIN, BARE, tidyLook, randomLook, dressed } from './looks.js';
+import { PARTS, PALETTES, OUTFITS, PLAIN, BARE, colourOf, tidyLook, randomLook, dressed } from './looks.js';
 import { portrait } from './portrait.js';
 import { STATS, STANDARD } from './stats.js';
-import { ORDER, heightOf, reachOf, guardOf, said } from './heights.js';
+import { ORDER, sizeOf, heightOf, reachOf, guardOf, said } from './heights.js';
 import './maker.css';
 
 const TABS = {
     Body: ['height', 'build', 'hand', 'skin'],
-    Face: ['gaze', 'eyes', 'mouth', 'brows', 'jaw', 'nose', 'mark', 'beard'],
+    Face: ['jaw', 'air', 'gaze', 'eyes', 'mouth', 'brows', 'nose', 'mark', 'beard'],
     Hair: ['hairStyle', 'fringe', 'hair', 'dyed', 'dye', 'headwear', 'band', 'ears', 'eyewear'],
     Outfit: ['outfit', 'top', 'shirt', 'second', 'pattern', 'number'],
-    Legs: ['bottom', 'shorts', 'socks', 'sock', 'shoe', 'wrist', 'cuff'],
+    Legs: ['bottom', 'shorts', 'socks', 'sock', 'wrist', 'cuff'],
+    Shoes: ['shoeCut', 'shoeStyle', 'shoe', 'flash', 'tread', 'lace'],
+    Racket: ['racketHead', 'racketStyle', 'frame', 'frame2', 'grip', 'strings'],
   },
-  BODY = ['Body', 'Outfit', 'Legs'],
+  VIEW = { Face: 'face', Hair: 'face', Shoes: 'shoes', Racket: 'racket' },
+  // where they are turned to when a tab is opened, until a finger decides otherwise
+  FACING = { face: 0.35, body: 0.45, shoes: 0.9, racket: 0.9 },
   // choices that would change nothing with the rest as it is
   idle = {
     dye: l => l.dyed === 'none',
     fringe: l => [...BARE, 'curly'].includes(l.hairStyle),
     band: l => ['none'].includes(l.headwear) && l.mark !== 'paint',
     shorts: l => l.top === 'dress' && ['skirt', 'mini', 'tiered', 'layered'].includes(l.bottom),
+    flash: l => l.shoeStyle === 'plain',
+    frame: () => opts.career,
+    frame2: () => opts.career || look.racketStyle === 'plain',
     sock: l => l.socks === 'none',
     socks: l => l.bottom === 'pants',
     cuff: l => l.wrist === 'none',
@@ -31,6 +38,8 @@ const TABS = {
 const hex = n => `#${n.toString(16).padStart(6, '0')}`,
   esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let el, look, tab, opts, before;
+let turn = FACING.body,
+  spin = 0; // it runs on a little when let go
 
 // An outfit as a small drawing: what is worn on top, what below, and how the colours meet.
 const INK = 'stroke="#10242f" stroke-width=".9" stroke-linejoin="round"',
@@ -119,11 +128,11 @@ function row(id) {
     );
   if (PALETTES[id])
     return part(
-      { skin: 'Skin', hair: 'Hair colour', dye: 'Dye colour', eyes: 'Eye colour', shirt: 'Top colour', second: 'Second colour', shorts: look.bottom === 'pants' ? 'Trouser colour' : 'Bottom colour', sock: 'Sock colour', shoe: 'Shoes', cuff: 'Wrist colour', band: 'Band colour' }[id] ?? PALETTES[id].label, // prettier-ignore
+      { skin: 'Skin', hair: 'Hair colour', dye: 'Dye colour', eyes: 'Eye colour', shirt: 'Top colour', second: 'Second colour', shorts: look.bottom === 'pants' ? 'Trouser colour' : 'Bottom colour', sock: 'Sock colour', shoe: 'Shoe colour', flash: 'Accent', tread: 'Sole', lace: 'Laces', frame: 'Frame', frame2: 'Second colour', grip: 'Grip', strings: 'Strings', cuff: 'Wrist colour', band: 'Band colour' }[id] ?? PALETTES[id].label, // prettier-ignore
       PALETTES[id].of
         .map(
           (c, i) =>
-            `<button class="${look[id] === c ? 'on' : ''}" style="--c:${hex(c)}" data-id="${id}" data-c="${c}" aria-label="${PALETTES[id].label} ${i + 1}" aria-pressed="${look[id] === c}"></button>`,
+            `<button class="${colourOf(look, id) === c ? 'on' : ''}" style="--c:${hex(c)}" data-id="${id}" data-c="${c}" aria-label="${PALETTES[id].label} ${i + 1}" aria-pressed="${colourOf(look, id) === c}"></button>`,
         )
         .join(''),
       'mk-dots',
@@ -148,7 +157,7 @@ const body = () =>
 function draw(fresh = false) {
   const top = el.querySelector('.mk-list')?.scrollTop ?? 0;
   el.className = fresh ? 'fresh' : '';
-  el.innerHTML = `<div class="mk-panel">
+  el.innerHTML = `<div class="mk-turn" tabindex="0" role="img" aria-label="Your player. Drag, or use the arrow keys, to turn them round."><span>Drag to turn</span></div><div class="mk-panel">
     <header>${opts.first ? '' : '<button data-do="cancel" class="back">Back</button>'}${opts.named === false ? '<h2>Your look</h2>' : `<input class="field" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Your name" value="${esc(opts.name ?? '')}">`}
       <button data-do="random">Random</button><button data-do="done" class="main">Done</button></header>
     <nav class="seg">${Object.keys(TABS)
@@ -159,9 +168,63 @@ function draw(fresh = false) {
       .map(row)
       .join(
         '',
-      )}</div></div>${BODY.includes(tab) ? '' : `<img class="face mk-face" alt="" src="${portrait(dressed(look, { name: opts.name || 'You' }))}">`}`;
+      )}${tab === 'Racket' && opts.career ? '<p class="note">In a career the frame has the colours of the racket you play with.</p>' : ''}</div></div>${VIEW[tab] !== 'face' ? '' : `<img class="face mk-face" alt="" src="${portrait(dressed(look, { name: opts.name || 'You' }))}">`}`;
   el.querySelector('.mk-list').scrollTop = top;
-  S.focus = { body: BODY.includes(tab) };
+  const view = VIEW[tab] ?? 'body';
+  if (S.focus?.view !== view) turn = Math.round((turn - FACING[view]) / (Math.PI * 2)) * Math.PI * 2 + FACING[view];
+  S.focus = { view, turn, size: sizeOf(look.height), hand: look.hand === 'left' ? -1 : 1 };
+  el.classList.toggle('turned', turned);
+}
+// Turning them round by hand
+let held = null,
+  turned = false;
+function roll() {
+  if (!S.focus || held || Math.abs(spin) < 0.0005) return;
+  turn += spin;
+  spin *= 0.93;
+  S.focus.turn = turn;
+  requestAnimationFrame(roll);
+}
+function turning(e) {
+  const at = ev => ev.target.closest?.('.mk-turn');
+  e.addEventListener('pointerdown', ev => {
+    if (!at(ev) || held) return;
+    held = { id: ev.pointerId, x: ev.clientX };
+    spin = 0;
+    at(ev).setPointerCapture?.(ev.pointerId);
+  });
+  e.addEventListener('pointermove', ev => {
+    if (held?.id !== ev.pointerId || !S.focus) return;
+    const d = ((ev.clientX - held.x) / innerWidth) * 11;
+    held.x = ev.clientX;
+    spin = spin * 0.4 + d * 0.6;
+    S.focus.turn = turn += d;
+    turned = true;
+    el.classList.add('turned');
+  });
+  for (const t of ['pointerup', 'pointercancel'])
+    e.addEventListener(t, ev => {
+      if (held?.id !== ev.pointerId) return;
+      held = null;
+      roll();
+    });
+  e.addEventListener('keydown', ev => {
+    const d = { ArrowLeft: -0.3, ArrowRight: 0.3 }[ev.key];
+    if (!d || !at(ev) || !S.focus) return;
+    ev.preventDefault();
+    S.focus.turn = turn += d;
+  });
+}
+// Somebody standing at ease on an empty court, for as long as it takes.
+function standing() {
+  const g = new Game({ level: LEVELS.Club, cpu: [false, false] }),
+    far = { x: 0, y: 1.5, z: -60 }; // what they look at, out of sight
+  Object.assign(g, { phase: 'point', phaseAt: g.now - 9, rest: null, atEase: true });
+  Object.assign(g.players[0], { x: 0, z: 3.6, face: 0 });
+  Object.assign(g.players[1], { x: 0, z: -60 });
+  g.step = dt => (g.now += dt);
+  g.shuttle = () => ({ ...far });
+  return g;
 }
 const show = () => dress(0, dressed(look, { name: opts.name || 'You', play: opts.play }));
 
@@ -173,10 +236,9 @@ export function openMaker(start, { done, cancel, named = true, first = false, ca
   tab = 'Body';
   el ??= build();
   before = S.game;
-  // someone to look at: a player waiting for a serve that never comes
-  S.game = new Game({ level: LEVELS.Club, cpu: [false, false] });
-  S.game.server = 1;
-  S.game.newRally();
+  S.focus = null;
+  spin = 0;
+  S.game = standing();
   el.hidden = false;
   show();
   draw(true);
@@ -198,6 +260,7 @@ function build() {
   const e = document.createElement('div');
   e.id = 'maker';
   document.body.append(e);
+  turning(e);
   e.addEventListener('input', ev => (opts.name = ev.target.value));
   e.addEventListener('click', ev => {
     const b = ev.target.closest('button'),
