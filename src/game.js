@@ -65,6 +65,9 @@ const STROKES = {
 // Round the head or backhand. ROUND: seconds it takes to turn side-on and swing once there. TURNED: from here to the hit, there is no turning back.
 const ROUND = 0.2,
   TURNED = 0.5;
+// What somebody can have learned, or not yet: Game's `moves`. Without a list a player knows it all, as everywhere outside a career.
+export const MOVES = ['jump', 'load', 'round', 'hold', 'dive', 'rush'];
+const knows = (p, move) => !p.moves || p.moves.includes(move);
 const other = p => 1 - p;
 export const wentIn = (name, p) => /smash|drop/i.test(name) && p.z * p.side > DEEP;
 // Clears and lifts: taken early the racket face is still open and it goes up; taken late it has turned over and it goes flat.
@@ -144,13 +147,17 @@ export class Game {
     stats = [],
     traits = [], // up to three each: see traits.js
     heights = [], // how tall each of them is: see heights.js
+    moves = [], // what each of them has learned so far: see MOVES
     levels = [], // a computer player of its own strength, in place of `level`
     win = 2, // games needed to take the match
   }) {
     Object.assign(this, { level, target, assist, cpu, rng, win });
     this.players = names.map((n, i) => {
       const own = levels[i] ?? level;
-      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i], traits[i], heights[i]), { level: own });
+      return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i], traits[i], heights[i]), {
+        level: own,
+        moves: moves[i] ?? null,
+      });
     });
     this.now = 0;
     this.score = [0, 0];
@@ -255,7 +262,10 @@ export class Game {
   follow(p) {
     const { land, net } = this.traj,
       z = land.z * p.side;
-    p.rushFor = p.wentIn && net !== 'net' && z > 0 && z < SHORT && p.z * p.side - z > WORTH ? this.traj : null;
+    p.rushFor =
+      knows(p, 'rush') && p.wentIn && net !== 'net' && z > 0 && z < SHORT && p.z * p.side - z > WORTH
+        ? this.traj
+        : null;
     p.wentIn = false;
   }
   rushing(p) {
@@ -288,7 +298,7 @@ export class Game {
       // the way to stand under it, a little to the backhand side and not in front of it
       const need = Math.hypot(Math.max(0, -0.3 - right), Math.max(0, (c.pt.z - p.z) * p.side - 0.1));
       const spare = left - ROUND - need / (this.pace(p) * (p.y > 0 ? 1.3 : 0.85));
-      back = spare < (p.way ? (p.way.back ? 0.1 : -0.1) : 0); // no dithering
+      back = !knows(p, 'round') || spare < (p.way ? (p.way.back ? 0.1 : -0.1) : 0); // no dithering
     }
     p.way = { traj: this.traj, back, set: left < TURNED };
   }
@@ -459,7 +469,7 @@ export class Game {
   // Seconds this player has been holding a shot past its best moment, or 0. Only someone in position with the racket already back can.
   holding(p) {
     const w = p.sweet;
-    if (!p.key || !w || w.traj !== this.traj || !w.set) return 0;
+    if (!p.key || !w || w.traj !== this.traj || !w.set || !knows(p, 'hold')) return 0;
     const t = this.now - w.t;
     return t > p.perfect + 0.015 ? t : 0;
   }
@@ -571,7 +581,7 @@ export class Game {
   }
   // A lift or a clear is on its way down to where they stand, in time to load the legs for it.
   under(p, i = this.intercept(p), near = UNDER) {
-    if (!i || !this.grounded(p) || this.now < p.freeAt || p.stamina < TIRED + 0.06) return false;
+    if (!i || !knows(p, 'load') || !this.grounded(p) || this.now < p.freeAt || p.stamina < TIRED + 0.06) return false;
     this.traj.top ??= Math.max(...this.traj.pts.map(q => q.y));
     return (
       this.traj.top > 3 && i.pt.y > 1.9 && i.z * p.side > 1.6 && i.late <= 0 && Math.hypot(i.x - p.x, i.z - p.z) < near
@@ -608,7 +618,7 @@ export class Game {
   // Straight up, for a jump smash or an early interception. c: how far it was charged.
   hop(p, c = 0) {
     if (this.phase === 'rally' && this.hitter === p.index && p.y <= 0) return this.split(p); // nothing to jump for: a split step
-    if (!this.grounded(p) || p.stamina < TIRED) return false;
+    if (!knows(p, 'jump') || !this.grounded(p) || p.stamina < TIRED) return false;
     const i = this.intercept(p),
       dx = i ? i.x - p.x : 0,
       dz = i ? i.z - p.z : 0,
@@ -667,7 +677,7 @@ export class Game {
     return true;
   }
   jumpOut(p, dx, dz) {
-    if (!this.grounded(p) || p.stamina < TIRED) return false;
+    if (!knows(p, 'jump') || !this.grounded(p) || p.stamina < TIRED) return false;
     const l = Math.hypot(dx, dz) || 1,
       g = this.aimed(p, dx / l, dz / l);
     // Nobody jumps with their back to the net: a late one on the backhand is lunged for.
@@ -716,7 +726,8 @@ export class Game {
       lateral = Math.abs(g.z) < 0.6,
       left = i.t - this.now; // sideways, even a flat shot is cut off in the air
     if (i.pt.y > (lateral ? 1.45 : 1.85)) {
-      if (left < 0.5) return this.jumpOut(p, dx, dz);
+      if (left < 0.5)
+        return knows(p, 'jump') ? this.jumpOut(p, dx, dz) : this.stretch(p, g, BIG_LUNGE, rate * kick * 1.55); // feet on the floor: a long last step
       p.leap = { x: g.x, z: g.z, at: this.now };
       p.want = null; // early: drive back now, and take off by itself when the shuttle is there
       if (g.d > 1.1) {
@@ -759,7 +770,7 @@ export class Game {
       this.emit('dash', { player: p.index });
       return true;
     }
-    const dive = g.d > 1.4 && g.z * p.side < 0.7; // nobody dives backwards; shots already lunge for what is near, so a big swipe is for what is not
+    const dive = knows(p, 'dive') && g.d > 1.4 && g.z * p.side < 0.7; // nobody dives backwards; shots already lunge for what is near, so a big swipe is for what is not
     return this.stretch(p, g, dive ? DIVE : BIG_LUNGE, rate * kick * (dive ? 1.7 : 1.55), dive);
   }
   // The next swipe after the first movement to this shuttle. High shuttle: jump out to it, no hurry and no need to repeat the direction.

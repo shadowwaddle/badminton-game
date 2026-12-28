@@ -190,6 +190,11 @@ function toMenu() {
   evening();
   rival();
 }
+// Try-outs that are not in the repository: ?try on this computer's own server only. Nothing of this is in a build.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('try'))
+  import(/* @vite-ignore */ '/private/' + 'try.js').then(m =>
+    m.default({ $, S, Game, LEVELS, dress, dressed, hall, enter, cover, unlock, toMenu }),
+  );
 // A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.
 const again = () => (outer().active ? outer().again() : start()),
   leave = () => (outer().active ? outer().quit() : toMenu()),
