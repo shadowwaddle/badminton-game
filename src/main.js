@@ -77,10 +77,12 @@ const demo = () => new Game({ level: LEVELS.County, cpu: [true, true], target: 2
 S.game = demo();
 let foe = opts.level, // the other side's name
   names = ['You', foe];
+const evening = () => hall.venue({ kind: 'club', night: true });
+evening();
 // The front page: the two of them play on behind it. Exhibition has a page of its own.
 function front(page) {
   for (const id of ['home', 'versus']) $(id).hidden = id !== page;
-  stroke($(page).querySelector('.main'));
+  if (page === 'home') stroke($(page).querySelector('nav'));
 }
 follow($('home').querySelector('nav'), unlock);
 // somebody new across the net each time
@@ -90,8 +92,10 @@ $('versusBtn').onclick = () => front('versus');
 $('versusBack').onclick = () => front('home');
 $('meBtn').onclick = () => {
   $('menu').hidden = true;
+  hall.venue(); // colours are chosen by daylight
   const back = () => {
     dress(0);
+    evening();
     $('menu').hidden = false;
   };
   openMaker(me() ?? { name: '' }, { done: m => (setMe(m), back()), cancel: back });
@@ -147,6 +151,7 @@ function begin() {
 // Put a match on screen.
 function enter(game, me, them) {
   dropClip(); // a friend's rematch does not wait for a film
+  if (hall.now()?.night) hall.venue();
   S.game = game;
   foe = them;
   names = [me, them];
@@ -182,6 +187,7 @@ function toMenu() {
   career.leave();
   online?.leave();
   tutorial.leave();
+  evening();
   rival();
 }
 // A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.

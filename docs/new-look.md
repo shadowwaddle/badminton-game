@@ -1,7 +1,7 @@
 # The new look: rules for everyone working on it
 
 Branch `new-look`. The game moves from pixel art to clean drawn people in a real sports hall: flat colour, one clean edge between light and shade, dark ink lines.
-See `samples/people/pictures/`, `samples/rally/pictures/` and `samples/README.md`. Ocean tones (deep teal, slate, foam white, sand, coral for what matters) set the mood; calm and drama come from light. Never waves, foam or sea. Menus and text are ink and snow: a dark blue night, Shippori Mincho letters, and one white brush stroke under what is chosen (`src/stroke.js` slides it to the next choice). No Japanese characters.
+See `samples/people/pictures/`, `samples/rally/pictures/` and `samples/README.md`. Ocean tones (deep teal, slate, foam white, sand, coral for what matters) set the mood; calm and drama come from light. Never waves, foam or sea. Menus and text are ink and snow: a dark blue night, Shippori Mincho letters, and one thin brush line under what is chosen (`src/stroke.js` slides it to the next choice). Behind the front page the hall is dark round a lit court (`EVENING` in `src/themes.js`); matches are in daylight. No Japanese characters.
 
 ## What must not change
 

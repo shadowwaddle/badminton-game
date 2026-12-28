@@ -27,6 +27,9 @@
   background: none;
   color: var(--mist);
 }
+#settings nav .on::before {
+  inset: auto 1.6rem 2px 0.75rem;
+}
 #settings nav .done {
   margin-top: auto;
   text-align: center;

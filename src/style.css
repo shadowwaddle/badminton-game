@@ -197,7 +197,7 @@ button small {
   font: 450 0.8rem/1.15 var(--plain);
   color: var(--mist);
 }
-/* the one thing to do on this screen, and what is chosen among a few, lie on a stroke of the brush (src/stroke.js makes it travel) */
+/* the one thing to do on this screen */
 button:is(.main, .on) {
   background-color: var(--foam);
   color: var(--ink);
@@ -205,51 +205,40 @@ button:is(.main, .on) {
 button:is(.main, .on) small {
   color: inherit;
 }
-button.main,
-:is(.seg, .mk-opts, #settings nav) > button.on {
-  background: none;
-}
-:where(button.main, .seg > button, .mk-opts > button, #settings nav > button) {
+/* what is chosen among a few: the bright word, on one thin stroke of the brush (src/stroke.js makes it travel) */
+:is(.seg, .mk-opts, #settings nav) > button {
   position: relative;
 }
-:where(button.main, .seg, .mk-opts, #settings nav, #menu nav) {
-  isolation: isolate;
+:is(.seg, #settings nav) > button.on {
+  background: none;
+  color: var(--foam);
 }
-button.main::before,
-:is(.seg, .mk-opts, #settings nav) > button.on::before {
+.mk-opts > button.on {
+  background: rgb(243 247 250 / 0.2);
+  color: var(--foam);
+}
+:is(.seg, .mk-opts, #settings nav) > button.on::before,
+#menu nav .main span::before {
   content: '';
   position: absolute;
-  inset: -5% -7% -7% -2%;
-  z-index: -1;
+  inset: auto 12% 3px;
+  height: 0.36rem;
   background: var(--foam);
-  -webkit-mask: url(brush.svg) 0 0 / 100% 100%;
-  mask: url(brush.svg) 0 0 / 100% 100%;
+  -webkit-mask: url(line.svg) 0 0 / 100% 100%;
+  mask: url(line.svg) 0 0 / 100% 100%;
   transform-origin: 0 0;
   pointer-events: none;
 }
-/* on its way it lies over the words and turns them: dark where it covers them, light where it does not */
-:is(.seg, .mk-opts, #settings nav, #menu nav) > button {
-  transition: opacity var(--fast);
-}
-.sliding > button:not(.done),
-.sliding > button:not(.done) small {
-  color: var(--foam) !important;
-}
-.sliding > button::before {
-  z-index: 1 !important;
-  mix-blend-mode: difference;
-}
-/* in a group the stroke has to stay beneath every word, so its buttons may not be layers of their own */
-:is(.seg, .mk-opts, #settings nav, #menu nav) > button:not(:disabled):active {
-  transform: none;
-}
 @media (hover: hover) {
-  button.on:not(:disabled):hover {
+  button:is(.main, .on):not(:disabled):hover {
     background-color: #fff;
   }
-  button.main:not(:disabled):hover,
-  :is(.seg, .mk-opts, #settings nav) > button:not(:disabled):hover {
+  :is(.seg, #settings nav) > button:not(:disabled, .main):hover {
     background: none;
+    color: var(--foam);
+  }
+  .mk-opts > button.on:not(:disabled):hover {
+    background: rgb(243 247 250 / 0.24);
   }
 }
 button.plain {
@@ -289,8 +278,6 @@ button.back::before {
 .seg {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-bottom: 1px solid var(--line);
 }
 .seg > button {
   flex: 1;

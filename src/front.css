@@ -3,16 +3,16 @@
   position: fixed;
   inset: 0;
   padding: var(--t) 2rem var(--b) max(2rem, calc(env(safe-area-inset-left) + 0.5rem));
+  /* the hall is dark by itself: only enough for the words to be read */
   background:
     linear-gradient(
       90deg,
-      rgb(6 10 20 / 0.97) 0,
-      rgb(6 10 20 / 0.93) 28%,
-      rgb(6 10 20 / 0.7) 48%,
-      rgb(6 10 20 / 0.32) 72%,
-      rgb(6 10 20 / 0.2)
+      rgb(9 14 30 / 0.82) 0,
+      rgb(9 14 30 / 0.64) 30%,
+      rgb(9 14 30 / 0.2) 55%,
+      rgb(9 14 30 / 0) 72%
     ),
-    linear-gradient(0deg, rgb(6 10 20 / 0.6), rgb(6 10 20 / 0) 45%);
+    linear-gradient(0deg, rgb(8 12 26 / 0.55), rgb(8 12 26 / 0) 40%);
   overflow: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -26,7 +26,7 @@
 }
 #menu h1 {
   margin: 0 0 clamp(0.3rem, 2.4vh, 1.4rem) -0.04em;
-  font-size: var(--t1);
+  font-size: calc(var(--t1) * 0.84);
   font-weight: 500;
   line-height: 0.95;
   letter-spacing: -0.025em;
@@ -34,48 +34,57 @@
 #menu nav {
   display: flex;
   flex-direction: column;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.6rem;
 }
 #menu nav button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: clamp(50px, 14.5vh, 4.8rem);
-  padding: 0 0.1rem;
+  gap: 1.1rem;
+  min-height: clamp(48px, 13.5vh, 4.4rem);
+  padding: 0;
   background: none;
+  color: #a9b8ca;
   font-size: 1.8rem;
+  font-weight: 500;
   text-align: left;
 }
-#menu nav button + button:not(.main) {
-  box-shadow: 0 -1px var(--line);
+#menu nav span {
+  position: relative;
 }
-#menu nav .main + button {
-  box-shadow: none;
+#menu nav .main {
+  color: var(--foam);
 }
-#menu nav :is(span, small) {
-  transition: translate 0.36s cubic-bezier(0.2, 0.7, 0.2, 1);
+#menu nav .main span::before {
+  inset: auto -0.2rem -0.5rem;
 }
-#menu nav .main span {
-  translate: 0.55rem;
-}
-#menu nav .main small {
-  translate: -0.35rem;
-}
-/* the stroke starts off the edge of the screen */
-#menu nav .main::before {
-  inset: -3% -3.4rem -5% -1.4rem;
-}
+/* only the chosen one says more */
 #menu nav small {
   margin: 0;
-  text-align: right;
-  font-size: var(--t6);
+  font-size: 0.9rem;
+  opacity: 0;
+  translate: -0.6rem;
+  transition:
+    opacity 0.25s,
+    translate 0.36s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-#menu .acts button:not(.main) {
-  padding-left: 0.1rem;
+#menu nav .main small {
+  opacity: 0.86;
+  translate: 0;
+}
+#home .acts {
+  gap: 1.5rem;
+}
+#home .acts button {
+  flex: none;
+  padding: 0;
   background: none;
   color: var(--mist);
-  text-align: left;
+  font-weight: 500;
+}
+#versus .acts .back {
+  padding-left: 0;
+  background: none;
+  color: var(--mist);
 }
 #versus h1 {
   margin-bottom: 0.2em;
@@ -93,6 +102,6 @@
   min-height: 52px;
 }
 #versus #play {
-  flex: 2.4;
+  flex: 0 1 11rem;
   font-size: 1.35rem;
 }

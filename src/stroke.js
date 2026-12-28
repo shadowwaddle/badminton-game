@@ -1,54 +1,48 @@
-// The brush stroke that lies under whatever is chosen. It is painted by style.css as the ::before of the chosen button; here it travels:
-// when another button of the same group is chosen, the stroke slides there from where it was, and words turn dark exactly where it covers them (.sliding in style.css).
+// The thin brush stroke under whatever is chosen. style.css paints it as the ::before of the chosen button (on the front page: of its word);
+// here it travels: when another button of the same group is chosen, the stroke slides there from where it was.
 const GROUPS = '.seg, #menu nav, #settings nav, .mk-opts',
   still = matchMedia('(prefers-reduced-motion: reduce)'),
-  TIME = 360;
-const chosen = g => g.querySelector(g.matches('#menu nav') ? '.main' : '.on'),
-  place = el => el?.getBoundingClientRect();
+  TIME = 380;
+const chosen = g => g.querySelector(g.matches('#menu nav') ? '.main span' : '.on');
+// where the stroke of a chosen button is
+function place(el) {
+  if (!el) return null;
+  const box = el.getBoundingClientRect(),
+    own = getComputedStyle(el, '::before');
+  return { x: box.left + parseFloat(own.left), y: box.top + parseFloat(own.top), w: parseFloat(own.width) };
+}
 
-// where box a is, seen from box b. The stroke reaches a little past its button: LEFT and TOP are those parts (see style.css)
-const LEFT = 0.02,
-  TOP = 0.05;
-const seen = (a, b) =>
-  `translate(${a.left - LEFT * a.width - (b.left - LEFT * b.width)}px, ${a.top - TOP * a.height - (b.top - TOP * b.height)}px) scale(${a.width / b.width}, ${a.height / b.height})`;
-
-export function slide(was, el) {
-  const to = place(el);
-  if (!was || !to || still.matches || !was.width || !to.width) return;
-  const a = was,
-    b = to;
-  if (Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1) return;
-  const frames = [{ transform: seen(a, b), easing: 'cubic-bezier(0.45, 0, 0.6, 0.6)' }];
-  if (Math.abs(a.top - b.top) < 1) {
-    // along a row the front of the stroke runs ahead and its tail catches up
-    const right = b.left > a.left,
-      left = right ? a.left + (b.left - a.left) * 0.45 : b.left,
-      end = right ? b.right : a.right + (b.right - a.right) * 0.45;
-    frames.push({
+export function slide(a, el) {
+  const b = place(el);
+  if (!a?.w || !b?.w || still.matches || Math.hypot(a.x - b.x, a.y - b.y) < 1) return;
+  const at = (x, y, w) => `translate(${x - b.x}px, ${y - b.y}px) scaleX(${w / b.w})`,
+    frames = [{ transform: at(a.x, a.y, a.w), easing: 'cubic-bezier(0.3, 0.75, 0.2, 1)' }, { transform: 'none' }];
+  if (Math.abs(a.y - b.y) < 1) {
+    // along a row its front runs ahead and its tail catches up
+    const right = b.x > a.x,
+      from = right ? a.x + (b.x - a.x) * 0.4 : b.x,
+      to = right ? b.x + b.w : a.x + a.w + (b.x + b.w - a.x - a.w) * 0.4;
+    frames[0].easing = 'cubic-bezier(0.45, 0, 0.6, 0.6)';
+    frames.splice(1, 0, {
       offset: 0.42,
-      transform: seen({ left, top: a.top, width: end - left, height: a.height }, b),
+      transform: at(from, a.y, to - from),
       easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
     });
-  } else frames[0].easing = 'cubic-bezier(0.3, 0.75, 0.2, 1)';
-  frames.push({ transform: 'none' });
-  const g = el.closest(GROUPS),
-    move = el.animate(frames, { duration: TIME, pseudoElement: '::before' });
-  g.classList.add('sliding');
-  g.sliding = move;
-  move.onfinish = move.oncancel = () => g.sliding === move && g.classList.remove('sliding');
+  }
+  el.animate(frames, { duration: TIME, pseudoElement: '::before' });
 }
 // a stroke being drawn, from left to right
-export function stroke(el) {
+export function stroke(group) {
+  const el = chosen(group);
   if (!el || still.matches) return;
-  el.animate([{ clipPath: 'inset(-20% 100% -20% -5%)' }, { clipPath: 'inset(-20% -15% -20% -5%)' }], {
-    duration: 420,
+  el.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], {
+    duration: 480,
     easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)',
     pseudoElement: '::before',
   });
 }
 
 // Any group anywhere: look before the tap does its work, and again after it. Many screens are written anew by a tap, so the group is found by its place.
-const named = g => g.className.replace(/ ?sliding/, '');
 let before = null;
 addEventListener(
   'click',
@@ -56,7 +50,7 @@ addEventListener(
     const g = e.target.closest?.(GROUPS);
     before =
       g && !g.matches('#menu nav')
-        ? { g, n: [...document.querySelectorAll(GROUPS)].indexOf(g), name: named(g), was: place(chosen(g)) }
+        ? { g, n: [...document.querySelectorAll(GROUPS)].indexOf(g), name: g.className, was: place(chosen(g)) }
         : null;
   },
   true,
@@ -66,7 +60,7 @@ addEventListener('click', () => {
   const { g, n, name, was } = before;
   before = null;
   const now = g.isConnected ? g : document.querySelectorAll(GROUPS)[n];
-  if (now && named(now) === name) slide(was, chosen(now));
+  if (now?.className === name) slide(was, chosen(now));
 });
 
 // The front page: the stroke goes to whatever the finger, the mouse or the keyboard is on, and the tap waits until it is there.
@@ -74,11 +68,10 @@ export function follow(nav, woken) {
   let busy = 0;
   const go = b => {
     if (!b || b.classList.contains('main')) return;
-    const old = chosen(nav),
-      was = place(old);
-    old?.classList.remove('main');
+    const was = place(chosen(nav));
+    nav.querySelector('.main')?.classList.remove('main');
     b.classList.add('main');
-    slide(was, b);
+    slide(was, chosen(nav));
     busy = performance.now() + (still.matches ? 0 : 230);
   };
   const of = e => e.target.closest('button');

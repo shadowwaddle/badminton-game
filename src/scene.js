@@ -5,7 +5,7 @@ import { tint, merge, turned } from './shapes.js';
 import { paint, buildRoom, buildCrowd, buildCourtside, netShape, setPlace, PANE } from './room.js';
 import { HALL, FX, SUN, floorPaint, netPaint, brushPaint, puffPaint, FLOORS } from './surface.js';
 import { MIRRORED } from './picture.js';
-import { THEMES } from './themes.js';
+import { EVENING, THEMES } from './themes.js';
 
 const C = h => new THREE.Color(h),
   css = c => `#${c.toString(16).padStart(6, '0')}`,
@@ -143,6 +143,7 @@ export function buildHall(scene) {
     place = '',
     room = null,
     crowd,
+    asked, // the last place asked for
     share = 1,
     wild = 0,
     aim = 0;
@@ -161,6 +162,10 @@ export function buildHall(scene) {
     key.intensity = Math.PI;
     scene.environmentIntensity = 0.5 - 0.25 * wild;
   }
+  function tones() {
+    const mood = asked?.night ? EVENING : T.mood;
+    for (const k in mood.calm) ((from[k] = C(mood.calm[k])), (to[k] = C(mood.wild[k])));
+  }
   function build(kind) {
     T = setPlace(kind);
     place = kind;
@@ -170,7 +175,7 @@ export function buildHall(scene) {
     room.add(buildCourtside());
     crowd = buildCrowd(room);
     room.glow = glow;
-    for (const k in T.mood.calm) ((from[k] = C(T.mood.calm[k])), (to[k] = C(T.mood.wild[k])));
+    tones();
     HALL.uReach.value.set(T.next ? 3.4 : 2.6, 5.8);
     const { x, y, w } = T.score;
     tally.scale.set(w, w, 1);
@@ -195,13 +200,13 @@ export function buildHall(scene) {
     }
   }
   build('club');
-  let cheer = 0,
-    asked; // the last place asked for
+  let cheer = 0;
   return {
     now: () => asked,
-    // Go somewhere else: { kind, crowd }. The kinds are in themes.js. No argument: the club, as it was built.
+    // Go somewhere else: { kind, crowd, night }. The kinds are in themes.js. No argument: the club, by day.
     venue(where) {
-      const kind = THEMES[where?.kind] ? where.kind : 'club';
+      const kind = THEMES[where?.kind] ? where.kind : 'club',
+        turn = !asked?.night !== !where?.night;
       asked = where;
       if (kind !== place) {
         room.removeFromParent();
@@ -212,6 +217,10 @@ export function buildHall(scene) {
           o.material.dispose();
         });
         build(kind);
+      }
+      if (turn) {
+        tones();
+        light();
       }
       share = where?.crowd ?? THEMES[kind].crowd;
       apply();

@@ -17,6 +17,10 @@ const NIGHT = {
   wild: { key: 0xffeed8, far: 0x28375a, pane: 0x25345a, lamp: 0xfff2d8, lit: 0xffead2, shade: 0x4d5d88 },
 };
 
+// The club behind the front page: evening, the lamps over the court are on and everybody else sits in the dark.
+const LATE = { key: 0xe9eefb, far: 0x2b3857, pane: 0x4b6696, lamp: 0xf4f7ff, lit: 0xeef0fa, shade: 0x56658f };
+export const EVENING = { calm: LATE, wild: LATE };
+
 const club = {
   // half the width, both ends, the height of the walls and of the roof's ridge. The highest lift there is goes up 11.5 m: all steel stays above 12.
   room: { x: 10.4, back: -14, front: 14.6, eave: 12.3, ridge: 14.2 },
