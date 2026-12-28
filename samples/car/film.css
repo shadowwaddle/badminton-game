@@ -1,0 +1,229 @@
+:root {
+  --bar: max(0px, calc((100vh - 100vw / 2.2) / 2));
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #07080f;
+  color: #f4ecdc;
+  font:
+    400 26px/1.15 'Jersey 10',
+    sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: var(--bar);
+  background: #07080f;
+}
+.top {
+  top: 0;
+}
+.low {
+  bottom: 0;
+}
+.low::before {
+  /* words can be read on a white shirt too */
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 24vw;
+  background: linear-gradient(#07080f00, #07080fb8);
+}
+#place,
+#line,
+#ask {
+  position: fixed;
+  left: max(24px, env(safe-area-inset-left));
+  right: max(24px, env(safe-area-inset-right));
+  text-shadow:
+    0 2px 0 #07080f,
+    0 0 12px #07080f;
+}
+#place {
+  bottom: calc(var(--bar) + 26px);
+  font-size: clamp(24px, 4vw, 44px);
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+#place small {
+  display: block;
+  font-size: 0.6em;
+  color: #b9c3dd;
+}
+#place.on {
+  opacity: 1;
+}
+#line {
+  bottom: calc(var(--bar) + 20px);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(25px, 3.7vw, 42px);
+}
+#line b {
+  display: block;
+  font-weight: 400;
+  font-size: 0.62em;
+  color: var(--who);
+}
+#line.thought {
+  color: #b9c3dd;
+}
+#line i {
+  font-style: normal;
+  opacity: 0;
+}
+#ask {
+  bottom: calc(var(--bar) + 18px);
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+#ask button {
+  flex: 0 1 290px;
+  min-height: 62px;
+  padding: 10px 16px;
+  color: #f4ecdc;
+  background: #0b1024d9;
+  border: 0;
+  border-bottom: 3px solid #ffb765;
+  font: inherit;
+  font-size: clamp(21px, 2.7vw, 30px);
+  text-wrap: balance;
+  opacity: calc(0.3 + 0.7 * var(--left, 1));
+  animation: rise 0.5s backwards;
+}
+#ask button:nth-child(2) {
+  animation-delay: 0.14s;
+}
+#ask button:nth-child(3) {
+  animation-delay: 0.28s;
+  border-color: #6d7ba4;
+  color: #b9c3dd;
+}
+#ask button.picked {
+  background: #ffb765;
+  color: #141018;
+  opacity: 1;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+#eyes {
+  position: fixed;
+  left: -4vw;
+  right: -4vw;
+  top: calc(50vh - min(24vh, 12vw));
+  height: min(48vh, 24vw);
+  overflow: hidden;
+  border-block: 4px solid #07080f;
+  transform: rotate(-3deg) scaleX(0);
+  opacity: 0;
+}
+#eyes.on {
+  animation: slit 1.5s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes slit {
+  0% {
+    opacity: 1;
+    transform: rotate(-3deg) translateX(-100%);
+  }
+  16%,
+  84% {
+    opacity: 1;
+    transform: rotate(-3deg) translateX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-3deg) scaleY(0);
+  }
+}
+#eyes canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#card {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: #07080fb0;
+  transition: opacity 0.7s;
+}
+#card.off {
+  opacity: 0;
+  pointer-events: none;
+}
+#card h1 {
+  font-weight: 400;
+  font-size: clamp(48px, 9vw, 96px);
+  line-height: 0.9;
+}
+#card p {
+  color: #b9c3dd;
+  max-width: 30em;
+  text-wrap: balance;
+}
+#card button {
+  min-width: 190px;
+  min-height: 60px;
+  padding: 8px 28px;
+  border: 0;
+  color: #141018;
+  background: #ffb765;
+  font: inherit;
+  font-size: 32px;
+}
+button:focus-visible {
+  outline: 3px solid #f4ecdc;
+  outline-offset: 3px;
+}
+.turn {
+  display: none;
+}
+/* where there is a black bar, the words go into it */
+@media (max-aspect-ratio: 17/10) {
+  .low::before {
+    display: none;
+  }
+  #line,
+  #ask {
+    bottom: auto;
+    top: calc(100vh - var(--bar) + 16px);
+  }
+}
+@media (orientation: portrait) {
+  .turn {
+    display: block;
+  }
+  #ask {
+    flex-direction: column;
+  }
+  #ask button {
+    flex: none;
+  }
+}
