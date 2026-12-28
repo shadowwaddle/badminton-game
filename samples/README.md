@@ -52,3 +52,5 @@ A shot leaves one brushstroke, broad and coral for a smash, and nothing is ever 
 - `pictures/`: finished pictures
 
 The two bodies are too big for the repository. To make them again: `LITE=2 MH_DATA=<folder> python3 people/make/people.py moving you nico`.
+
+`menus/fit.html`: pictures of three ways to make the front page and the hall behind it belong together.
