@@ -22,6 +22,9 @@ Saying nothing is an answer too. Tap to move on to the next line. It shows your 
 `http://localhost:5173/samples/menus/`: six ideas and the menu as it is, on the front page, the set-up and the result. The arrows go through them, "Mix your own" puts any buttons,
 letters and colours together, and a tap on the court hides the picker. The address keeps the choice. All letters are free to use (SIL Open Font License, in `fonts/`).
 
+`menus/ink.html`: six ways to do the one that was chosen, Ink: Snow, Sumi, Ensō, Noren, Woodblock and Moon. The characters are 羽 feather, 試合 match, 道 the way, 対戦 versus, 勝 win;
+they can be hidden under "Mix your own".
+
 ## `people/`: how the characters could look
 
 `http://localhost:5173/samples/people/`: one person at a time. Drag to turn them round, tap a name for the next, and a button to see the face.

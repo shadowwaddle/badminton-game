@@ -1,0 +1,669 @@
+/* Six ways to do Ink. menus.css has the ground they stand on; here are their letters, colours and shapes. */
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-syuku-latin-400-normal.woff2);
+  unicode-range: U+0-FF;
+}
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-3.woff2);
+  unicode-range: U+5408;
+}
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-5.woff2);
+  unicode-range: U+5BFE;
+}
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-6.woff2);
+  unicode-range: U+9053;
+}
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-11.woff2);
+  unicode-range: U+8A66, U+6226;
+}
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-14.woff2);
+  unicode-range: U+52DD;
+}
+@font-face {
+  font-family: Brush;
+  src: url(fonts/yuji-21.woff2);
+  unicode-range: U+7FBD;
+}
+@font-face {
+  font-family: Antique;
+  src: url(fonts/zen-antique-latin-400-normal.woff2);
+}
+@font-face {
+  font-family: Kaisei;
+  src: url(fonts/kaisei-tokumin-latin-500-normal.woff2);
+  font-weight: 100 599;
+}
+@font-face {
+  font-family: Kaisei;
+  src: url(fonts/kaisei-tokumin-latin-800-normal.woff2);
+  font-weight: 600 900;
+}
+@font-face {
+  font-family: Zen;
+  src: url(fonts/zen-old-mincho-latin-400-normal.woff2);
+  font-weight: 100 599;
+}
+@font-face {
+  font-family: Zen;
+  src: url(fonts/zen-old-mincho-latin-900-normal.woff2);
+  font-weight: 600 900;
+}
+
+/* ---- letters */
+[data-font='snow'] {
+  --face: Mincho, serif;
+  --title: 500;
+  --label: 700;
+  --track: -0.01em;
+  --big: 0.96;
+}
+[data-font='sumi'] {
+  --face: Brush, serif;
+  --big: 1.02;
+  --label: 400;
+  --item: 1.16;
+  --track: -0.075em;
+}
+[data-font='enso'] {
+  --face: Antique, serif;
+  --big: 0.92;
+  --label: 400;
+  --item: 1.04;
+}
+[data-font='noren'] {
+  --face: Kaisei, serif;
+  --title: 800;
+  --label: 800;
+  --big: 0.84;
+  --item: 0.95;
+  --track: -0.02em;
+}
+[data-font='print'] {
+  --face: Zen, serif;
+  --title: 900;
+  --label: 900;
+  --big: 0.88;
+  --item: 0.98;
+  --track: -0.02em;
+}
+[data-font='moon'] {
+  --face: Zen, serif;
+  --title: 400;
+  --label: 400;
+  --big: 0.92;
+  --item: 1.06;
+  --track: 0.01em;
+}
+
+/* ---- colours. seal: the red stamp */
+[data-colour='snow'] {
+  --ground: 10 15 27;
+  --words: #f3f7fa;
+  --quiet: #a4b4c7;
+  --edge: #f3f7fa;
+  --fill: rgb(38 50 72 / 0.8);
+  --lead: #f3f7fa;
+  --on: #0c1322;
+  --seal: #b1222f;
+  --tint: rgb(14 24 52 / 0.5);
+}
+[data-colour='sumi'] {
+  --ground: 241 236 225;
+  --words: #17171b;
+  --quiet: #5d5a55;
+  --edge: #17171b;
+  --fill: rgb(255 253 247 / 0.85);
+  --lead: #17171b;
+  --on: #f6f1e6;
+  --seal: #a91f2c;
+}
+[data-colour='enso'] {
+  --ground: 18 27 66;
+  --words: #f0ead9;
+  --quiet: #aeb6d6;
+  --edge: #f0ead9;
+  --fill: rgb(38 51 104 / 0.85);
+  --lead: #f0ead9;
+  --on: #141d49;
+  --seal: #a62334;
+  --tint: rgb(22 30 84 / 0.42);
+}
+[data-colour='noren'] {
+  --ground: 12 26 34;
+  --words: #f1eee4;
+  --quiet: #a9bcc2;
+  --edge: #f1eee4;
+  --fill: #1d3f63;
+  --lead: #f1eee4;
+  --on: #17334f;
+  --seal: #a8242e;
+  --tint: rgb(8 22 34 / 0.34);
+}
+[data-colour='print'] {
+  --ground: 24 58 94;
+  --words: #f6eed9;
+  --quiet: #b9cbd6;
+  --edge: #f6eed9;
+  --fill: #1c4268;
+  --lead: #f6eed9;
+  --on: #17375a;
+  --seal: #ab2a30;
+  --tint: linear-gradient(180deg, rgb(20 52 92 / 0.78), rgb(120 160 176 / 0.24) 46%, rgb(238 196 176 / 0.34));
+}
+[data-colour='moon'] {
+  --ground: 8 9 13;
+  --words: #efebe0;
+  --quiet: #a29f98;
+  --edge: #cdb780;
+  --fill: rgb(30 31 38 / 0.8);
+  --lead: #d8c087;
+  --on: #14130f;
+  --seal: #9c2230;
+  --tint: rgb(6 8 18 / 0.64);
+}
+[data-colour='print'] #veil {
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--ground) / 0.92) 0,
+      rgb(var(--ground) / 0.84) 28%,
+      rgb(var(--ground) / 0.4) 48%,
+      transparent 68%
+    ),
+    var(--tint);
+}
+body[data-set='ink']:not([data-colour='print']) #veil {
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--ground) / 0.94) 0,
+      rgb(var(--ground) / 0.86) 28%,
+      rgb(var(--ground) / 0.44) 48%,
+      transparent 70%
+    ),
+    linear-gradient(var(--tint), var(--tint));
+}
+
+/* ---- what they share: stamps, small characters, and strokes that are painted as the screen opens */
+#snow,
+#art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#snow[hidden] {
+  display: none;
+}
+section {
+  z-index: 1;
+}
+#pick {
+  z-index: 2;
+}
+i[lang] {
+  font-family: Brush, serif;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-kanji='off'] i[lang] {
+  display: none !important;
+}
+nav i[lang] {
+  display: none;
+}
+h1 {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.16em;
+}
+.seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  min-height: 1em;
+  padding: 0.22em 0.16em;
+  writing-mode: vertical-rl;
+  font-size: 0.24em;
+  line-height: 1.12;
+  color: #f8f2e6;
+  background: var(--seal);
+  border-radius: 0.2em 0.26em 0.18em 0.24em;
+  box-shadow:
+    inset 0 0 0 0.07em var(--seal),
+    inset 0 0 0 0.12em rgb(248 242 230 / 0.6);
+  margin-top: 0.5em;
+}
+.stroke,
+[data-set='ink'] .seg .on,
+[data-set='ink'] section .main {
+  position: relative;
+  isolation: isolate;
+}
+[data-set='ink'] section .main::before,
+[data-set='ink'] .seg .on::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  background: var(--lead);
+}
+@keyframes paint {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% 0);
+  }
+}
+
+/* brush strokes: snow, sumi, print's title and enso's small buttons */
+:is([data-style='snow'], [data-style='sumi'], [data-style='enso']) :is(section .acts .main, .seg .on)::before,
+:is([data-style='snow'], [data-style='sumi']) nav .main::before {
+  inset: -5% -3% -7%;
+  -webkit-mask: url(brush.svg) 0 0 / 100% 100%;
+  mask: url(brush.svg) 0 0 / 100% 100%;
+  animation: paint 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  section *::before {
+    animation: none !important;
+  }
+}
+:is([data-style='snow'], [data-style='sumi'], [data-style='enso'], [data-style='moon']) .acts button:not(.main) {
+  padding: 0 0.2rem;
+  text-align: left;
+  color: var(--quiet);
+}
+:is([data-style='snow'], [data-style='sumi'], [data-style='enso'], [data-style='moon']) .seg button {
+  color: var(--quiet);
+  padding: 0 0.3rem;
+}
+:is([data-style='snow'], [data-style='sumi'], [data-style='enso']) .seg .on {
+  color: var(--on) !important;
+}
+:is([data-style='snow'], [data-style='sumi']) nav {
+  gap: 0;
+  margin-bottom: 0.6rem;
+}
+:is([data-style='snow'], [data-style='sumi']) nav button {
+  padding: 0 0.2rem;
+  font-size: calc(1.7rem * var(--item));
+}
+:is([data-style='snow'], [data-style='sumi']) nav .main {
+  margin: 0 -2.6rem 0.2rem -1.3rem;
+  padding: 0 4.4rem 0 1.4rem;
+}
+
+/* ---- snow: small characters beside the words */
+[data-style='snow'] nav button {
+  justify-content: flex-start;
+}
+[data-style='snow'] nav small {
+  margin-left: auto;
+}
+[data-style='snow'] nav i {
+  display: block;
+  order: 1;
+  margin-left: -0.35rem;
+  font-size: 0.58em;
+  opacity: 0.62;
+}
+[data-style='snow'] nav small {
+  order: 2;
+}
+[data-style='snow'] nav button + button + button {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 20%, transparent);
+}
+
+/* ---- sumi: paper whose edge is a brush, and a huge character washed in behind */
+body[data-set='ink'][data-style='sumi'][data-colour] #veil {
+  background: linear-gradient(0deg, rgb(120 112 96 / 0.12), rgb(255 255 255 / 0.1)), rgb(var(--ground));
+  right: auto;
+  width: max(43rem, 68vw);
+  -webkit-mask: url(edge.svg) 0 0 / 100% 100%;
+  mask: url(edge.svg) 0 0 / 100% 100%;
+}
+nav small {
+  white-space: nowrap;
+}
+nav i[lang] {
+  white-space: nowrap;
+}
+[data-style='sumi'] #art::before {
+  content: '羽';
+  font: 400 min(76vh, 36rem)/1 Brush;
+  position: absolute;
+  left: 9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--words);
+  opacity: 0.07;
+}
+[data-style='sumi'][data-screen='match'] #art::before {
+  content: '合';
+}
+[data-style='sumi'][data-screen='result'] #art::before {
+  content: '勝';
+}
+[data-style='sumi'][data-kanji='off'] #art::before {
+  content: none;
+}
+
+/* ---- enso: the circle holds the name; the choices stand beside a dot of ink */
+[data-style='enso'] {
+  --middle: max(calc(env(safe-area-inset-left) + 14rem), calc(min(51vh, 20rem) + 1.5rem));
+}
+[data-style='enso'] #art::before {
+  content: '';
+  position: absolute;
+  width: min(102vh, 40rem);
+  aspect-ratio: 1;
+  left: var(--middle);
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  background: var(--lead);
+  opacity: 0.3;
+  -webkit-mask: url(enso.svg) center / contain no-repeat;
+  mask: url(enso.svg) center / contain no-repeat;
+}
+[data-style='enso']:not([data-screen='menu']) #art::before {
+  opacity: 0.13;
+}
+[data-style='enso'] section {
+  left: calc(var(--middle) - 12rem);
+  align-items: center;
+  text-align: center;
+}
+[data-style='enso'] nav {
+  gap: 0;
+  width: 15rem;
+  margin-bottom: 0.5rem;
+}
+[data-style='enso'] nav button {
+  justify-content: center;
+  padding: 0;
+  min-height: clamp(48px, 12.5vh, 4.1rem);
+  font-size: calc(1.5rem * var(--item));
+  color: var(--quiet);
+}
+[data-style='enso'] nav small {
+  display: none;
+}
+[data-style='enso'] nav .main {
+  color: var(--words);
+  font-size: calc(1.9rem * var(--item));
+}
+[data-style='enso'] nav .main::before {
+  inset: auto 12% 12%;
+  height: 0.42rem;
+  -webkit-mask: url(line.svg) 0 0 / 100% 100%;
+  mask: url(line.svg) 0 0 / 100% 100%;
+}
+[data-style='enso'] .acts {
+  width: 21rem;
+}
+[data-style='enso'] .acts button:not(.main) {
+  text-align: center;
+}
+[data-style='enso'] .seg {
+  width: 20rem;
+}
+[data-style='enso'] dl {
+  width: 16rem;
+}
+[data-style='enso'] h1 {
+  position: relative;
+  margin-left: 0;
+}
+[data-style='enso'] .seal {
+  position: absolute;
+  left: calc(100% + 0.5em);
+  top: 0;
+}
+[data-style='enso'] section[data-screen='menu'] h1 {
+  font-size: calc(clamp(3rem, 15vh, 5.6rem) * var(--big));
+}
+
+/* ---- noren: three cloths on a rod */
+[data-style='noren'] section {
+  width: 25rem;
+}
+[data-style='noren'] nav {
+  position: relative;
+  flex-direction: row;
+  gap: 4px;
+  margin: 0.3rem 0 1rem;
+}
+[data-style='noren'] nav::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: -1rem;
+  right: -1rem;
+  top: -5px;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(#b78f5d, #7d5a34);
+}
+[data-style='noren'] nav button {
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  height: clamp(150px, 45vh, 22rem);
+  padding: 1.1rem 0.3rem 0.8rem;
+  font-size: calc(1.12rem * var(--item));
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 22% 72%, rgb(0 0 0 / 0.2)), var(--fill);
+  border-radius: 0 0 3px 3px;
+  transform-origin: top;
+}
+[data-style='noren'] nav small {
+  display: none;
+}
+[data-style='noren'] nav i {
+  display: block;
+  writing-mode: vertical-rl;
+  font-size: clamp(2.6rem, 14.5vh, 5.6rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+[data-style='noren'] nav b {
+  margin-top: auto;
+}
+[data-style='noren'] nav i {
+  margin-top: auto;
+}
+[data-style='noren'][data-kanji='off'] nav b {
+  margin-bottom: auto;
+  writing-mode: vertical-rl;
+  font-size: min(1.55em, 6.2vh);
+}
+[data-style='noren'] nav .main {
+  background: linear-gradient(90deg, rgb(20 40 60 / 0.12), transparent 22% 72%, rgb(20 40 60 / 0.15)), var(--lead);
+}
+[data-style='noren'] nav .main::before {
+  content: none;
+}
+[data-style='noren'] nav button {
+  animation: sway 5s ease-in-out infinite alternate;
+}
+[data-style='noren'] nav button:nth-child(2) {
+  animation-delay: -1.7s;
+}
+[data-style='noren'] nav button:nth-child(3) {
+  animation-delay: -3.1s;
+}
+@keyframes sway {
+  from {
+    transform: skewX(-0.7deg);
+  }
+  to {
+    transform: skewX(0.7deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-style='noren'] nav button {
+    animation: none;
+  }
+}
+[data-style='noren'] section :is(.acts, .seg) button {
+  background: var(--fill);
+  border-radius: 3px;
+  padding: 0 0.3rem;
+}
+[data-style='noren'] .seg {
+  gap: 4px;
+}
+[data-style='noren'] section .acts .main,
+[data-style='noren'] .seg .on {
+  background: var(--lead) !important;
+  color: var(--on);
+}
+[data-style='noren'] :is(.acts .main, .seg .on)::before {
+  content: none !important;
+}
+
+/* ---- print: labels with a double edge, waves along the floor */
+[data-style='print'] #art::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(45px, 11vh, 90px);
+  background: url(waves.svg) 0 0 / 60px 30px;
+  opacity: 0.92;
+  -webkit-mask: linear-gradient(90deg, #000 30%, transparent 74%);
+  mask: linear-gradient(90deg, #000 30%, transparent 74%);
+}
+[data-style='print'] .seal {
+  font-size: 0.3em;
+  padding: 0.4em 0.24em;
+  border-radius: 0;
+  margin-top: 0.25em;
+}
+[data-style='print'] #hall {
+  filter: saturate(0.72) sepia(0.14);
+}
+[data-style='print'] section {
+  padding-bottom: 10vh;
+}
+[data-style='print'] nav {
+  gap: 0.4rem;
+}
+[data-style='print'] nav button {
+  min-height: clamp(46px, 12.5vh, 4.4rem);
+}
+[data-style='print'] section button {
+  background: var(--fill);
+  border: 1.5px solid var(--edge);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px var(--fill),
+    inset 0 0 0 4px color-mix(in srgb, var(--edge) 60%, transparent);
+  padding-inline: 0.5rem;
+}
+[data-style='print'] nav button {
+  padding: 0 1.1rem;
+  justify-content: flex-start;
+}
+[data-style='print'] nav small {
+  margin-left: auto;
+}
+[data-style='print'] nav i {
+  display: block;
+  width: 2.3em;
+  text-align: center;
+  font-size: 0.95em;
+  margin-left: -0.5rem;
+}
+[data-style='print'] section .main,
+[data-style='print'] .seg .on {
+  background: var(--lead);
+  color: var(--on);
+  box-shadow:
+    inset 0 0 0 3px var(--lead),
+    inset 0 0 0 4px color-mix(in srgb, var(--on) 60%, transparent);
+}
+[data-style='print'] :is(.main, .seg .on)::before {
+  content: none !important;
+}
+[data-style='print'] .seg {
+  gap: 0.35rem;
+}
+
+/* ---- moon: nothing but a light in the sky and thin lines */
+[data-style='moon'] #art::before {
+  content: '';
+  position: absolute;
+  left: calc(max(2rem, env(safe-area-inset-left)) + 29rem);
+  top: 7vh;
+  width: min(34vh, 15rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #f8f2e0, #ebe1c6 58%, #cfc19c);
+  box-shadow: 0 0 7rem 1.6rem rgb(236 226 196 / 0.3);
+}
+[data-style='moon'] #art::after {
+  content: '';
+  position: absolute;
+  left: calc(max(2rem, env(safe-area-inset-left)) + 25rem);
+  top: calc(7vh + min(34vh, 15rem) * 0.6);
+  width: 24rem;
+  height: 1.5rem;
+  background: #1a1c24;
+  -webkit-mask: url(line.svg) 0 0 / 100% 100%;
+  mask: url(line.svg) 0 0 / 100% 100%;
+}
+[data-style='moon'] nav {
+  gap: 0;
+  margin-bottom: 0.4rem;
+}
+[data-style='moon'] nav button {
+  padding: 0;
+  font-size: calc(1.6rem * var(--item));
+  min-height: clamp(48px, 13vh, 4.5rem);
+}
+[data-style='moon'] section .main {
+  color: var(--lead);
+}
+[data-style='moon'] section .main::before,
+[data-style='moon'] .seg .on::before {
+  inset: auto 0 6%;
+  height: 0.34rem;
+  -webkit-mask: url(line.svg) 0 0 / 100% 100%;
+  mask: url(line.svg) 0 0 / 100% 100%;
+  animation: paint 0.6s ease-out backwards;
+}
+[data-style='moon'] .seg .on {
+  color: var(--lead);
+}
+[data-style='moon'] h1 {
+  font-weight: var(--title);
+}
+
+#pick a {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  margin-bottom: 0.4rem;
+  border-radius: 8px;
+  color: #16181d;
+  background: #cfe6f2;
+  text-decoration: none;
+  font-weight: 600;
+}

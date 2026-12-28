@@ -796,3 +796,14 @@ body.bare #pick {
   border-radius: 8px;
   padding: 0 8px;
 }
+#pick a {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  margin-bottom: 0.4rem;
+  border-radius: 8px;
+  color: #16181d;
+  background: #cfe6f2;
+  text-decoration: none;
+  font-weight: 600;
+}
