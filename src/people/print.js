@@ -400,7 +400,7 @@ export function print(k, high = 1024) {
     text = String(k.number ?? ''),
     second = k.panel ?? k.second ?? PAPER,
     dark = k.dark ?? mix(k.shirt, 0x141126, 0.55),
-    key = [k.shirt, second, dark, k.ink, k.pattern, k.top, k.woman, name, text, k.logo, high].join();
+    key = [k.shirt, second, dark, k.ink, k.pattern, k.top, k.woman, name, text, k.logo, k.bare, high].join();
   if (kept.has(key)) return kept.get(key);
   if (typeof document === 'undefined') return null; // in the tests
   const canvas = document.createElement('canvas');
@@ -432,7 +432,7 @@ export function print(k, high = 1024) {
   else {
     if (text) number(text, FRONT - breast, high_, k.woman ? 4.6 : 5.2, css(ink), edge);
     if (k.logo) word(k.logo, FRONT + 9.5, high_, 2.7, 12.5, css(ink), edge);
-    else at(FRONT + breast, high_, 3.6, 0.42, () => feather(css(ink)));
+    else if (!k.bare) at(FRONT + breast, high_, 3.6, 0.42, () => feather(css(ink))); // bare: ordinary clothes, not the club's
   }
   // the top of the sheet stays empty: whatever carries no print looks there
   g.clearRect(0, 0, W, H * 0.012);
