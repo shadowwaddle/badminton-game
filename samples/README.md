@@ -16,3 +16,17 @@ Saying nothing is an answer too. Tap to move on to the next line. It shows your 
 - `set.js`: the car, the hall and the street
 - `glass.js`: rain on the windows, wipers, and the film look
 - `sound.js`: rain, engine and radio, all made in code
+
+## `people/`: how the characters could look
+
+`http://localhost:5173/samples/people/`: one person at a time. Drag to turn them round, tap a name for the next, and a button to see the face.
+
+Finished pictures are in `people/pictures/`; start with `faces.jpg` and `everyone.jpg`. Flat colour, one clean edge between light and shade, ink where shapes meet,
+and ordinary people of different ages, heights and builds. Nothing here is in the game yet.
+
+- `make/people.py`: who they are: face, build, colours, hair, clothes and pose, a few lines each
+- `make/face.py`, `hair.py`, `body.py`: eyes, lids, brows and lips; hair sculpted lock by lock; clothes, shoes and racket
+- `look.js`: how they are drawn. `turn.js`: the page. `draw.html` with `main.js`: for making pictures
+
+The shapes are too big for the repository. To make them again: `LITE=1 MH_DATA=<folder> python3 make/people.py`, then the same with `one` at the end (needs numpy and scipy).
+Bodies start from MakeHuman's base mesh and shape files, which are in the public domain (CC0); `MH_DATA` is a folder with its `3dobjs`, `rigs` and `targets`.

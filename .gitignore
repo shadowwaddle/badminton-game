@@ -3,3 +3,7 @@ dist
 .DS_Store
 .claude/worktrees
 art/**/*.zip
+samples/people/data
+samples/people/people.*
+samples/people/try.*
+__pycache__

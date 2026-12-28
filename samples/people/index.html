@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="data:," />
+    <title>Feather sample: people</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #4f646b;
+        color: #f3ecdc;
+        font:
+          500 15px/1.3 'Avenir Next',
+          Avenir,
+          system-ui,
+          sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #who {
+        position: fixed;
+        left: calc(28px + env(safe-area-inset-left));
+        top: calc(24px + env(safe-area-inset-top));
+        pointer-events: none;
+        text-shadow: 0 1px 6px #0006;
+      }
+      #who b {
+        display: block;
+        font:
+          600 34px/1.1 'Iowan Old Style',
+          Palatino,
+          Georgia,
+          serif;
+      }
+      nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-shadow: 0 1px 6px #0006;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: currentColor;
+      }
+      button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -4px;
+      }
+      #near {
+        position: fixed;
+        right: calc(20px + env(safe-area-inset-right));
+        top: calc(20px + env(safe-area-inset-top));
+        border: 1.5px solid currentColor;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="who"><b></b><span></span></div>
+    <button id="near">See the face</button>
+    <nav></nav>
+    <script type="module" src="./turn.js"></script>
+  </body>
+</html>
