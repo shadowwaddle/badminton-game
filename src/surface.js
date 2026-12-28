@@ -27,6 +27,7 @@ export const HALL = {
   uDepth: u(null),
   uAt: u(new THREE.Matrix4()),
   uBack: u(new THREE.Matrix4()),
+  uPool: u(new THREE.Vector4(0, 0, 1, 0)), // when most lamps are off: where the light still falls (x, z), how far it reaches, and how dark it is around it
   uShine: u(new THREE.Vector4(0, 0, 0, 0)), // how much of it is seen from above, how much at a low angle, how sharp it is, and how quickly it fades with height
 };
 
@@ -39,8 +40,10 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 
 const NOISE = `float h2(vec2 p) { p = fract(p * vec2(.1031, .11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }`;
+// How much is left of the light where only some lamps are on. A court is longer than it is wide, and so is the pool.
+export const POOL = `uniform vec4 uPool; float pool(vec2 w) { vec2 d = (w - uPool.xy) * vec2(1.3, 1.); return mix(1., smoothstep(uPool.z, uPool.z * .55, length(d)), uPool.w); } float burns(vec2 w) { return step(.5, pool(uPool.xy + (w - uPool.xy) * 1.5)); }`; // burns: whether a lamp up there is on
 // How much of the lamps' light a place gets: all of it on the court, less and less towards the walls and the roof.
-const LAMPS = `vec3 lamps(vec3 w) { vec2 a = max(abs(w.xz) - uReach, 0.); return mix(uFar, uKey, smoothstep(4.6, .1, length(a * vec2(1., .8))) * smoothstep(5.8, 2., w.y)); }`;
+const LAMPS = `${POOL} vec3 lamps(vec3 w) { vec2 a = max(abs(w.xz) - uReach, 0.); return mix(uFar, uKey, smoothstep(4.6, .1, length(a * vec2(1., .8))) * smoothstep(5.8, 2., w.y)) * pool(w.xz) * mix(1., smoothstep(7., 1.5, w.y), uPool.w * .8); }`;
 const INK = 'vec3(.2, .15, .17)'; // what a colour is multiplied by where a line runs over it
 const END = `#include <tonemapping_fragment>
   #include <colorspace_fragment>`;
@@ -73,7 +76,7 @@ export function solidPaint() {
     float seam(float x, float every, float wide, float f) { float k = abs(fract(x / every + .5) - .5) * every; return smoothstep(wide + f, wide, k) * smoothstep(every * .5, every * .1, f); }
     void main() {
       vec3 c = vC, n = normalize(vN), eye = cameraPosition - vW; vec2 p = vP, f = max(fwidth(p), 1e-5); float ink = 0., far = length(eye);
-      if (vK > 7.5 && vK < 8.5) c *= uLamp * mix(1.25, .42, uPass); // it shines by itself
+      if (vK > 7.5 && vK < 8.5) c *= uLamp * mix(1.25, .42, uPass) * (.05 + .95 * burns(vW.xz)); // it shines by itself
       else if (vK > 6.5 && vK < 7.5) { // frosted glass in a metal frame: it lets light in and nothing can be seen through it
         vec2 g = p / vSize * vec2(4., 2.), w = fwidth(g), d = abs(fract(g) - .5); float bar = max(smoothstep(.465 - w.x, .465 + w.x * .4, d.x), smoothstep(.44 - w.y, .44 + w.y * .4, d.y));
         c = mix(uPane * (.93 + .1 * n2(p * vec2(3.3, 2.3))), vC * uFar * .5, bar); }
@@ -138,11 +141,11 @@ export function glowPaint() {
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec3 at; varying vec2 vUv; varying float vBeam; void main() { vUv = uv; vBeam = at.y < -90. ? 1. : 0.;
+    vertexShader: `${POOL} attribute vec3 at; varying vec2 vUv; varying float vBeam, vOn; void main() { vUv = uv; vBeam = at.y < -90. ? 1. : 0.; vOn = burns(vBeam > .5 ? position.xz : at.xz);
       vec4 c = vBeam > .5 ? modelViewMatrix * vec4(position, 1.) : modelViewMatrix * vec4(at, 1.) + vec4(position.xy, .3, 0.); gl_Position = projectionMatrix * c; }`,
-    fragmentShader: `varying vec2 vUv; varying float vBeam; uniform vec3 uLamp; uniform float uWild; void main() { float r = length(vUv * 2. - 1.), a = pow(max(0., 1. - r), 2.4) * mix(.16, .42, uWild);
-      if (vBeam > .5) { float s = smoothstep(0., .5, vUv.x) * smoothstep(1., .5, vUv.x); a = s * vUv.y * vUv.y * mix(.006, .05, uWild); }
-      gl_FragColor = vec4(uLamp * a, 1.);
+    fragmentShader: `varying vec2 vUv; varying float vBeam, vOn; uniform vec3 uLamp; uniform vec4 uPool; uniform float uWild; void main() { float r = length(vUv * 2. - 1.), a = pow(max(0., 1. - r), 2.4) * mix(.16, .42, uWild);
+      if (vBeam > .5) { float s = smoothstep(0., .5, vUv.x) * smoothstep(1., .5, vUv.x); a = s * vUv.y * vUv.y * mix(.006, .05, uWild) * (1. + uPool.w); }
+      gl_FragColor = vec4(uLamp * a * vOn, 1.);
       #include <colorspace_fragment>
     }`,
   });
@@ -225,7 +228,7 @@ export function floorPaint(more) {
       c = mix(c, ${'vec3(.95, .93, .86)'}, l * mix(.94, .5, aside));
       float open = 1.; if (abs(q.x) < 8.5 && abs(q.y) < 11.) open = getShadowMask();
       c *= mix(uShade * mix(.95, .8, uWild), vec3(1.), open);
-      if (uWindow.x > 0.) L *= 1. + vec3(.95, .68, .36) * sunny(q) * open * (1. - .5 * l) * (1. - uWild) * (1. - uWild);
+      if (uWindow.x > 0.) L *= 1. + vec3(.95, .68, .36) * sunny(q) * open * (1. - uPool.w) * (1. - .5 * l) * (1. - uWild) * (1. - uWild);
       c *= L;
       if (uShine.y > 0.) {
         vec3 ray = normalize(cameraPosition - vW); float low = pow(1. - ray.y, 3.), k = mix(uShine.x, uShine.y, low); vec4 m = uAt * vec4(vW, 1.); vec2 uv = m.xy / m.w; vec3 s = texture2D(uSoft, uv).rgb;

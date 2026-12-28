@@ -2,9 +2,10 @@
 // everything. All of a person is one mesh: `tone` holds each point's colour and, as its fourth number, what it is made of (KIND).
 // The light, its colour and its shadows are the ones of the scene.
 import * as THREE from 'three';
+import { HALL, POOL } from '../surface.js';
 
 export const KIND = { skin: 0, eye: 1, ink: 2, cloth: 3, hair: 4, hard: 5, print: 6 };
-const VERTEX = `attribute vec4 tone; varying vec3 vViewPosition, vC, vP; varying vec2 vU; varying float vK;
+const VERTEX = `attribute vec4 tone; varying vec3 vViewPosition, vC, vP; varying vec2 vU, vAt; varying float vK;
 #include <common>
 #include <fog_pars_vertex>
 #include <normal_pars_vertex>
@@ -19,6 +20,7 @@ void main() {
   #include <normal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
+  vAt = (modelMatrix * vec4(transformed, 1.)).xz;
   #include <project_vertex>
   vViewPosition = -mvPosition.xyz;
   if (vK < 2.5) { vec4 deep = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - (vK > 1.5 ? .003 : .0045), 1.); gl_Position.z = deep.z / deep.w * gl_Position.w; } // cloth lies on skin, never in it
@@ -31,7 +33,7 @@ void main() {
 }`;
 // three's own loop over all lights, but the shadow is kept apart: its edge is made clean first
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= (', 'open_ *= (');
-const FRAGMENT = `varying vec3 vC, vP; varying vec2 vU; varying float vK; uniform sampler2D uPaint, uPrint; uniform float uSide, uChin, uLid, uGaze; uniform vec3 uSkin;
+const FRAGMENT = `${POOL} varying vec3 vC, vP; varying vec2 vU, vAt; varying float vK; uniform sampler2D uPaint, uPrint; uniform float uSide, uChin, uLid, uGaze; uniform vec3 uSkin;
 #include <common>
 #include <bsdfs>
 #include <fog_pars_fragment>
@@ -79,6 +81,7 @@ void main() {
   #if NUM_HEMI_LIGHTS > 0
     for (int i = 0; i < NUM_HEMI_LIGHTS; i++) sky += getHemisphereLightIrradiance(hemisphereLights[i], normal);
   #endif
+  float there = pool(vAt); key *= there; full *= max(there, .02); sky *= mix(.12, 1., there); // away from the lamp only an edge is left of them
   vec3 lit = (full * .92 + sky) * RECIPROCAL_PI, cool = kind == 0 ? vec3(.66, .55, .62) : vec3(.4, .44, .58);
   if (kind == 0) cool = mix(cool, vec3(.8, .7, .74), mask_); if (kind == 0) cool *= mix(1., .7, smoothstep(.12, .5, -inverseTransformDirection(normal, viewMatrix).y)); // deeper under the chin, which is what draws the jaw
   float on = dot(key, vec3(1.)) / max(dot(full, vec3(1.)), 1e-4); if (kind == 1) on = 1.; if (kind == 2) on = mix(on, 1., .4);
@@ -119,6 +122,7 @@ export function drawn({ paint = null, print = null, side = 1, chin = 1.5, skin =
     uPrint: { value: print ?? nothing() },
     uSide: { value: side },
     uChin: { value: chin },
+    uPool: HALL.uPool,
     uLid: { value: 0 }, // 1: the eyes are shut
     uGaze: { value: 0 }, // the eyes to one side
     uSkin: { value: new THREE.Color().setHex(skin, THREE.LinearSRGBColorSpace) },

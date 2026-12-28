@@ -225,6 +225,15 @@ export function buildHall(scene) {
       share = where?.crowd ?? THEMES[kind].crowd;
       apply();
     },
+    // Only some lamps on: { x, z, r: how far their light reaches, dark: 0 to 1, from: where it comes from, at: where people stand }. No argument: as always.
+    lamp({ x = 0, z = 0, r = 30, dark = 0, from = null, at = 0 } = {}) {
+      HALL.uPool.value.set(x, z, r, dark);
+      FX.from = from ? new THREE.Vector3(...from).normalize() : SUN;
+      key.position.copy(FX.from).multiplyScalar(14);
+      aimShadow(key, at);
+    },
+    lights: { sky, key }, // for a scene that has light of its own, such as a car at night
+    relight: light,
     // What was chosen in Settings: { floor, shadows, crowd, glow }.
     choose(parts) {
       Object.assign(wants, parts);
@@ -254,8 +263,9 @@ export function buildHall(scene) {
   };
 }
 
+// at: the middle of what it covers, along the hall.
 // The shadow picture covers the court and everyone on it up to a full jump, and nothing else, so it can be small and still clean.
-function aimShadow(key) {
+function aimShadow(key, at = 0) {
   const cam = key.shadow.camera,
     v = new THREE.Vector3(),
     lo = new THREE.Vector3(1e9, 1e9, 1e9),
@@ -267,7 +277,7 @@ function aimShadow(key) {
   const inv = cam.matrixWorld.clone().invert();
   for (const x of [-5.6, 5.6])
     for (const y of [0, 3])
-      for (const z of [-8, 8.2]) {
+      for (const z of [at - 8, at + 8.2]) {
         v.set(x, y, z).applyMatrix4(inv);
         lo.min(v);
         hi.max(v);

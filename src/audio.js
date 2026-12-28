@@ -189,6 +189,8 @@ export function unlock() {
   }
   if (ctx.state !== 'running') ctx.resume();
 }
+// For sounds that belong to a scene: they go through the same volumes and the same hall as everything else.
+export const plug = kind => (ctx ? { ctx, out: buses[kind], hall: sends[kind], noise: noiseBuf } : null);
 export const ready = () => Promise.all([gather(), loaded]); // for measuring
 // What is heard, as a stream for a film (clip.js). tap(false) lets go of it.
 let tapped = null;

@@ -763,8 +763,9 @@ export function buildCrowd(scene) {
       scene.add(m);
       return m;
     });
-  // Fill only this share of the seats. Officials and players next door always stay.
-  const fill = share => (g.instanceCount = fixed.length + Math.round(seats.length * Math.max(0, Math.min(1, share))));
+  // Fill only this share of the seats. Officials and players next door always stay; below 0 there is nobody at all.
+  const fill = share =>
+    (g.instanceCount = share < 0 ? 0 : fixed.length + Math.round(seats.length * Math.min(1, share)));
   fill(1);
   return { joy, fill, meshes };
 }
