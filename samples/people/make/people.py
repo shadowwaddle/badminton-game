@@ -26,8 +26,8 @@ CAST = {
         face={'eyes/eye-scale': 0.75, 'nose/nose-scale-horiz': -0.25, 'nose/nose-hump': -0.2, 'chin/chin-width': -0.25, 'cheek/cheek-bones': 0.2, 'mouth/mouth-scale-horiz': -0.12, 'head/head-oval': 0.35, 'eyes/eye-corner2': 0.3},
         look=dict(skin=0xEFC4A0, lip=0xC06A5C, eyes=0x5A3A22, hair=0x1D1517, tips=0x2E2226, lips=0.62, blush=0.3, volume=0.05, long=2.3, band=0xB4553A, loose=1.0, smile=0.03,
                   brow={'line': [(-0.19, 0.125), (-0.05, 0.17), (0.12, 0.185), (0.26, 0.125)], 'wide': 0.027}),
-        hair='pony', top=dict(kind='tee', colour=0x34558A, side=0xE6DCC6, trim=0xE6DCC6, ease=0.3, hem=-0.6), low=dict(kind='shorts', colour=0x20242F, trim=0xB4553A, long=0.45, ease=0.24),
-        shoes=dict(main=0xE6DCC6, sole=0xFBF8F0, extra=0xB4553A), sock=0xF4F1E8, socks=0.55,
+        hair='pony', top=dict(kind='tee', colour=0x2F5C96, raglan=0xF1EADB, sweep=[(0, 0.52, 0x7CC0C6), (-0.5, 0.16, 0xF1EADB)], trim=0x2F5C96, ease=0.3, hem=-0.6), low=dict(kind='shorts', colour=0x1E2A44, trim=0x7CC0C6, long=0.42, ease=0.3),
+        shoes=dict(main=0xF1EADB, sole=0xFBF8F0, extra=0x2F5C96), sock=0xF4F1E8, socks=0.5, wrist=0xF4F1E8,
         racket=dict(grip=0x23242C, a=0x34558A, b=0xE6DCC6),
         pose={**relaxed(l=(26, 16), r=(-34, 6), elbow=(6, 126)),
               'spine03': [('z', 2.5)], 'spine05': [('z', -3)], 'upperleg01.L': [('z', -5), ('y', 12)], 'upperleg01.R': [('z', -1), ('y', -8)], 'lowerleg01.L': [('x', 7)],
@@ -37,8 +37,8 @@ CAST = {
         face={'eyes/eye-scale': 0.45, 'chin/chin-width': -0.35, 'chin/chin-jaw-drop': -0.4, 'cheek/cheek-bones': 0.7, 'cheek/cheek-volume': -0.6, 'nose/nose-scale-horiz': -0.35, 'nose/nose-hump': 0.05, 'head/head-fat': -0.5, 'mouth/mouth-scale-horiz': -0.15, 'eyes/eye-height2': -0.35, 'eyebrows/eyebrows-trans': -0.3},
         look=dict(skin=0xEDC3A4, lip=0xA85F56, eyes=0x5D7F86, hair=0x4C1621, tips=0x7A2230, lips=0.4, blush=0.2, lash=0.012, wing=0.012, tired=0.24, volume=0.2, part=1, browc=0x2C0E14, smile=-0.012,
                   brow={'line': [(-0.2, 0.09), (-0.05, 0.135), (0.13, 0.17), (0.28, 0.12)], 'wide': 0.036}),
-        hair='messy', top=dict(kind='tee', colour=0x23242C, side=0x23242C, trim=0x9C2C33, ease=0.24, hem=-0.75), low=dict(kind='pants', colour=0x3B3F4B, trim=0x9C2C33, long=0.93, ease=0.13),
-        shoes=dict(main=0x24252D, sole=0xEDE8DC, extra=0x9C2C33), sock=0x22232A, socks=0.16,
+        hair='messy', top=dict(kind='tee', colour=0x23252E, raglan=0xA22E36, sweep=[(-0.1, 0.14, 0xA22E36), (-0.42, 0.14, 0xA22E36), (-0.74, 0.14, 0xA22E36)], trim=0x23252E, ease=0.26, hem=-0.7), low=dict(kind='shorts', colour=0x23252E, trim=0xA22E36, long=0.62, ease=0.3),
+        shoes=dict(main=0x24252D, sole=0xEDE8DC, extra=0x9C2C33), sock=0x23252E, socks=0.58, wrist=0xA22E36,
         racket=dict(grip=0x8E2530, a=0x9C2C33, b=0x1C1D24),
         pose={**relaxed(l=(35, 16), r=(-36, 10), elbow=(8, 4)), 'spine03': [('z', -2)], 'spine01': [('x', 4)], 'upperleg01.L': [('z', -2), ('y', 8)], 'upperleg01.R': [('z', 6), ('y', -14)], 'lowerleg01.R': [('x', 6)],
               'neck01': [('y', -10), ('x', 3)], 'head': [('y', -14), ('x', 4), ('z', 3)]}, tilt=56, mood={'nose/nose-point-up': 0.35, 'nose/nose-scale-depth-decr': 0.35, 'mouth-compression': 0.15}, gaze=(16, -2), curl=(76, 88, 52), roll=20),
@@ -47,8 +47,8 @@ CAST = {
         face={'eyes/eye-scale': 0.4, 'chin/chin-width': 0.35, 'head/head-square': 0.4, 'mouth/mouth-scale-horiz': 0.1, 'cheek/cheek-bones': 0.3},
         look=dict(skin=0x6E4735, lip=0x9A5348, eyes=0x3A2318, hair=0x14100F, lips=0.5, blush=0.16, warm=0x9C3A24, lash=0.013, wing=0.01, smile=0.045,
                   brow={'line': [(-0.2, 0.12), (-0.05, 0.16), (0.13, 0.185), (0.28, 0.12)], 'wide': 0.036}),
-        hair='cropped', top=dict(kind='tee', colour=0xBF8636, side=0x27433F, trim=0x27433F, ease=0.28, hem=-0.6), low=dict(kind='shorts', colour=0x27433F, trim=0xBF8636, long=0.62, ease=0.28),
-        shoes=dict(main=0xE9E3D4, sole=0xF7F3E8, extra=0xBF8636), sock=0xF1ECDF, socks=0.62,
+        hair='cropped', top=dict(kind='tee', colour=0xBF8636, side=0x27433F, trim=0x27433F, sweep=[(0.05, 0.6, 0xF1EADB), (0.05, 0.3, 0x27433F)], ease=0.28, hem=-0.6), low=dict(kind='shorts', colour=0x27433F, trim=0xBF8636, long=0.62, ease=0.28),
+        shoes=dict(main=0xE9E3D4, sole=0xF7F3E8, extra=0xBF8636), sock=0xF1ECDF, socks=0.55, wrist=0x27433F,
         racket=dict(grip=0xE8E2D2, a=0xBF8636, b=0x27433F),
         pose={**relaxed(l=(33, 16), r=(-33, 10), elbow=(6, 10)), 'upperleg01.L': [('z', -5), ('y', 14)], 'upperleg01.R': [('z', 5), ('y', -14)], 'neck01': [('y', 5)], 'head': [('y', 8), ('z', 4)]}, tilt=56, mood={'mouth-corner-puller': 0.7}, gaze=(-6, 0), curl=(76, 88, 52), roll=60),
     'priya': dict(
@@ -56,8 +56,8 @@ CAST = {
         face={'eyes/eye-scale': 0.8, 'nose/nose-scale-horiz': -0.1, 'nose/nose-hump': 0.25, 'cheek/cheek-bones': 0.5, 'chin/chin-width': -0.15, 'head/head-oval': 0.3, 'mouth/mouth-scale-horiz': 0.0},
         look=dict(skin=0xA9795A, lip=0xA2504A, eyes=0x3B2417, hair=0x17100F, tips=0x2A1A16, lips=0.62, blush=0.2, warm=0xB04A30, lash=0.024, wing=0.05, volume=0.08, long=4.2, band=0xC99A45, loose=0.7, smile=0.02,
                   brow={'line': [(-0.2, 0.115), (-0.05, 0.17), (0.13, 0.2), (0.28, 0.12)], 'wide': 0.032}),
-        hair='braid', top=dict(kind='tee', colour=0x5E3556, side=0xC99A45, trim=0xC99A45, ease=0.2, hem=-0.5, arm=0.62), low=dict(kind='leggings', colour=0x231F2E, trim=0xC99A45, long=0.9, ease=0.03),
-        shoes=dict(main=0x5E3556, sole=0xF5F0E6, extra=0xC99A45), sock=0xF1ECDF, socks=0.2,
+        hair='braid', top=dict(kind='tee', colour=0x6A3A62, raglan=0xD9A94F, sweep=[(-0.3, 0.2, 0xD9A94F)], trim=0x6A3A62, ease=0.24, hem=-0.55, arm=0.72), low=dict(kind='shorts', colour=0x231F2E, trim=0xD9A94F, long=0.44, ease=0.28),
+        shoes=dict(main=0x5E3556, sole=0xF5F0E6, extra=0xC99A45), sock=0xF1ECDF, socks=0.5, wrist=0xD9A94F,
         racket=dict(grip=0x23242C, a=0xC99A45, b=0x5E3556),
         pose={**relaxed(l=(30, 16), r=(-28, 8), elbow=(6, 16)), 'spine03': [('z', -3)], 'spine05': [('z', 3)], 'upperleg01.L': [('z', 0), ('y', 8)], 'upperleg01.R': [('z', 6), ('y', -16)], 'lowerleg01.R': [('x', 8)],
               'neck01': [('y', -6)], 'head': [('y', -10), ('z', 2), ('x', -3)]}, tilt=62, mood={'mouth-corner-puller': 0.2, 'nose/nose-point-up': 0.25}, gaze=(8, 0), curl=(76, 88, 52), roll=40),
@@ -66,7 +66,7 @@ CAST = {
         face={'eyes/eye-scale': 1.0, 'head/head-round': 0.6, 'head/head-fat': 0.3, 'nose/nose-scale-vert': -0.35, 'nose/nose-scale-horiz': -0.2, 'chin/chin-height': -0.3, 'cheek/cheek-volume': 0.5, 'mouth/mouth-scale-horiz': -0.1},
         look=dict(skin=0xF3CDB0, lip=0xCB7468, eyes=0x4A2E22, hair=0x2B1D2A, tips=0xA8455F, lips=0.55, blush=0.42, lash=0.019, wing=0.03, smile=0.05, glasses=0x2A2430,
                   brow={'line': [(-0.17, 0.15), (-0.04, 0.19), (0.12, 0.195), (0.25, 0.14)], 'wide': 0.022}),
-        hair='bob', top=dict(kind='sweater', colour=0xB9606C, side=0xB9606C, trim=0xF3E4DC, ease=0.3, hem=-0.55), low=dict(kind='leggings', colour=0x2A2A36, trim=0x2A2A36, long=0.9, ease=0.04),
+        hair='bob', top=dict(kind='jacket', colour=0xC76A74, raglan=0xF3E4DC, trim=0xC76A74, ease=0.28, hem=-0.55), low=dict(kind='pants', colour=0x2A2A36, trim=0xF3E4DC, long=0.94, ease=0.15),
         shoes=dict(main=0xF1E9DE, sole=0xFBF7EE, extra=0xB9606C), sock=0xF3E4DC, socks=0.3, racket=None, phone=0x2A2A33,
         pose={**relaxed(l=(30, 14), r=(-22, -16), elbow=(8, 104)), 'upperleg01.L': [('z', -3), ('y', 4)], 'upperleg01.R': [('z', 1), ('y', -4)], 'neck01': [('z', 3)], 'head': [('z', 6), ('y', 6)]}, mood={'mouth-corner-puller': 0.5}, gaze=(-4, 2), curl=(38, 62, 30), roll=0),
     'mum': dict(
@@ -74,8 +74,8 @@ CAST = {
         face={'eyes/eye-scale': 0.4, 'head/head-age': 0.8, 'cheek/cheek-bones': 0.45, 'cheek/cheek-volume': -0.25, 'chin/chin-width': -0.1, 'nose/nose-scale-horiz': -0.15, 'mouth/mouth-scale-vert': -0.15},
         look=dict(skin=0xEABD9C, lip=0xA9645A, eyes=0x6B4A2A, hair=0x84401F, tips=0xA8592C, lips=0.5, blush=0.26, lash=0.014, wing=0.02, tired=0.36, volume=0.07, bun=0.34, band=0x3A3230, loose=1.05, smile=0.0,
                   brow={'line': [(-0.2, 0.135), (-0.05, 0.16), (0.12, 0.17), (0.26, 0.105)], 'wide': 0.022}, lines=0.8),
-        hair='bun', top=dict(kind='jacket', colour=0x4A6354, side=0x2E4238, trim=0x2E4238, ease=0.24, hem=-0.75), low=dict(kind='pants', colour=0x39404F, trim=0x39404F, long=0.95, ease=0.1),
-        shoes=dict(main=0x6A4A38, sole=0xE9DFCC, extra=0x4A3226), sock=0xE9DFCC, socks=0.14, racket=None,
+        hair='bun', top=dict(kind='jacket', colour=0x4A6354, side=0x2E4238, trim=0x2E4238, ease=0.24, hem=-0.75), low=dict(kind='pants', colour=0x2E4238, trim=0xE9DFCC, long=0.95, ease=0.14),
+        shoes=dict(main=0xE9E3D4, sole=0xF5F0E6, extra=0x4A6354), sock=0xE9DFCC, socks=0.14, racket=None,
         pose={**relaxed(l=(32, 16), r=(-4, 30), elbow=(8, 104)), 'spine03': [('z', 2)], 'upperleg01.L': [('z', -5), ('y', 10)], 'upperleg01.R': [('z', -1), ('y', -6)], 'lowerleg01.L': [('x', 6)], 'neck01': [('x', 3), ('y', 6)], 'head': [('x', 3), ('y', 8), ('z', -2)]}, mood={'mouth-corner-puller': 0.25}, gaze=(-10, -3), curl=(30, 34, 20), roll=0),
     'coach': dict(
         title='Coach Okafor', sex='female', lean=0, race={'african': 1}, muscle=0.1, weight=0.95, height=0.0, ideal=-0.1, belly=0.16,
@@ -90,8 +90,8 @@ CAST = {
         face={'eyes/eye-scale': 0.7, 'head/head-oval': 0.5, 'chin/chin-width': -0.4, 'nose/nose-scale-horiz': -0.35, 'cheek/cheek-bones': 0.3, 'mouth/mouth-scale-horiz': -0.15, 'head/head-fat': -0.2},
         look=dict(skin=0xE9C09E, lip=0xB06A5C, eyes=0x3E2A1E, hair=0x1A1C22, tips=0x2F5A62, lips=0.45, blush=0.24, lash=0.017, wing=0.02, tired=0.22, part=-1, seed=7, long=1.08, browc=0x17171B, smile=0.015,
                   brow={'line': [(-0.19, 0.12), (-0.05, 0.155), (0.12, 0.17), (0.26, 0.115)], 'wide': 0.028}),
-        hair='messy', top=dict(kind='sweater', colour=0x35595C, side=0x35595C, trim=0xD9CBB0, ease=0.26, hem=-0.6), low=dict(kind='pants', colour=0x5A4636, trim=0x5A4636, long=0.95, ease=0.16),
-        shoes=dict(main=0x2B2A2E, sole=0xE0D5BF, extra=0x35595C), sock=0xD9CBB0, socks=0.14,
+        hair='messy', top=dict(kind='tee', colour=0x2F666A, side=0xE9DFC8, sweep=[(0.1, 0.22, 0xE9DFC8)], trim=0xE9DFC8, ease=0.28, hem=-0.6), low=dict(kind='pants', colour=0x26333A, trim=0xE9DFC8, long=0.95, ease=0.15),
+        shoes=dict(main=0xEFE8D8, sole=0xFBF8F0, extra=0x2F666A), sock=0xE9DFC8, socks=0.14, wrist=0xE9DFC8,
         racket=dict(grip=0xB4553A, a=0x35595C, b=0xD9CBB0),
         pose={**relaxed(l=(34, 14), r=(-34, 6), elbow=(8, 30)), 'spine03': [('z', 2)], 'upperleg01.L': [('z', -5), ('y', 10)], 'upperleg01.R': [('z', 2), ('y', -8)], 'lowerleg01.L': [('x', 6)], 'neck01': [('y', -4), ('x', 3)], 'head': [('y', -6), ('x', 4), ('z', 5)]},
         mood={'mouth-corner-puller': 0.45, 'nose/nose-point-up': 0.3}, gaze=(5, -1), curl=(76, 88, 52), roll=30, tilt=30),
@@ -243,6 +243,21 @@ def dress(name, v, T, P, g, over=None):
         s = np.abs(base[:, 0]) / np.hypot(base[:, 0], (base[:, 2] - z0 - 0.05) * 1.25) - 0.88
         s = np.minimum(s, J(v, 'upperarm01.L____head')[0] + 0.02 - np.abs(base[:, 0]))
         two = np.stack([s, np.full(len(s), PACK(g['side']))], 1)
+    # how a match shirt is cut: each piece is a distance to its border and a colour, and the nearest inside one wins
+    if top and (g.get('raglan') or g.get('sweep')):
+        ax, ay = np.abs(base[:, 0]), base[:, 1]
+        sh = J(v, 'upperarm01.L____head')
+        pit = sh[1] - 0.95
+        cut = [(two[:, 0], g['side'])] if two[:, 1].any() else []
+        if g.get('raglan'):  # sleeves in another colour, from the collar down to the armpit
+            cut.append((ax - np.interp(ay, [pit, hi - 0.25], [sh[0] + 0.12, 0.42]), g['raglan']))
+        if g.get('sweep'):  # broad stripes that climb across the chest and the back
+            on = sh[0] - 0.02 - ax
+            for off, wide, colour in g['sweep']:
+                cut.append((np.minimum(wide / 2 - np.abs(ay - (pit - 0.35 + off + 0.42 * base[:, 0] * np.where(base[:, 2] < J(v, 'spine03____head')[2], -1, 1))), on), colour))
+        d = np.stack([k for k, _ in cut])
+        i = d.argmax(0)
+        two = np.stack([d.max(0), np.array([PACK(k) for _, k in cut])[i]], 1)
     if not top and g['kind'] != 'leggings' and g['trim'] != g['colour']:
         two = np.stack([out_ - 0.975, np.full(len(out_), PACK(g['trim']))], 1)
     if g['kind'] == 'leggings' and g['trim'] != g['colour']:
@@ -454,6 +469,13 @@ def person(name, bare=False, moving=False):
     p = p + n * (np.clip((sock - p[:, 1]) / 0.03, 0, 1) * 0.05)[:, None]
     c = np.tile(hexed(L['skin']), (len(p), 1))
     two = np.stack([sock - p[:, 1], np.full(len(p), PACK(s['sock']))], 1)
+    if s.get('wrist'):
+        a_, b_ = J(v, 'lowerarm01.R____head'), J(v, 'wrist.R____head')
+        at = ((p - a_) @ (b_ - a_)) / np.linalg.norm(b_ - a_)
+        far = np.linalg.norm(p - a_ - at[:, None] * unit(b_ - a_), axis=1)
+        d = np.where(far < 0.7, 0.3 - np.abs(at - np.linalg.norm(b_ - a_) + 0.62), -1)
+        p = p + n * (np.clip(d / 0.05, 0, 1) * 0.055)[:, None]
+        two = np.where((p[:, 1] > ank + (knee - ank) * 1.5)[:, None], np.stack([d, np.full(len(p), PACK(s['wrist']))], 1), two)
     tip = np.zeros(len(p))
     for sd in 'LR':
         for k in range(1, 6):
