@@ -45,6 +45,12 @@ export const SOFT = 0.55;
 const HOP = 0.11,
   LOADED = 0.65,
   GALLOP = 0.27;
+// Following a smash or drop in: when it comes back short, nobody shuffles. Off the back foot, two running strides and a lunge, straight to the net.
+// In 44 filmed matches (ShuttleSet, 2,979 of these runs) it is 3 m in 0.93 s from the reply, 3.7 m/s with the start and the lunge in it.
+const DEEP = 4, // how far back such a shot is played
+  SHORT = 3.4, // how near the net the reply comes down
+  WORTH = 1.5, // and how far away that is at least
+  RUSH = 1.42; // how fast, against ordinary footwork
 // Distance covered at fraction u of a move. k is how explosive it is: 0 glides, 1.2 bursts and then plants.
 const covered = (s, u) => s.len * ((1 + s.k / 2) * u - (s.k / 2) * u * u);
 // What each stroke gives up or gains. Early and in the air is best; a high backhand is a rescue.
@@ -57,6 +63,7 @@ const STROKES = {
   backhand: { power: 0.95, control: 0.97, label: 'Backhand' },
 };
 const other = p => 1 - p;
+export const wentIn = (name, p) => /smash|drop/i.test(name) && p.z * p.side > DEEP;
 // Clears and lifts: taken early the racket face is still open and it goes up; taken late it has turned over and it goes flat.
 const height = (elev, err) => elev + (err < 0 ? 0.2 * clamp(-err / 0.11, 0, 1) : -0.42 * clamp(err / 0.12, 0, 1));
 
@@ -103,6 +110,9 @@ class Player {
     this.busyUntil = 0;
     this.freeAt = 0;
     this.went = null;
+    this.wentIn = false; // the last shot was a smash or drop from the back
+    this.rushFor = null; // the short reply they run in for
+    this.sprint = 0;
     this.lungeUntil = 0;
     this.lungeDir = null;
     this.diving = false;
@@ -237,6 +247,16 @@ export class Game {
     if (this.hitter === p.index || !/mash|kill/i.test(l?.name ?? '')) return 1;
     return lerp(1, p.can.guard, clamp((l.kmh - 220) / 110, 0, 1)); // a slow one is no trouble to anybody
   }
+  // Is this the moment to run in? Settled once, as the other one hits.
+  follow(p) {
+    const { land, net } = this.traj,
+      z = land.z * p.side;
+    p.rushFor = p.wentIn && net !== 'net' && z > 0 && z < SHORT && p.z * p.side - z > WORTH ? this.traj : null;
+    p.wentIn = false;
+  }
+  rushing(p) {
+    return !!this.traj && p.rushFor === this.traj && this.phase === 'rally';
+  }
   pace(p) {
     return p.speed * this.guard(p);
   }
@@ -338,7 +358,10 @@ export class Game {
       const far = Math.hypot(x - p.x, z - p.z),
         back = far > 0.01 ? clamp(((z - p.z) * p.side) / far, 0, 1) : 0;
       const late =
-        Math.max(0, far - 0.5) / (this.pace(p) * (dash ? 1.15 : lerp(1, p.backpedal, back))) + 0.12 - (q.t - this.now);
+        Math.max(0, far - 0.5) /
+          (this.pace(p) * (p.rushFor === this.traj ? 1.25 : dash ? 1.15 : lerp(1, p.backpedal, back))) +
+        0.12 -
+        (q.t - this.now);
       const score = late > 0 ? -10 - late * 10 : q.y - (q.t - this.now) * 0.35;
       if (score > bestScore) {
         bestScore = score;
@@ -680,6 +703,27 @@ export class Game {
       }
       return true;
     }
+    if (this.rushing(p) && g.d > 2.3 && i.late < 0.05 && -g.z * p.side > 0.5) {
+      // too far for one leap, and time enough: the run in, with a lunge at the end of it
+      const len = g.d - 1.1;
+      p.step = {
+        kind: 'step',
+        x: g.x,
+        z: g.z,
+        len,
+        t0: this.now,
+        T: len / (rate * RUSH),
+        k: 0,
+        ix: g.x,
+        iz: g.z,
+        dash: true,
+        rush: true,
+      };
+      p.want = null;
+      p.stamina = Math.max(0, p.stamina - 0.05 * p.can.tire * p.can.spurt);
+      this.emit('dash', { player: p.index });
+      return true;
+    }
     const dive = g.d > 1.4 && g.z * p.side < 0.7; // nobody dives backwards; shots already lunge for what is near, so a big swipe is for what is not
     return this.stretch(p, g, dive ? DIVE : BIG_LUNGE, rate * kick * (dive ? 1.7 : 1.55), dive);
   }
@@ -732,21 +776,23 @@ export class Game {
       turned = p.stance === 'long' && p.started !== this.traj && this.hitter !== p.index,
       kick = this.pushOff(p, g.x, g.z),
       tired = 0.62 + 0.38 * Math.min(1, p.stamina / 0.6);
-    const rate =
-      this.pace(p) *
-      tired *
-      (cmd.pace ?? 1) *
-      (burst ? (this.now - struck < SNAP ? BURST : 1.08) * p.can.start : RUN) *
-      kick *
-      (this.now < p.busyUntil ? 0.75 : 1) *
-      (this.cpu[p.index] && g.d > 1.8 && -g.z * p.side > 0.7 ? 1.15 : 1) *
-      lerp(1, turned ? 1 : p.backpedal, clamp(g.z * p.side, 0, 1));
+    const rush = this.rushing(p) && !!g.i && g.d > 0.9 && -g.z * p.side > 0.5;
+    const rate = rush
+      ? this.pace(p) * tired * RUSH * (burst ? 0.9 : 1)
+      : this.pace(p) *
+        tired *
+        (cmd.pace ?? 1) *
+        (burst ? (this.now - struck < SNAP ? BURST : 1.08) * p.can.start : RUN) *
+        kick *
+        (this.now < p.busyUntil ? 0.75 : 1) *
+        (this.cpu[p.index] && g.d > 1.8 && -g.z * p.side > 0.7 ? 1.15 : 1) *
+        lerp(1, turned ? 1 : p.backpedal, clamp(g.z * p.side, 0, 1));
     // The last step to a low or distant shuttle is a lunge.
     const left = g.i ? g.i.t - this.now : 9;
     if (g.i && g.d > 0.5 && g.d < LUNGE + 0.4 && left < 0.7 && (g.i.pt.y < 1.5 || g.i.late > 0))
       this.stretch(p, g, LUNGE, rate * 1.25, false, 0.025);
     else {
-      const len = Math.min(cmd.reach ?? STEP, g.d);
+      const len = rush ? Math.min(1.15, g.d) : Math.min(cmd.reach ?? STEP, g.d);
       if (len < 0.1) {
         p.want = null;
         return;
@@ -759,7 +805,7 @@ export class Game {
         len,
         t0: this.now,
         T: Math.max(0.12, len / (rate * 0.95)),
-        k: flowing ? 0 : burst ? 0.8 : 0.3,
+        k: flowing || rush ? 0 : burst ? 0.8 : 0.3,
         ix: cmd.x,
         iz: cmd.z,
         burst,
@@ -930,6 +976,8 @@ export class Game {
     for (const o of this.players) o.ai = null;
     const foe = this.players[other(p.index)];
     foe.pending = null;
+    p.wentIn = wentIn(name, p);
+    this.follow(foe);
     this.split(foe);
     this.emit('hit', { ...this.last, pt: from });
   }
@@ -1098,7 +1146,15 @@ export class Game {
     if (since < 0.45) {
       v *= (1 + b.amp * p.can.start ** 3 * clamp((0.45 - since) / 0.3, 0, 1)) * lerp(1, b.kick, 0.6);
     }
-    if ((i && c > 0.7) || l < 0.35) {
+    // The run in after a smash or drop. Pushing that way is enough, the feet know where to go.
+    const rush = out && !!i && c > 0.4 && l > 0.35 && this.rushing(p) && (i.z - p.z) * p.side < 0;
+    p.sprint = rush ? (p.sprint ?? 0) + (1 - (p.sprint ?? 0)) * 0.14 : 0;
+    if (rush)
+      v = Math.max(
+        v,
+        this.pace(p) * tired * lerp(RUN, RUSH, p.sprint) * (since < 0.45 ? 1.15 : 1) * (now < p.busyUntil ? 0.85 : 1),
+      );
+    if ((i && c > (rush ? 0.4 : 0.7)) || l < 0.35) {
       // roughly towards the shuttle: bend the line a little and do not run past it
       if (l < 0.35) {
         if (p.at?.traj !== this.traj) p.at = { traj: this.traj, x: sx, z: sz, mag: st.mag, free: false };
@@ -1111,7 +1167,7 @@ export class Game {
           stop = l;
         }
       } else if (!p.at?.free || p.at.traj !== this.traj) {
-        const w = 0.65 * clamp((c - 0.7) / 0.2, 0, 1);
+        const w = rush ? 0.85 : 0.65 * clamp((c - 0.7) / 0.2, 0, 1);
         x = sx * (1 - w) + ((i.x - p.x) / l) * w;
         z = sz * (1 - w) + ((i.z - p.z) / l) * w;
         const n = Math.hypot(x, z) || 1;
@@ -1243,7 +1299,9 @@ export class Game {
         p.vx = p.vz = 0;
         p.lastStep = this.now;
         p.went = { x: s.x, z: s.z, at: this.now };
-        if (s.kind === 'step') {
+        const last = s.rush && this.grounded(p) ? this.aimed(p, s.x, s.z) : null;
+        if (last?.i && last.d > 0.4) this.stretch(p, last, BIG_LUNGE, this.pace(p) * RUSH * 1.1, false, 0.025);
+        else if (s.kind === 'step') {
           if (cmd && p.y <= 0) this.startStep(p, cmd);
         } // flow straight into the next one
         else p.freeAt = this.now + { jump: 0.1 * p.can.settle, lunge: 0.13, dive: 0.65 }[s.kind];

@@ -6,7 +6,7 @@
 // What makes it smooth: news from the other side is always a little old, so the far side of the court is drawn that little bit in the past,
 // and the shuttle's own time bends to match. It leaves our racket in the present, is `behind` by the time it reaches theirs, and has caught
 // up again before it reaches ours. So rackets and shuttle always meet, and our own player never waits for anything.
-import { Game } from '../game.js';
+import { Game, wentIn } from '../game.js';
 import { clamp, lerp, trajectory, sample, COURT } from '../physics.js';
 import { restShuttle } from '../between.js';
 
@@ -277,6 +277,8 @@ export class NetGame extends Game {
     this.sting = (/mash|kill/.test(name) ? far.can.sting : 1) * (e.air ? far.can.airSting : 1); // from their style, not from them
     this.last = { name, kmh, q, err, held, player: 1 };
     me.ai = me.pending = null;
+    far.wentIn = wentIn(name, far);
+    this.follow(me);
     this.split(me);
     // Draw the old flight up to their racket and the new one from there. If the picture is already past it, slide back on to the new line.
     const lag = Math.max(late, this.now - t);

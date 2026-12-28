@@ -74,7 +74,8 @@ function legWork(x, z, side, len, back, diving, guarding) {
 // Feet stay planted on the floor and take turns reaching out ahead of the body. The faster it goes the longer the reach, so the leg behind ends up
 // stretched out and pushing. Moving off, the leading foot goes at once and the other one drives.
 // lead: going backwards, the foot that is behind and leads (0 left, 1 right). The other one closes up to it, and they never pass each other.
-function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = false) {
+// sprint: 0 to 1, the run in to the net after a smash or drop. The feet pass each other in long strides, and for a moment neither is on the floor.
+function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = false, sprint = 0) {
   const back = lead !== null,
     walk = stroll && moving;
   m.feet ??= homes.map(h => ({ pos: h.clone(), from: h.clone(), to: h.clone(), t: 1, dur: 0.15, lift: 0.06 }));
@@ -87,7 +88,7 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = fal
         ? pace * 0.53
         : back
           ? Math.min(0.3, 0.06 + speed * 0.07)
-          : Math.min(0.4 + run * 0.18, 0.1 + speed * (0.08 + run * 0.02));
+          : Math.min(0.4 + run * 0.18, 0.1 + speed * (0.08 + run * 0.02)) * (1 - sprint * 0.1);
   const off = m.feet.map((f, i) => {
     const d = homes[i].clone().sub(f.pos);
     return moving
@@ -112,18 +113,18 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = fal
   }
   const f = m.feet[next],
     o = m.feet[1 - next];
-  if (go && f.t >= 1 && o.t > (walk ? 0.95 : 0.72)) {
+  if (go && f.t >= 1 && o.t > (walk ? 0.95 : lerp(0.72, 0.64, sprint))) {
     m.going = moving;
     f.from.copy(f.pos);
     f.t = 0;
     f.dur = walk
       ? Math.min(0.42, (pace * 0.84) / speed)
       : moving
-        ? Math.max(0.12, 0.2 - speed * 0.014) + run * 0.03
+        ? lerp(Math.max(0.12, 0.2 - speed * 0.014) + run * 0.03, 0.33, sprint)
         : m.calm
           ? 0.26
           : 0.15;
-    f.lift = walk ? 0.035 : moving ? 0.03 + Math.min(0.11, speed * 0.026) + run * 0.09 : 0.05;
+    f.lift = walk ? 0.035 : moving ? 0.03 + Math.min(0.11, speed * 0.026) + run * 0.09 + sprint * 0.05 : 0.05;
   }
   if (!moving) m.going = false;
   m.feet.forEach((q, i) => {
@@ -364,6 +365,7 @@ function pose(p, game, m, dt) {
     going = ease0('going_', backs ? 1 : 0, spin < 1 ? 20 : 13),
     eased = ease0('eased', easing ? 1 : 0, 13);
   const run = ease0('run', live && !air && !lunging && -p.vz * s > 2.7 && -p.vz * s > Math.abs(p.vx) * 1.2 ? 1 : 0, 9),
+    sprint = ease0('sprint', run > 0.05 && p.rushFor === game.traj && !lunging && !air ? 1 : 0, 14),
     hopT = now - p.splitAt,
     hopping = live && !air && hopT >= 0 && hopT < 0.17; // a proper run to the net; a split step, moving or not
   // Stance, from match footage: racket foot well forward with the racket up, or feet wide and level, sat low with the racket down in front.
@@ -497,6 +499,7 @@ function pose(p, game, m, dt) {
     .multiplyScalar(
       lerp(0.07, 0.015, calm) +
         run * 0.13 +
+        sprint * 0.12 +
         low * lerp(0.45, 0.12, ease1('brace', guarding || (block && sw) ? 1 : 0, 14)) -
         arch * (air ? 0.27 : 0.18) +
         bow * (air ? 0.26 : 0.18),
@@ -742,6 +745,7 @@ function pose(p, game, m, dt) {
                 : 0
               : null,
         relaxed,
+        sprint,
       );
     }
   }
@@ -1130,7 +1134,7 @@ function pose(p, game, m, dt) {
                                 : at(
                                     -0.2,
                                     -0.27 + (m.rise ?? 0),
-                                    0.2 + (m.gait ?? 0) * (0.5 + run * 0.35),
+                                    0.2 + (m.gait ?? 0) * (0.5 + run * 0.35 + sprint * 0.2),
                                   ).addScaledVector(m.sway, -0.02);
   m.free ??= leftTo.clone();
   m.grab = (m.grab ?? 0) + ((serving || holds ? 1 : 0) - (m.grab ?? 0)) * damp(9, dt);
