@@ -273,6 +273,8 @@ const CHAIRS = [
   [5.3, 0, -Math.PI / 2],
 ];
 
+// The windows along the sides: where they begin, and how tall they are.
+export const PANE = { y: 6.2, high: 2.6 };
 export function buildRoom(scene, netH) {
   const B = new Build(),
     signs = new Signs(),
@@ -282,7 +284,7 @@ export function buildRoom(scene, netH) {
     W = T.wall,
     kind = KIND[W.kind];
   // ---- walls: bands from the floor up, each with its own paint
-  const TOP = 4.1 + (eave > 9 ? 1.2 : 0),
+  const TOP = 4.1 + (T.lamps.rig ? 1.2 : 0),
     bands = [
       [0, 0.14, W.base, KIND.plain],
       ...(W.wood === null
@@ -335,10 +337,9 @@ export function buildRoom(scene, netH) {
     if (T.sun && k < bays)
       for (const s of [1, -1]) {
         const w = L / bays - 0.8,
-          m = z + (L / bays) * 0.4975,
-          y = eave - 2.05;
-        B.quad(V(s * (RX - 0.05), y, m - (s * w) / 2), V(0, 0, s * w), V(0, 1.3, 0), 0x35566a, KIND.pane);
-        B.box(0.12, 0.1, w + 0.2, s * (RX - 0.06), y - 0.05, m, 0x35566a);
+          m = z + (L / bays) * 0.4975;
+        B.quad(V(s * (RX - 0.05), PANE.y, m - (s * w) / 2), V(0, 0, s * w), V(0, PANE.high, 0), 0x35566a, KIND.pane);
+        B.box(0.12, 0.1, w + 0.2, s * (RX - 0.06), PANE.y - 0.05, m, 0x35566a);
       }
   }
   // ---- lamps: long ones in rows beside the courts, so that nobody looks up into them
@@ -385,7 +386,7 @@ export function buildRoom(scene, netH) {
   // ---- what hangs on the walls
   if (T.flags) {
     const { x: xs, y, words, paint: paints, front: fronts, small } = T.flags,
-      [w, h] = small ? [0.92, 1.9] : eave > 9 ? [1.4, 3.1] : [1.25, 2.9];
+      [w, h] = small ? [0.92, 1.9] : T.lamps.rig ? [1.4, 3.1] : [1.25, 2.9];
     xs.forEach((x, i) => {
       const cloth = (g, a, b) => banner(g, a, b, paints[i % paints.length], fronts[i % fronts.length], words[i], i);
       signs.add(`flag${i}`, w, h, x, y, back + 0.12, 0, 0, cloth, small ? 125 : 100);
@@ -393,7 +394,7 @@ export function buildRoom(scene, netH) {
       if (i < 3 && !small) signs.add(`flag${i}`, w, h, -x, y, front - 0.12, Math.PI, 0, cloth);
     });
     // smaller ones on the columns along both sides
-    if (eave < 9)
+    if (!T.lamps.rig)
       for (const s of [1, -1])
         for (let k = 2; k < bays; k += small || RX > 12 ? 2 : 1) {
           const i = (k + (s > 0 ? 1 : 0)) % Math.min(3, xs.length);

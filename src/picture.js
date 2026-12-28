@@ -23,8 +23,9 @@ export class Picture {
       new THREE.ShaderMaterial({
         uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } },
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+        // `at` leaves out the odd broken pixel at the edge of a shape: smeared out, it would be a patch of dots on the floor
         fragmentShader:
-          'varying vec2 vUv; uniform sampler2D t; uniform vec2 d; void main() { vec3 c = texture2D(t, vUv).rgb * .227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * .316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * .0703; gl_FragColor = vec4(min(c, vec3(4.)), 1.); }',
+          'varying vec2 vUv; uniform sampler2D t; uniform vec2 d; vec3 at(vec2 p) { vec3 c = texture2D(t, p).rgb; return c.r < 30. && c.g < 30. && c.b < 30. ? c : vec3(0.); } void main() { vec3 c = at(vUv) * .227; c += (at(vUv + d * 1.385) + at(vUv - d * 1.385)) * .316; c += (at(vUv + d * 3.231) + at(vUv - d * 3.231)) * .0703; gl_FragColor = vec4(min(c, vec3(4.)), 1.); }',
         depthTest: false,
         depthWrite: false,
         toneMapped: false,

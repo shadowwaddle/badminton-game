@@ -232,7 +232,7 @@ export function floorPaint(more) {
         if (uShine.z > 0.) { // near the floor the image is clear; what is high up in it melts away
           float h = 0.;
           if (uShine.w > 0.) { float z = texture2D(uDepth, uv).r; vec4 b = uBack * vec4(vec3(uv, z) * 2. - 1., 1.); h = max(b.y / b.w, 0.); }
-          s = mix(s, texture2D(uMirror, uv).rgb, uShine.z * exp(-h * uShine.w)); k *= mix(1., .62 + .38 * exp(-h * .45), step(.01, uShine.w)); }
+          vec3 near = texture2D(uMirror, uv).rgb; if (near.r < 30. && near.g < 30. && near.b < 30.) s = mix(s, near, uShine.z * exp(-h * uShine.w)); k *= mix(1., .62 + .38 * exp(-h * .45), step(.01, uShine.w)); }
         k *= 1. - .45 * l; k *= mix(.86, 1., mat); c = mix(c, s, k);
       }
       gl_FragColor = vec4(c, 1.);
@@ -346,7 +346,7 @@ export function hatchPaint(colour) {
 // size: the mirror image, as a share of the picture. every: drawn once in so many frames; in between, the last one is laid on the floor from where it was seen.
 export const FLOORS = {
   matt: { shine: [0, 0, 0, 0] },
-  satin: { shine: [0.1, 0.42, 0, 0], size: 0.25, every: 2 },
-  glossy: { shine: [0.17, 0.62, 0.95, 0.75], size: 0.5, every: 1 },
-  mirror: { shine: [0.2, 0.66, 0.95, 0.16], size: 0.75, every: 1 },
+  satin: { shine: [0.05, 0.2, 0, 0], size: 0.25, every: 2 },
+  glossy: { shine: [0.08, 0.31, 0.45, 1], size: 0.5, every: 1 },
+  mirror: { shine: [0.1, 0.34, 0.22, 0], size: 0.75, every: 1 },
 };

@@ -18,8 +18,8 @@ const NIGHT = {
 };
 
 const club = {
-  // half the width, both ends, the height of the walls and of the roof's ridge
-  room: { x: 10.4, back: -14, front: 14.6, eave: 7, ridge: 9 },
+  // half the width, both ends, the height of the walls and of the roof's ridge. The highest lift there is goes up 11.5 m: all steel stays above 12.
+  room: { x: 10.4, back: -14, front: 14.6, eave: 12.3, ridge: 14.2 },
   wall: { kind: 'block', top: 0xb9c7c6, low: 0x7f9ca1, rail: CORAL, wood: 0xb99a74, base: INK },
   roof: 0xc9cfcb,
   steel: 0x6d7f86,
@@ -37,7 +37,7 @@ const club = {
     { side: 'back', at: 10.1, rows: 3, rise: 0.36, a: -4.6, b: 4.6 },
   ],
   step: [0x7f9ca1, 0xc7aa82],
-  lamps: { rows: [-3.9, 3.9], y: 6.55, n: 5, gap: 3.5 },
+  lamps: { rows: [-3.9, 3.9], y: 9.8, n: 5, gap: 3.5 },
   score: { x: -5.2, y: 5.05, w: 3.5, title: '' },
   doors: [-7.4, 7.4],
   flags: { x: [3.6, 5.4, 7.2], y: 4.85, words: ['', '', ''], paint: [INK, CORAL, TEAL], front: [SAND, FOAM, FOAM] },
@@ -53,7 +53,7 @@ export const THEMES = {
   // A school gym: small and warm. Brick, wall bars, hoops, a bench or two, the court painted straight onto the boards.
   school: {
     ...club,
-    room: { x: 9.6, back: -12.6, front: 14, eave: 6.2, ridge: 6.2 },
+    room: { x: 9.6, back: -12.6, front: 14, eave: 12.9, ridge: 12.9 },
     wall: { kind: 'brick', top: 0xd9cdb4, low: 0xb8836a, rail: INK, wood: null, base: 0x7d4a3c },
     roof: 0xd6cdb8,
     steel: 0xe2d8c2,
@@ -66,7 +66,7 @@ export const THEMES = {
       { side: 'right', at: 7.2, rows: 2, rise: 0.32, a: -6.4, b: 5.2 },
     ],
     step: [0xa87f58, 0xd0aa78],
-    lamps: { rows: [-3.9, 3.9], y: 5.85, n: 4, gap: 4.4 },
+    lamps: { rows: [-3.9, 3.9], y: 9.4, n: 4, gap: 4.4 },
     score: { x: 0, y: 4.75, w: 2.7, title: 'HOME OF THE OTTERS' },
     doors: [-7.2],
     flags: {
@@ -89,7 +89,7 @@ export const THEMES = {
   // The county hall, where the college league plays: three courts side by side, and stands beyond them.
   college: {
     ...club,
-    room: { x: 18, back: -14.5, front: 17, eave: 8, ridge: 10.6 },
+    room: { x: 18, back: -14.5, front: 17, eave: 12.3, ridge: 14.8 },
     wall: { kind: 'block', top: 0xc3cbd0, low: 0x6f86a0, rail: 0xd9a24c, wood: 0xb99a74, base: 0x24395c },
     roof: 0xcdd3d6,
     steel: 0x62748a,
@@ -102,7 +102,7 @@ export const THEMES = {
       { side: 'back', at: 10.6, rows: 4, rise: 0.38, a: -5, b: 5, seat: 0xd09a48 },
     ],
     step: [0x8794a0, 0x9ba7b0],
-    lamps: { rows: [-14.4, -5.4, 5.4, 14.4], y: 7.5, n: 6, gap: 3.9 },
+    lamps: { rows: [-14.4, -5.4, 5.4, 14.4], y: 10.4, n: 6, gap: 3.9 },
     score: { x: -9.2, y: 5.6, w: 4, title: 'COUNTY HALL' },
     doors: [-12.6, 12.6],
     flags: {
@@ -125,7 +125,7 @@ export const THEMES = {
   // The academy: white, quiet, nobody watching but coaches. Court after court.
   academy: {
     ...club,
-    room: { x: 18, back: -14.5, front: 17, eave: 7.4, ridge: 7.4 },
+    room: { x: 18, back: -14.5, front: 17, eave: 13, ridge: 13 },
     wall: { kind: 'panel', top: 0xe1e6e4, low: 0xc3d0d0, rail: CORAL, wood: 0xcdb692, base: 0x3f5662 },
     roof: 0xe2e6e4,
     steel: 0xb3c0c3,
@@ -138,7 +138,7 @@ export const THEMES = {
       { side: 'right', at: 15.4, rows: 2, rise: 0.36, a: -9, b: 5 },
     ],
     step: [0xaebcbf, 0xd6c19c],
-    lamps: { rows: [-14.4, -5.4, 5.4, 14.4], y: 7, n: 6, gap: 3.9 },
+    lamps: { rows: [-14.4, -5.4, 5.4, 14.4], y: 10.4, n: 6, gap: 3.9 },
     score: { x: -5.6, y: 5.1, w: 3.2, title: 'ONE MORE' },
     doors: [-11.4, 11.4],
     flags: {
@@ -155,7 +155,7 @@ export const THEMES = {
   // A national arena: the stands go dark and the court is lit.
   national: {
     ...club,
-    room: { x: 15.5, back: -17, front: 18, eave: 10.5, ridge: 12.6 },
+    room: { x: 15.5, back: -17, front: 18, eave: 12.6, ridge: 14.6 },
     wall: { kind: 'panel', top: 0x5a7188, low: 0x3d566e, rail: CORAL, wood: null, base: 0x1c3044 },
     roof: 0x3a4a5a,
     steel: 0x55687a,
@@ -168,7 +168,7 @@ export const THEMES = {
       { side: 'back', at: 11.2, rows: 5, rise: 0.46, a: -5.4, b: 5.4, seat: 0xb85a48 },
     ],
     step: [0x44586a, 0x506578],
-    lamps: { rows: [-5.2, 5.2], y: 9, n: 7, gap: 2.6, rig: true },
+    lamps: { rows: [-5.2, 5.2], y: 10.6, n: 7, gap: 2.6, rig: true },
     score: { x: 0, y: 7.6, w: 5, title: 'NATIONAL CHAMPIONSHIPS' },
     doors: [-8.6, 8.6],
     flags: {

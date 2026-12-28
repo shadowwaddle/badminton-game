@@ -62,6 +62,9 @@ const STROKES = {
   'high backhand': { power: 0.66, control: 0.78, label: 'Backhand' },
   backhand: { power: 0.95, control: 0.97, label: 'Backhand' },
 };
+// Round the head or backhand. ROUND: seconds it takes to turn side-on and swing once there. TURNED: from here to the hit, there is no turning back.
+const ROUND = 0.2,
+  TURNED = 0.5;
 const other = p => 1 - p;
 export const wentIn = (name, p) => /smash|drop/i.test(name) && p.z * p.side > DEEP;
 // Clears and lifts: taken early the racket face is still open and it goes up; taken late it has turned over and it goes flat.
@@ -113,6 +116,7 @@ class Player {
     this.wentIn = false; // the last shot was a smash or drop from the back
     this.rushFor = null; // the short reply they run in for
     this.sprint = 0;
+    this.way = null; // on the backhand side: { back: a backhand, or round the head }
     this.lungeUntil = 0;
     this.lungeDir = null;
     this.diving = false;
@@ -267,20 +271,47 @@ export class Game {
     return far * (p.can.arm < 1 ? Math.min(1, arm) : arm);
   }
 
+  // A shuttle on the backhand side: go round the head, or turn and take it as a backhand? Whoever is there early goes round it; whoever would be
+  // late turns their back. Once the body has begun to turn, that is what it is: nobody spins round again for the other one.
+  intend(p) {
+    if (this.phase !== 'rally' || !this.traj || this.hitter === p.index) return void (p.way = null);
+    if (p.way?.traj !== this.traj) p.way = null;
+    if (p.way?.set || p.pending) return;
+    const c = this.contact(p) ?? this.intercept(p);
+    if (!c) return;
+    const left = c.t - this.now,
+      side = p.side * p.hand,
+      right = (c.pt.x - p.x) * side; // from where they stand now, not from where they hope to be
+    if (right > -0.1 && !p.way) return;
+    let back = true;
+    if (c.pt.y > 1.75) {
+      // the way to stand under it, a little to the backhand side and not in front of it
+      const need = Math.hypot(Math.max(0, -0.3 - right), Math.max(0, (c.pt.z - p.z) * p.side - 0.1));
+      const spare = left - ROUND - need / (this.pace(p) * (p.y > 0 ? 1.3 : 0.85));
+      back = spare < (p.way ? (p.way.back ? 0.1 : -0.1) : 0); // no dithering
+    }
+    p.way = { traj: this.traj, back, set: left < TURNED };
+  }
+
   // Which stroke a contact point calls for. `right` is the racket side. at: where the player will be.
   stroke(p, pt, at = p) {
     const right = (pt.x - at.x) * p.side * p.hand,
       behind = (pt.z - at.z) * p.side,
       air = at.y > 0.05;
-    if (pt.y < 1.75) return right < -0.05 ? 'backhand' : 'forehand';
-    if (right < -0.12) return behind > 0.22 || right < -0.65 ? 'high backhand' : 'round the head';
+    const way = p.way && p.way.traj === this.traj ? p.way : null,
+      turned = way?.back;
+    if (pt.y < 1.75) return right < (turned ? 0.2 : -0.05) ? 'backhand' : 'forehand';
+    if (turned && right < 0.2) return 'high backhand';
+    if (right < -0.12)
+      return behind > (way ? 0.5 : 0.22) || right < (way ? -0.95 : -0.65) ? 'high backhand' : 'round the head';
     return behind > 0.25 ? 'late forehand' : air ? 'jump forehand' : 'forehand';
   }
 
   // The moment this player would meet the shuttle best from where they are heading.
   contact(p) {
     if (!this.traj || this.phase !== 'rally' || this.hitter === p.index) return null;
-    const reach = this.reach(p);
+    const reach = this.reach(p),
+      back = p.way?.traj === this.traj && p.way.back;
     let best = null,
       bestCost = Infinity;
     const pts = this.traj.pts,
@@ -296,7 +327,7 @@ export class Game {
       const d = Math.hypot(q.x - px, q.z - pz);
       if (d > reach) continue;
       const lat = (q.x - px) * p.side * p.hand,
-        off = q.y > 1.75 ? lat - 0.1 : Math.abs(lat) - 0.45; // overhead in line, low shots out to either side
+        off = back ? lat + 0.4 : q.y > 1.75 ? lat - 0.1 : Math.abs(lat) - 0.45; // overhead in line, low shots out to either side
       const cost = Math.hypot(off, q.z - pz + p.side * 0.45) + Math.abs(q.y - 2.5 * p.can.arm - f.y) * 0.55;
       if (cost < bestCost) {
         bestCost = cost;
@@ -345,15 +376,16 @@ export class Game {
   // On foot by default, which is slow going backwards; dash: what an explosive move could reach.
   intercept(p, dash = false) {
     if (!this.traj || this.hitter === p.index) return null;
-    const arm = p.side * p.hand;
+    const arm = p.side * p.hand,
+      turned = p.way?.traj === this.traj && p.way.back;
     let best = null,
       bestScore = -Infinity;
     const first = Math.max(0, Math.floor((this.now - this.traj.pts[0].t) * 120));
     for (let i = first; i < this.traj.pts.length; i += 3) {
       const q = this.traj.pts[i];
       if (q.t < this.now || q.z * p.side < 0.05 || q.y > 2.5 * p.can.arm || q.y < 0.25) continue;
-      const left = (q.x - p.x) * arm < -0.3; // go round the head or take a backhand on that side rather than run past it
-      const x = q.x + arm * (q.y > 1.75 ? (left ? 0.22 : -0.2) : left ? 0.5 : -0.4),
+      const left = (q.x - p.x) * arm < (turned ? 0.1 : -0.3); // go round the head or take a backhand on that side rather than run past it
+      const x = q.x + arm * (q.y > 1.75 ? (left ? (turned ? 0.5 : 0.22) : -0.2) : left ? 0.5 : -0.4),
         z = p.side * clamp(q.z * p.side + 0.45, 0.45, 7.4);
       const far = Math.hypot(x - p.x, z - p.z),
         back = far > 0.01 ? clamp(((z - p.z) * p.side) / far, 0, 1) : 0;
@@ -638,6 +670,9 @@ export class Game {
     if (!this.grounded(p) || p.stamina < TIRED) return false;
     const l = Math.hypot(dx, dz) || 1,
       g = this.aimed(p, dx / l, dz / l);
+    // Nobody jumps with their back to the net: a late one on the backhand is lunged for.
+    if (p.way?.back && p.way.traj === this.traj)
+      return this.stretch(p, g, BIG_LUNGE, this.pace(p) * (0.7 + 0.3 * Math.min(1, p.stamina / 0.6)) * 1.7, false);
     p.vy = 3.55 * p.can.spring;
     p.y = 0.001;
     p.lift = 0;
@@ -997,6 +1032,7 @@ export class Game {
       if (p.load && (!this.grounded(p) || this.hitter === p.index)) p.load = null;
       if (this.phase === 'rally' && this.hitter === p.index)
         p.stance = this.cpu[p.index] && p.misread === this.traj ? 'long' : this.readStance(p);
+      this.intend(p);
       const cmd = this.cpu[p.index] ? think(this, p) : this.human(p, input);
       this.watchSweet(p);
       this.move(p, cmd, dt);

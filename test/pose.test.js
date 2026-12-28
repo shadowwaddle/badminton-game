@@ -118,7 +118,7 @@ test('they wait at the net with the racket leg in front, and hop round to put it
       seen = { ease: 0, turn: 0 };
     let hops = 0;
     for (const p of g.players) p.hand = hand;
-    for (let i = 0; i < 120 * 90; i++) {
+    for (let i = 0; i < 120 * 110; i++) {
       g.step(1 / 120);
       g.events.length = 0;
       if (i % 2) continue;
@@ -477,4 +477,70 @@ test('between points they walk like anybody: feet close to one line, long quiet 
   assert.ok(middle(apart) < 0.18, `feet ${middle(apart)} m apart`);
   assert.ok(middle(roll) < 0.02, `hips roll ${middle(roll)} m`);
   assert.ok(steps / secs > 1.8 && steps / secs < 3.6, `${steps / secs} steps a second`);
+});
+
+test('out of a lunge at the net the back foot goes first, and the leg that lunged stays down to push', () => {
+  let seen = 0;
+  for (const seed of [2, 3]) {
+    const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(seed), target: 21 }),
+      memo = [{}, {}],
+      from = [null, null];
+    for (let i = 0; i < 120 * 70; i++) {
+      g.step(1 / 120);
+      g.events.length = 0;
+      if (i % 2) continue;
+      g.players.forEach((p, k) => {
+        const m = memo[k],
+          had = m.shove;
+        makePose(p, g, m, 1 / 60);
+        const push = m.shove;
+        if (push && !push.deep && g.now > p.lungeUntil + 0.06 && !p.diving) from[k] ??= { foot: push.foot, order: [] };
+        const w = from[k];
+        if (!w) return;
+        m.feet?.forEach((f, n) => f.t < 1 && !w.order.includes(n) && w.order.push(n));
+        if (!m.shove || w.order.length === 2) {
+          if (had && w.order.length) {
+            assert.equal(w.order[0], 1 - w.foot, `the foot that lunged left first at ${g.now}`);
+            seen++;
+          }
+          from[k] = null;
+        }
+      });
+    }
+  }
+  assert.ok(seen > 5, `${seen} seen`);
+});
+
+test('a shot held early for one at the back: the racket goes up behind the head and stays there, whatever was played before', () => {
+  for (const hand of [1, -1])
+    for (const x of [0.3, 2.1]) {
+      const g = new Game({ level: LEVELS.County, cpu: [false, false], rng: () => 0.5 }),
+        [p, o] = g.players,
+        m = {},
+        lift = (from, to, elev, name) => {
+          g.phase = 'rally';
+          g.launch(o, from, to, { kind: 'loft', elev }, 1, name, 0.1, 0);
+        };
+      p.reset(0, 1.9);
+      o.reset(0, -3);
+      p.hand = hand;
+      lift({ x: 0, y: 0.9, z: -1.2 }, { x: 0.4 * hand, z: 1 }, 0.8, 'Net'); // the racket is out in front for this one
+      for (let i = 0; i < 70; i++) {
+        g.step(1 / 120);
+        if (i % 2) makePose(p, g, m, 1 / 60);
+      }
+      lift({ x: 0, y: 0.5, z: -1.5 }, { x: x * hand, z: 5.9 }, 0.95, 'Lift');
+      p.busyUntil = 0;
+      g.press(p, 'smash');
+      for (let i = 0; i < 160; i++) {
+        const to = g.intercept(p),
+          l = to ? Math.hypot(to.x - p.x, to.z - p.z) : 0;
+        g.step(1 / 120, l > 0.15 ? { stick: { x: (to.x - p.x) / l, y: -(to.z - p.z) / l, mag: 1 } } : {});
+        if (!(i % 2)) continue;
+        const q = makePose(p, g, m, 1 / 60),
+          top = q.hands[q.lefty ? 0 : 1].clone().addScaledVector(q.racket, 0.5);
+        if (i > 40)
+          assert.ok(top.z - q.head.z > 0.25 && top.y > 1.4, `${hand} ${x}: racket in front after ${i / 120} s`);
+      }
+    }
 });

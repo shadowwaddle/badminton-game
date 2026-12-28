@@ -498,3 +498,35 @@ test('the split step happens on the move, keeps the momentum, and dragging out a
   assert.ok(p.vx > soft * 2.5, `${p.vx}`);
   assert.ok(g.events.some(e => e.type === 'quick' && e.player === 0));
 });
+
+test('on the backhand side: early they go round the head, late it is a backhand, and once turned there is no spinning back', () => {
+  for (const hand of [1, -1]) {
+    const g = new Game({ level: LEVELS.County, cpu: [false, false], rng: () => 0.5 }),
+      [p, o] = g.players;
+    // left: seconds until the shuttle is there. away: how far to the backhand side it comes down
+    const way = (left, away) => {
+      g.phase = 'rally';
+      p.reset(0, 4);
+      o.reset(0, -4);
+      p.hand = hand;
+      g.hitter = 1;
+      g.traj = { pts: [] };
+      const c = { t: g.now + left, pt: { x: -away * hand * p.side, y: 2.4, z: p.z } };
+      g.contact = () => c;
+      g.intend(p);
+      return p.way;
+    };
+    assert.equal(way(1, 0.6).back, false);
+    assert.equal(way(0.35, 1.4).back, true);
+    assert.equal(p.way.set, true);
+    // it hangs there after all: still a backhand
+    g.contact = () => ({ t: g.now + 1, pt: { x: 0, y: 2.4, z: p.z } });
+    g.intend(p);
+    assert.equal(p.way.back, true);
+    // and nobody jumps with their back to the net
+    g.aimed = () => ({ x: -hand * p.side, z: 0, d: 1 });
+    p.stamina = 1;
+    g.jumpOut(p, -hand * p.side, 0.3);
+    assert.equal(p.y, 0);
+  }
+});

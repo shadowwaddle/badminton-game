@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COURT } from './physics.js';
 import { tint, merge, turned } from './shapes.js';
-import { paint, buildRoom, buildCrowd, buildCourtside, netShape, setPlace } from './room.js';
+import { paint, buildRoom, buildCrowd, buildCourtside, netShape, setPlace, PANE } from './room.js';
 import { HALL, FX, SUN, floorPaint, netPaint, brushPaint, puffPaint, FLOORS } from './surface.js';
 import { MIRRORED } from './picture.js';
 import { THEMES } from './themes.js';
@@ -46,7 +46,7 @@ export function buildHall(scene) {
   floor.receiveShadow = true;
   scene.add(floor);
   function lay() {
-    const { x, back, front, eave } = T.room;
+    const { x, back, front } = T.room;
     floor.scale.set(2 * x, 1, front - back);
     floor.position.z = (front + back) / 2;
     look.uRoom.value.set(x, Math.min(front, -back));
@@ -60,8 +60,8 @@ export function buildHall(scene) {
     look.uHasNext.value = T.next ? 1 : 0;
     look.uHasGym.value = T.gym ? 1 : 0;
     // the sun comes down so that it lies on the left half of the court, however wide the hall is
-    const y = eave - 2.05;
-    look.uWindow.value.set(T.sun ? x : 0, y, y + 1.3, ((y + 0.65) * 0.62) / (x - 2.9));
+    const { y, high } = PANE;
+    look.uWindow.value.set(T.sun ? x : 0, y, y + high, ((y + high / 2) * 0.62) / (x - 2.9));
     const g = words.image.getContext('2d');
     g.fillStyle = '#000';
     g.fillRect(0, 0, 1024, 128);

@@ -232,8 +232,15 @@ export class Character {
     const F = this.face,
       look = q.look.clone().sub(q.head),
       l = Math.hypot(look.x, look.z);
-    look.y = Math.max(-0.75 * l, Math.min(1.3 * l + 0.2, look.y));
-    if (look.lengthSq() < 0.1 || look.dot(q.fwd) < 0) look.copy(q.fwd);
+    // Eyes do half of the watching: the head turns and nods only part of the way, and stays between the shoulders.
+    {
+      const yaw0 = Math.atan2(q.fwd.x, q.fwd.z),
+        off = Math.atan2(look.x, look.z) - yaw0,
+        yaw = yaw0 + 1.1 * Math.tanh((Math.atan2(Math.sin(off), Math.cos(off)) * 0.85) / 1.1),
+        up = Math.atan2(look.y, l || 0.01),
+        nod = up > 0 ? 0.7 * Math.tanh((up * 0.75) / 0.7) : 0.4 * Math.tanh((up * 0.6) / 0.4);
+      look.set(Math.sin(yaw) * Math.cos(nod), Math.sin(nod), Math.cos(yaw) * Math.cos(nod));
+    }
     F.position.copy(q.head);
     F.lookAt(q.head.clone().add(look));
     const hx = V(1, 0, 0).applyQuaternion(F.quaternion),

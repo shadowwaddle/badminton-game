@@ -3,7 +3,7 @@ import { save, keep } from './state.js';
 
 export const PRESETS = { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
 export const PARTS = {
-  floor: { label: 'Floor', of: { matt: 'Matt', satin: 'Satin', glossy: 'Glossy', mirror: 'Mirror' } },
+  floor: { label: 'Floor', of: { matt: 'Matt', satin: 'Satin', glossy: 'Glossy', mirror: 'Polished' } },
   shadows: { label: 'Shadows', of: { simple: 'Simple', soft: 'Soft', sharp: 'Sharp' } },
   sharpness: { label: 'Sharpness', of: { low: 'Low', medium: 'Medium', high: 'High' } },
   crowd: { label: 'Crowd', of: { few: 'Few', full: 'Full' } },

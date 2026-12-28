@@ -75,7 +75,10 @@ function legWork(x, z, side, len, back, diving, guarding) {
 // stretched out and pushing. Moving off, the leading foot goes at once and the other one drives.
 // lead: going backwards, the foot that is behind and leads (0 left, 1 right). The other one closes up to it, and they never pass each other.
 // sprint: 0 to 1, the run in to the net after a smash or drop. The feet pass each other in long strides, and for a moment neither is on the floor.
+// Out of a lunge (m.shove, the foot that lunged) the back foot goes first, while the leg that lunged stays down and pushes; only then does it follow.
 function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = false, sprint = 0) {
+  const push = m.shove ?? null;
+  if (push) lead = null;
   const back = lead !== null,
     walk = stroll && moving;
   m.feet ??= homes.map(h => ({ pos: h.clone(), from: h.clone(), to: h.clone(), t: 1, dur: 0.15, lift: 0.06 }));
@@ -111,9 +114,16 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = fal
     next = walk ? next : (lead ?? (homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1));
     go = true;
   }
+  if (push) {
+    next = push.drawn ? push.foot : 1 - push.foot;
+    go = push.deep ? speed > 1.4 || (!moving && off[next] > 1) : moving || off[next] > 1;
+    if (!go && !push.drawn)
+      push.drawn = true; // it is there already
+    else if (!go && !moving && m.feet.every(q => q.t >= 1)) m.shove = null;
+  }
   const f = m.feet[next],
     o = m.feet[1 - next];
-  if (go && f.t >= 1 && o.t > (walk ? 0.95 : lerp(0.72, 0.64, sprint))) {
+  if (go && f.t >= 1 && o.t > (walk ? 0.95 : push ? 0.5 : lerp(0.72, 0.64, sprint))) {
     m.going = moving;
     f.from.copy(f.pos);
     f.t = 0;
@@ -124,6 +134,11 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = fal
         : m.calm
           ? 0.26
           : 0.15;
+    if (push) {
+      f.dur = push.deep ? 0.26 : push.drawn ? 0.22 : 0.17;
+      if (push.drawn) m.shove = null;
+      else push.drawn = true;
+    }
     f.lift = walk ? 0.035 : moving ? 0.03 + Math.min(0.11, speed * 0.026) + run * 0.09 + sprint * 0.05 : 0.05;
   }
   if (!moving) m.going = false;
@@ -163,7 +178,12 @@ const flipped = (p, game) => {
       shuttle: { value: () => flip(game.shuttle()) },
       serveHold: { value: () => flip(game.serveHold()) },
       holding: { value: () => game.holding(p) },
-      intercept: { value: () => flip(game.intercept(p)) },
+      intercept: {
+        value() {
+          const i = game.intercept(p);
+          return i && { ...i, x: -i.x, pt: flip(i.pt) };
+        },
+      },
       ahead: { value: (_, dt) => flip(game.ahead(p, dt)) },
       stroke: { value: (_, pt, at) => game.stroke(p, flip(pt), flip(at)) },
       contact: {
@@ -223,6 +243,7 @@ function sided(p, game, m, dt) {
   return { ...out, lefty: true };
 }
 
+const SPIN = 9; // radians a second: how fast shoulders come round
 const shotOf = name =>
   /clear|lift/i.test(name) ? 'clear' : /smash|kill|push/i.test(name) ? 'smash' : /drive/i.test(name) ? 'drive' : 'drop';
 
@@ -235,7 +256,9 @@ function pose(p, game, m, dt) {
     up = V(0, 1, 0);
   const how = manner(p.play);
   // A finish is held, then left early if the next shot is already being prepared.
-  const sw = p.swing && now < p.swing.at + (p.key && p.keyAt > p.swing.at ? 0.3 : 0.62) ? p.swing : null,
+  // So is a high backhand once they push off: they turn to face the net again as they go.
+  const leaving = p.swing?.stroke === 'high backhand' && p.step?.kind === 'step' && p.step.t0 > p.swing.at;
+  const sw = p.swing && now < p.swing.at + (leaving || (p.key && p.keyAt > p.swing.at) ? 0.3 : 0.62) ? p.swing : null,
     t = sw ? now - sw.at : 0,
     sh = game.shuttle(),
     rally = game.phase === 'rally';
@@ -246,11 +269,14 @@ function pose(p, game, m, dt) {
   // Which stroke is coming, so the body can prepare for it: as soon as it is clear where the shuttle will be met, not only once the swing is asked for.
   const next = rally && game.hitter !== p.index && !sw ? game.contact(p) : null,
     left = next ? next.t - now : 9,
-    then = next && game.ahead(p, left), // where they will be by then
+    // Held long before that: they make ready for where they are going to meet it, not for the shot they played last.
+    plan = !next && !sw && rally && p.key && game.hitter !== p.index ? game.intercept(p) : null,
+    then = next ? game.ahead(p, left) : plan && { x: plan.x, y: 0, z: plan.z }, // where they will be by then
     spot = sw?.pt ?? (left < 0 ? sh : next?.pt); // once the best moment is past they meet it where it is
+  const goal = spot ?? plan?.pt;
   if (sw?.stroke) m.stroke = sw.stroke;
-  else if (next) {
-    const name = game.stroke(p, spot, then);
+  else if (next || plan) {
+    const name = game.stroke(p, goal, then);
     if (name !== m.maybe) {
       m.maybe = name;
       m.maybeAt = now;
@@ -260,10 +286,10 @@ function pose(p, game, m, dt) {
   if (sw && !sw.stroke) m.stroke = 'forehand';
   // Net play is the shuttle met close to the net (nearer still for a high one), and late is a low one met behind them or deep in the back court. Both
   // hold on a little past their edge, so nobody changes their mind twice.
-  if (spot) {
-    const far = spot.z * s;
-    m.net = far < (m.net ? 2.8 : 2.5) && (spot.y < 1.75 || far < (m.net ? 2.2 : 2));
-    if (!sw) m.late = (spot.z - then.z) * s > (m.late ? 0.05 : 0.15) || far > (m.late ? 4.3 : 4.5);
+  if (goal) {
+    const far = goal.z * s;
+    m.net = far < (m.net ? 2.8 : 2.5) && (goal.y < 1.75 || far < (m.net ? 2.2 : 2));
+    if (!sw) m.late = (goal.z - then.z) * s > (m.late ? 0.05 : 0.15) || far > (m.late ? 4.3 : 4.5);
   }
   // Somebody has hit it hard at them: they stay low and square to the net, and all they do with the racket is hold it in the way.
   if (game.traj !== m.seen) {
@@ -272,11 +298,11 @@ function pose(p, game, m, dt) {
   }
   const guarding = rally && m.fast && p.z * s > 2.1 && p.z * s < 5.2,
     mine = game.hitter === p.index;
-  if (spot && !mine) m.block = guarding && !m.net && spot.y < 1.75 && spot.z * s < 4.8;
+  if (goal && !mine) m.block = !!spot && guarding && !m.net && spot.y < 1.75 && spot.z * s < 4.8;
   const stroke = m.stroke ?? 'forehand',
     block = !!m.block && !m.net && !!(next || sw?.stroke),
     net = !!m.net && !sw?.serve,
-    high = !net && stroke !== 'backhand' && (stroke !== 'forehand' || (spot ?? sh).y > 1.75),
+    high = !net && stroke !== 'backhand' && (stroke !== 'forehand' || (goal ?? sh).y > 1.75),
     back = stroke === 'backhand' || stroke === 'high backhand';
   if (p.pending?.key) m.shot = p.pending.key;
   else if (p.key) m.shot = p.key;
@@ -387,8 +413,14 @@ function pose(p, game, m, dt) {
   if (thrust) turn = within(turn, m.hips - (m.legs.cross ? 0.6 : 0.95), m.hips + 0.95); // a waist only turns so far
   if (relaxed || Math.abs(m.turn ?? 0) > 2.3)
     m.turn = turn + Math.atan2(Math.sin((m.turn ?? 0) - turn), Math.cos((m.turn ?? 0) - turn)); // the short way round
+  const was_ = m.turn ?? null;
   m.turn = (m.turn ?? 0) + (turn - (m.turn ?? 0)) * damp(steady ? 8 : sw ? (t < 0.3 ? 22 : 9) : settling ? 6 : 11, dt);
   if (thrust) m.turn += (within(m.turn, m.hips - 1.15, m.hips + 1.15) - m.turn) * damp(30, dt); // quickly, but never all at once
+  // Nobody spins like a top. Only the hit itself is quicker.
+  if (was_ !== null && !(sw && t < 0.35)) {
+    const most = SPIN * (leaving ? 0.65 : thrust ? 1.5 : 1) * dt;
+    m.turn = was_ + within(m.turn - was_, -most, most);
+  }
   const twist = ease0('stride_', lunging || sw || air ? 0 : 1, 20) * (m.gait ?? 0) * lerp(0.55, 0.24, calm),
     face = m.turn + twist; // shoulders swing against the legs
   const c = Math.cos(face),
@@ -544,7 +576,7 @@ function pose(p, game, m, dt) {
   const head = chest
     .clone()
     .addScaledVector(up, 0.3 - dive * 0.12 - (won ? 0 : mood * 0.03))
-    .addScaledVector(front, lerp(0.05, 0.03, calm) * (1 - dive) + stoop * 0.1)
+    .addScaledVector(front, lerp(-0.005, 0.01, calm) * (1 - dive) + stoop * 0.1)
     .addScaledVector(up, stoop * -0.07)
     .addScaledVector(dirD, dive * 0.2);
   // Long legs, short waist: the hips sit further up the back. Everything above the waist, and so every hit, stays exactly where it was.
@@ -648,6 +680,7 @@ function pose(p, game, m, dt) {
       return q;
     });
     m.wasAir = true;
+    m.shove = null;
   } else {
     if (m.wasAir) {
       m.wasAir = false;
@@ -655,7 +688,9 @@ function pose(p, game, m, dt) {
       m.scissor = -1;
     }
     const off = p.step && kind !== 'lunge' && !jab; // already on the way back: the foot that landed stays where it is until it is lifted
+    if (!thrust && (spin < 1 || split > 0)) m.shove = null;
     if (thrust && m.legs.hop && m.feet) {
+      m.shove = null;
       // both feet leave and land one just after the other, and neither comes near the other
       const { lead } = m.legs,
         u = p.step && (kind === 'lunge' || jab) ? (now - p.step.t0) / p.step.T : 1,
@@ -694,6 +729,16 @@ function pose(p, game, m, dt) {
           // round in front of the other leg, or on the way back round outside it
           .addScaledVector(cross ? hipFwd : hipRight, cross || deep ? Math.sin(ease(u) * Math.PI) * 0.24 : 0);
       A.t = B.t = 1;
+      m.shove = jab ? null : { foot: lead, drawn: deep, deep }; // back to the net: the other foot is on the way home already, and they turn on it
+      // The shuttle is gone: the back foot slides in under the body, to push up from.
+      if (lunging && !deep && !(p.step && kind === 'lunge') && (mine || !rally)) {
+        const under = flat(A.pos)
+            .addScaledVector(dirD, -0.42)
+            .addScaledVector(hipRight, (lead ? -1 : 1) * 0.16),
+          gap = under.sub(flat(B.pos));
+        gap.addScaledVector(dirD, Math.min(0, -gap.dot(dirD)) * (gap.dot(dirD) < 0 ? 1 : 0)); // in, never out
+        B.pos.addScaledVector(gap, damp(9, dt));
+      }
       const pull = flat(B.pos).sub(root);
       const out = pull.dot(hipRight) * (lead ? -1 : 1), // caught on the wrong side of the body: it hops across to its own
         least = cross ? -0.2 : 0.06;
