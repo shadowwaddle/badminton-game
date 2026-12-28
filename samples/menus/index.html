@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Feather: ideas for the menus</title>
+    <link rel="stylesheet" href="menus.css" />
+  </head>
+  <body>
+    <div id="hall"></div>
+    <div id="veil"></div>
+
+    <section data-screen="menu">
+      <h1>Feather</h1>
+      <nav>
+        <button class="main" data-go="match"><b>Exhibition</b><small>Against the computer</small></button>
+        <button><b>Career</b><small>A whole life in badminton</small></button>
+        <button><b>Play a friend</b><small>One on one, with a code</small></button>
+      </nav>
+      <div class="acts"><button>My player</button><button>Settings</button><button>Editor</button></div>
+    </section>
+
+    <section data-screen="match">
+      <h1>Exhibition</h1>
+      <h3>Opponent</h3>
+      <div class="seg">
+        <button>Beginner</button><button class="on">Club</button><button>County</button><button>Elite</button>
+      </div>
+      <h3>Game length</h3>
+      <div class="seg"><button class="on">To 11</button><button>To 21</button></div>
+      <div class="acts"><button data-go="menu">Back</button><button class="main" data-go="result">Play</button></div>
+    </section>
+
+    <section data-screen="result">
+      <h1>You win</h1>
+      <p class="score"><span>Kai</span><b>11</b><i></i><b>8</b><span>Club</span></p>
+      <dl>
+        <div>
+          <dt>Smash winners</dt>
+          <dd>4</dd>
+        </div>
+        <div>
+          <dt>Longest rally</dt>
+          <dd>23 shots</dd>
+        </div>
+        <div>
+          <dt>Fastest smash</dt>
+          <dd>312 km/h</dd>
+        </div>
+      </dl>
+      <div class="acts">
+        <button data-go="menu">Menu</button><button class="main" data-go="match">Play again</button>
+      </div>
+    </section>
+
+    <aside id="pick">
+      <div class="row">
+        <button id="prev" aria-label="Previous idea">‹</button>
+        <p><b id="name"></b><span id="about"></span></p>
+        <button id="next" aria-label="Next idea">›</button>
+      </div>
+      <div class="row screens" id="screens"></div>
+      <button id="mixer" aria-expanded="false">Mix your own</button>
+      <div id="mix" hidden>
+        <label>Buttons<select id="style"></select></label>
+        <label>Letters<select id="font"></select></label>
+        <label>Colours<select id="colour"></select></label>
+      </div>
+    </aside>
+    <script type="module" src="menus.js"></script>
+  </body>
+</html>

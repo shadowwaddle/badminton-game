@@ -17,6 +17,11 @@ Saying nothing is an answer too. Tap to move on to the next line. It shows your 
 - `glass.js`: rain on the windows, wipers, and the film look
 - `sound.js`: rain, engine and radio, all made in code
 
+## `menus/`: ideas for the menus, letters and colours
+
+`http://localhost:5173/samples/menus/`: six ideas and the menu as it is, on the front page, the set-up and the result. The arrows go through them, "Mix your own" puts any buttons,
+letters and colours together, and a tap on the court hides the picker. The address keeps the choice. All letters are free to use (SIL Open Font License, in `fonts/`).
+
 ## `people/`: how the characters could look
 
 `http://localhost:5173/samples/people/`: one person at a time. Drag to turn them round, tap a name for the next, and a button to see the face.
