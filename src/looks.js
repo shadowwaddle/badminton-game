@@ -90,6 +90,8 @@ export const PARTS = {
       wavy: 'Wavy',
       tails: 'Twin tails',
       side: 'Side tail',
+      braid: 'One braid',
+      fade: 'Curly fade',
     },
   },
   fringe: {
@@ -200,7 +202,7 @@ export const PLAIN = {
   gaze: 'fierce',
   brows: 'sharp',
   nose: 'straight',
-  mouth: 'smile',
+  mouth: 'firm',
   beard: 'none',
   mark: 'none',
   hairStyle: 'messy',
@@ -344,7 +346,7 @@ export function tidyLook(raw) {
   return out;
 }
 // styles with no hair hanging over the brow, so the fringe makes no difference to them
-export const BARE = ['buzz', 'flattop', 'mohawk', 'slick', 'topknot', 'afro', 'braids'];
+export const BARE = ['buzz', 'flattop', 'mohawk', 'slick', 'topknot', 'afro', 'braids', 'fade'];
 export function randomLook(rng = Math.random) {
   const pick = list => list[Math.floor(rng() * list.length)],
     raw = { woman: rng() < 0.5, number: Math.floor(rng() * 99) + 1 };

@@ -3,13 +3,11 @@
 import { ducking } from './ai.js';
 import * as THREE from 'three';
 import './juice.css';
-import { sfx, unlock, sleep, setVolumes, setHall, crowdBed, music } from './audio.js';
-import { S, $, save, keep } from './state.js';
-import { VOLUMES } from './save.js';
-import { savePage } from './safe.js';
-import { scene, camera, hall, shuttle, dust, repaint } from './stage.js';
+import { sfx, unlock, sleep, setHall, crowdBed, music } from './audio.js';
+import { S, $, save } from './state.js';
+import { scene, camera, hall, shuttle, dust } from './stage.js';
+import { markPaint, flashPaint, ringPaint, hatchPaint } from './surface.js';
 import {
-  EFFECTS,
   amount,
   nextStreak,
   smashPower,
@@ -41,13 +39,18 @@ const show = mesh => {
   return mesh;
 };
 
-// Little flat squares: shards off the strings and confetti.
+// Little flat leaves of paint: flicks off the strings and confetti. The shuttle is drawn after all of this, so nothing here can cover it.
 const BITS = 220,
   bits = Array.from({ length: BITS }, () => ({ life: 0 }));
 let bitAt = 0;
 const bitMesh = show(
-  new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), BITS),
+  new THREE.InstancedMesh(
+    new THREE.CircleGeometry(0.56, 10),
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false }),
+    BITS,
+  ),
 );
+bitMesh.renderOrder = 6;
 for (let i = 0; i < BITS; i++) bitMesh.setColorAt(i, C.set(0xffffff));
 function bit(x, y, z, vx, vy, vz, life, w, h, color, fall, drag, flat) {
   const b = bits[(bitAt = (bitAt + 1) % BITS)];
@@ -70,7 +73,7 @@ function bit(x, y, z, vx, vy, vz, life, w, h, color, fall, drag, flat) {
     s: rnd(5, 14),
   });
 }
-const PARTY = [0xff6b57, 0x6ff0bd, 0xffc15e, 0xb49bff, 0xfffaf0];
+const PARTY = [0xe8694c, 0x7fc4bd, 0xe6cfa2, 0x3f7f96, 0xf6efdf];
 function confetti(n, x, y, z, wide, deep) {
   for (let i = 0; i < n * strength(); i++)
     bit(
@@ -142,32 +145,14 @@ function moveBits(dt) {
   if (n) bitMesh.instanceMatrix.needsUpdate = bitMesh.instanceColor.needsUpdate = true;
 }
 
-// Marks on the floor: a ring of dust where someone takes off or lands, and the streak a dive leaves. Drawn in coarse pixels.
+// Marks on the floor: a ring of dust where someone takes off or lands, and the streak a dive leaves. Painted with a dry brush.
 const MARKS = 10,
   marks = Array.from({ length: MARKS }, () => ({ life: 0 }));
 let markAt = 0;
 const markGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   markInfo = new THREE.InstancedBufferAttribute(new Float32Array(MARKS * 2), 2);
 markGeo.setAttribute('info', markInfo);
-const markMesh = show(
-  new THREE.InstancedMesh(
-    markGeo,
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader:
-        'attribute vec2 info; varying vec2 vUv, vI; void main() { vUv = uv; vI = info; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec2 vUv, vI;
-        void main() { vec2 p = (floor(vUv * 24.) + .5) / 12. - 1.; float a;
-          if (vI.y < .5) { float r = length(p); a = step(.68, r) * step(r, 1.); }
-          else if (vI.y > 1.5) { float r = length(p), s = abs(fract(atan(p.y, p.x) * 1.2732) - .5); a = step(r, .3) + step(s, .5 * (1. - r)) * step(.3, r) * .8; }
-          else a = step(abs(abs(p.x) - .45), .22) * (1. - abs(p.y)) * 1.3;
-          if (a <= 0.) discard;
-          gl_FragColor = vec4(.93, .98, .95, a * vI.x); }`,
-    }),
-    MARKS,
-  ),
-);
+const markMesh = show(new THREE.InstancedMesh(markGeo, markPaint(), MARKS));
 markMesh.renderOrder = 3;
 function mark(x, z, kind, from, to, life, alpha, turn = 0) {
   const m = marks[(markAt = (markAt + 1) % MARKS)];
@@ -193,7 +178,7 @@ function moveMarks(dt) {
 const loads = [0, 1].map(() => {
   const mesh = show(
     new THREE.Mesh(
-      new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2),
+      new THREE.RingGeometry(0.88, 1, 56).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
     ),
   );
@@ -213,45 +198,14 @@ function showLoads() {
   });
 }
 
-// The flash at contact: a small pixel star.
-const star = document.createElement('canvas');
-star.width = star.height = 17;
-{
-  const g = star.getContext('2d');
-  g.fillStyle = '#fffaf0';
-  g.fillRect(8, 0, 1, 17);
-  g.fillRect(0, 8, 17, 1);
-  g.fillRect(6, 6, 5, 5);
-  for (let i = 3; i < 14; i++) {
-    g.fillRect(i, i, 1, 1);
-    g.fillRect(i, 16 - i, 1, 1);
-  }
-}
-const starMap = new THREE.CanvasTexture(star);
-starMap.magFilter = starMap.minFilter = THREE.NearestFilter;
-starMap.generateMipmaps = false;
-starMap.colorSpace = THREE.SRGBColorSpace;
-const flash = show(
-  new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: starMap, transparent: true, opacity: 0.85, depthWrite: false }),
-  ),
-);
+// The flash at contact: a few quick strokes outwards.
+const flash = show(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flashPaint()));
+flash.renderOrder = 8;
 let flashT = 0,
   flashSize = 0;
 // The air itself gives way: a ring that opens from the racket when a really big smash goes off.
-const ring = show(
-  new THREE.Mesh(
-    new THREE.RingGeometry(0.82, 1, 40),
-    new THREE.MeshBasicMaterial({
-      color: 0xfff0c8,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  ),
-);
+const ring = show(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringPaint()));
+ring.renderOrder = 6;
 ring.visible = false;
 let shockT = 1,
   shockBy = 0;
@@ -261,75 +215,25 @@ function shock(p, by) {
   shockBy = by;
 }
 
-// The streak behind a hard smash (warm, wide) or a perfectly timed hit (mint), laid along the shuttle's recent path.
-const LEN = 16,
-  ribGeo = new THREE.BufferGeometry(),
-  ribAt = new THREE.BufferAttribute(new Float32Array(LEN * 6), 3).setUsage(THREE.DynamicDrawUsage),
-  ribTint = new THREE.BufferAttribute(new Float32Array(LEN * 8), 4).setUsage(THREE.DynamicDrawUsage);
-ribGeo.setAttribute('position', ribAt);
-ribGeo.setAttribute('color', ribTint);
-ribGeo.setIndex(
-  Array.from({ length: LEN - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat(),
-);
-const ribbon = show(
-  new THREE.Mesh(
-    ribGeo,
-    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
-  ),
-);
-const rib = { life: 0, max: 1, wide: 0, alpha: 0, core: new THREE.Color(), tail: new THREE.Color(), points: 0 };
+// The shuttle's brushstroke for a hard smash (broad, coral), a stick smash (thin, white) or a perfectly timed hit (pale green). ShuttleView paints it.
+const rib = { life: 0, max: 1, wide: 0, alpha: 0, core: new THREE.Color(), tail: new THREE.Color() };
 function streakShuttle(core, tail, wide, alpha, life) {
-  Object.assign(rib, { life, max: life, wide, alpha, points: 0 });
+  Object.assign(rib, { life, max: life, wide, alpha });
   rib.core.set(core);
   rib.tail.set(tail);
 }
 function moveRibbon(dt) {
   if (rib.life > 0) rib.life -= dt;
-  const past = shuttle.past;
-  rib.points = Math.min(LEN, past.length, rib.points + (dt > 0 ? 1 : 0));
-  ribbon.visible = rib.life > 0 && rib.points > 2 && !S.replay;
-  if (!ribbon.visible) return;
-  const fade = Math.min(1, (rib.life / rib.max) * 2.5);
-  for (let i = 0; i < LEN; i++) {
-    const j = Math.min(i, rib.points - 1),
-      q = past[j],
-      o = past[Math.min(j + 1, rib.points - 1)],
-      u = i / (LEN - 1);
-    A.copy(q).sub(o);
-    if (!A.lengthSq()) A.copy(past[j - 1] ?? q).sub(q);
-    A.cross(B.copy(camera.position).sub(q));
-    // thin at the shuttle itself, so the shuttle is never covered
-    if (A.lengthSq() > 1e-12) A.normalize().multiplyScalar(rib.wide * Math.min(1, 0.15 + i * 0.3) * (1 - u));
-    ribAt.setXYZ(i * 2, q.x + A.x, q.y + A.y, q.z + A.z);
-    ribAt.setXYZ(i * 2 + 1, q.x - A.x, q.y - A.y, q.z - A.z);
-    C.lerpColors(rib.core, rib.tail, u);
-    const a = i === 0 || i >= rib.points ? 0 : rib.alpha * fade * (1 - u);
-    ribTint.setXYZW(i * 2, C.r, C.g, C.b, a);
-    ribTint.setXYZW(i * 2 + 1, C.r, C.g, C.b, a);
-  }
-  ribAt.needsUpdate = ribTint.needsUpdate = true;
+  shuttle.stroke = rib.life > 0 && !S.replay ? rib : null;
 }
 
-// A faint after-image where a dash, lunge or dive began: the limbs of that moment, drawn as a fine checker so it stays see-through.
+// A faint after-image where a dash, lunge or dive began: the limbs of that moment, drawn in slanting lines like the shade in a comic, so it stays see-through.
 const LIMBS = 13,
   GHOST = 0.24,
   limbGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1),
-  ghosts = [0xbdf7e0, 0xffb0a4].map((color, i) => {
-    const mesh = show(
-      new THREE.InstancedMesh(
-        limbGeo,
-        new THREE.ShaderMaterial({
-          depthWrite: false,
-          transparent: true,
-          uniforms: { c: { value: new THREE.Color(color) }, a: { value: 0 }, px: { value: 3 } },
-          vertexShader:
-            'void main() { gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-          fragmentShader:
-            'uniform vec3 c; uniform float a, px; void main() { vec2 p = floor(gl_FragCoord.xy / px); if (mod(p.x + p.y, 2.) > .5) discard; gl_FragColor = vec4(c, a); }',
-        }),
-        LIMBS,
-      ),
-    );
+  ghosts = [0xcfe6dc, 0xefb09c].map((color, i) => {
+    const mesh = show(new THREE.InstancedMesh(limbGeo, hatchPaint(color), LIMBS));
+    mesh.renderOrder = 2;
     return { mesh, t: 0, i };
   });
 let posed = null; // the players as last drawn
@@ -368,9 +272,6 @@ const el = (tag, id, parent = document.body) => {
   parent.append(e);
   return e;
 };
-const dim = document.createElement('div');
-dim.id = 'dim';
-$('view').after(dim);
 const speedEl = el('div', 'speed', $('hud')),
   streakEl = el('div', 'streak', $('hud')),
   calloutEl = el('div', 'callout', $('hud'));
@@ -411,7 +312,8 @@ export function sweep() {
   shockT = 1;
   moveBits(0);
   moveMarks(0);
-  for (const o of [ribbon, ring, flash, ...ghosts.map(g => g.mesh)]) o.visible = false;
+  shuttle.stroke = null;
+  for (const o of [ring, flash, ...ghosts.map(g => g.mesh)]) o.visible = false;
 }
 function reset() {
   setStreak(0);
@@ -422,7 +324,6 @@ function reset() {
   hitAt = -9;
   isMatchPoint = false;
   for (const e of [speedEl, calloutEl]) e.classList.remove('go');
-  dim.classList.remove('on');
   $('rally').style.removeProperty('--grow');
 }
 
@@ -472,16 +373,16 @@ export function react(e) {
         hold = holdFor(power) * (mine ? 1 : 0.6);
       }
     }
-    if (stick) streakShuttle(0xffffff, 0x8fd8ff, 0.035, 0.95, 0.2);
-    else if (hard) streakShuttle(0xfff2c0, 0xff6a2a, 0.06 + power * 0.13, 0.9, 0.35 + power * 0.3);
-    else if (clean) streakShuttle(0xeafff5, 0x2fd99a, 0.06, 0.8, 0.5);
+    if (stick) streakShuttle(0xffffff, 0x9fcfd8, 0.03, 0.95, 0.2);
+    else if (hard) streakShuttle(0xe8623f, 0xfff3e2, 0.05 + power * 0.075, 0.94, 0.35 + power * 0.3);
+    else if (clean) streakShuttle(0xaee3cd, 0xf4fbf5, 0.04, 0.85, 0.5);
     if (smash || clean) {
       flash.position.set(e.pt.x, e.pt.y, e.pt.z);
       flashT = 0.11;
       flashSize = stick ? 0.16 : smash ? 0.2 + power * 0.55 : 0.18;
       if (power > 0.25) shock(e.pt, power * (mine ? 1 : 0.7));
-      if (stick) shards(e.pt, 5, 0xdff4ff, 4.5);
-      else shards(e.pt, smash ? 5 + power * 34 : 7, smash ? 0xffe2a0 : 0xbdffe2, 2 + power * 5);
+      if (stick) shards(e.pt, 5, 0xe6f2f2, 4.5);
+      else shards(e.pt, smash ? 5 + power * 34 : 7, smash ? 0xf0a27f : 0xbfe8d6, 2 + power * 5);
     }
     if (!stick && smash && e.kmh > 250) {
       speedEl.style.setProperty('--big', 1 + power * 0.35);
@@ -584,7 +485,22 @@ export function drawn(frames, poses) {
   return (posed = frames[i]?.poses ?? poses);
 }
 
-// Once a frame, after the camera has been placed.
+// The hall: daylight while it is calm; darker round a lit court as a rally gets fierce, near the end of a game, and for a big match. hall.mood goes there slowly.
+function light(playing, rally, tense, heat) {
+  const g = S.game;
+  let v = 0;
+  if (playing) {
+    const near = Math.max(...g.score) - (g.target - 4);
+    v = 0.06 * (S.stage?.importance ?? 0) + (near > 0 ? Math.min(0.2, near * 0.07) : 0) + (tense ? 0.25 : 0);
+    if (rally) v += Math.min(0.75, heat * 1.1 + smashes * 0.15);
+    else if (g.phase !== 'over') v += Math.min(0.3, smashes * 0.08);
+  }
+  hall.mood(v * (strength() ? 1 : 0.4));
+  // the board on the wall keeps the score, under the names on the screen
+  if (playing) hall.score(...g.score, $('name0').textContent, $('name1').textContent);
+  else hall.score();
+}
+
 let waved = 0,
   was = false,
   hallFor = null;
@@ -608,12 +524,13 @@ export function update(real, dt, ms) {
   if (ring.visible) {
     ring.quaternion.copy(camera.quaternion);
     ring.scale.setScalar(0.15 + (1 - (1 - shockT) ** 3) * (0.7 + shockBy * 1.3));
-    ring.material.opacity = 0.75 * (1 - shockT) ** 1.6;
+    ring.material.uniforms.a.value = 0.75 * (1 - shockT) ** 1.6;
   }
   flash.visible = flashT > 0 && !S.replay;
   if (flash.visible) {
     flash.quaternion.copy(camera.quaternion);
-    flash.scale.setScalar(flashSize * (1.3 - flashT * 5));
+    flash.scale.setScalar(flashSize * (1.3 - flashT * 5) * 1.5);
+    flash.material.uniforms.a.value = Math.min(1, flashT / 0.05);
   }
   if (wave > 0 && dt > 0 && (waved -= real) <= 0) {
     wave--;
@@ -628,7 +545,7 @@ export function update(real, dt, ms) {
   for (const g of ghosts) {
     if (g.t > 0) g.t -= dt;
     g.mesh.visible = g.t > 0 && !S.replay;
-    g.mesh.material.uniforms.a.value = 0.55 * (g.t / GHOST);
+    g.mesh.material.uniforms.a.value = g.t / GHOST;
   }
 
   // The crowd: louder and livelier the longer the rally, hushed with a heartbeat at match point.
@@ -636,10 +553,8 @@ export function update(real, dt, ms) {
     tense =
       playing && S.game.phase !== 'over' && matchPoint(S.game.score, S.game.games, S.game.target, S.game.win) >= 0,
     heat = rally ? crowdLevel(S.game.shots) : 0;
-  if (tense !== isMatchPoint) {
-    isMatchPoint = tense;
-    dim.classList.toggle('on', tense && strength() > 0);
-  }
+  isMatchPoint = tense;
+  light(playing, rally, tense, heat);
   if (live && heat > 0.15) hall.cheer(heat * (tense ? 0.15 : 0.4) * strength());
   const grow = rally && strength() ? 1 + heat * 0.45 : 1;
   if (grow !== update.grow) $('rally').style.setProperty('--grow', (update.grow = grow));
@@ -668,181 +583,12 @@ export function update(real, dt, ms) {
   }
 }
 
-// Settings, reached from the menu and from the pause screen.
-// Every kind of sound: its setting, its name, what it is, and a taste of it when you let go of the slider.
-const SOUNDS = [
-    ['allVol', 'Everything', 'All of it together', () => sfx.hit(200, 0.9, 'drive', 0, false)],
-    ['hitVol', 'Racket', 'Strings, net, shuttle on the floor', () => sfx.hit(200, 0.9, 'drive', 0, false)],
-    ['blastVol', 'Smash blast', 'The burst behind a big smash', () => sfx.hit(370, 0.9, 'smash', 0, false)],
-    [
-      'moveVol',
-      'Movement',
-      'Steps, jumps, landings, the mat',
-      () => (sfx.jump(0, false, 0.8), setTimeout(() => sfx.landed(0, false, 0.6), 450)),
-    ],
-    ['crowdVol', 'Crowd reactions', 'Shouts, claps, drums', () => sfx.crowd('point', 0.8)],
-    ['chatVol', 'Crowd chatter', 'The murmur of the hall', () => taste()],
-    ['musicVol', 'Music', 'In the menus', null],
-    ['chimeVol', 'Chimes', 'Points and perfect streaks', () => sfx.chime('you', 0)],
-    ['heartVol', 'Heartbeat', 'At match point', () => sfx.beat()],
-    ['clickVol', 'Buttons', 'Every tap in the menus', () => sfx.click()],
-  ],
-  ROWS = [
-    [
-      'assist',
-      'Swing',
-      [
-        ['0', 'You let go'],
-        ['1', 'Lets go for you'],
-      ],
-    ],
-    [
-      'picture',
-      'Picture',
-      [
-        ['Best', 'Best'],
-        ['Balanced', 'Balanced'],
-        ['Saver', 'Battery saver'],
-      ],
-    ],
-    ['effects', 'Effects', EFFECTS.map(v => [v, v])],
-    [
-      'vibrate',
-      'Vibration',
-      [
-        [true, 'On'],
-        [false, 'Off'],
-      ],
-    ],
-  ];
-const panel = el('div', 'settings');
-panel.hidden = true;
-const box = document.createElement('div');
-box.className = 'panel';
-box.innerHTML =
-  '<header><button data-tab="options">Options</button><button data-tab="sound">Sound</button><button data-tab="tips">How to play</button><button data-tab="save">Save & reset</button></header><div class="options"></div><div class="sounds"></div><div class="sf-page"></div>';
-panel.append(box);
-const general = box.querySelector('.options'),
-  sounds = box.querySelector('.sounds'),
-  tips = $('tips'),
-  saving = box.querySelector('.sf-page'),
-  drawSaving = savePage(saving);
-box.append(tips);
-function tab(name) {
-  general.hidden = name !== 'options';
-  sounds.hidden = name !== 'sound';
-  tips.hidden = name !== 'tips';
-  saving.hidden = name !== 'save';
-  if (name === 'save') drawSaving();
-  for (const b of box.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === name);
-  box.scrollTop = 0;
-}
-box.firstChild.onclick = e => e.target.dataset.tab && tab(e.target.dataset.tab);
-const apply = () => {
-  setVolumes(Object.fromEntries(SOUNDS.map(([k]) => [k.slice(0, -3), set[k]])));
-  if (!strength()) dim.classList.remove('on');
+// What Settings (settings.js) needs from here: calm down after a change, and let the murmur of the hall be heard for a moment.
+export function settle() {
   isMatchPoint = false;
-};
-function paint() {
-  for (const s of box.querySelectorAll('[data-vol]')) {
-    s.value = set[s.dataset.vol];
-    share(s);
-  }
-  for (const b of box.querySelectorAll('[data-k]')) {
-    const on = String(set[b.dataset.k]) === b.dataset.v;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on);
-  }
-}
-for (const [key, label, options] of ROWS) {
-  const row = document.createElement('div');
-  row.className = 'opts';
-  row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', label);
-  row.innerHTML = `<span>${label}</span>`;
-  for (const [value, text] of options) {
-    const b = document.createElement('button');
-    Object.assign(b.dataset, { k: key, v: value });
-    b.textContent = text;
-    b.onclick = () => {
-      set[key] = value;
-      keep();
-      apply();
-      paint();
-      if (key === 'picture') repaint();
-      if (key === 'assist' && S.game && !S.game.live) S.game.assist = value === '1';
-      if (key === 'vibrate') buzz(40);
-    };
-    row.append(b);
-  }
-  general.append(row);
 }
 let tasting = 0; // until when the murmur is let through although no match is on
-const taste = () => (tasting = performance.now() + 2500);
-for (const [key, label, what, play] of SOUNDS) {
-  const row = document.createElement('label');
-  row.className = 'vol';
-  row.innerHTML = `<span>${label}<small>${what}</small></span><input type="range" min="0" max="4" step="0.2" data-vol="${key}" /><output></output>`;
-  const slide = row.querySelector('input');
-  slide.oninput = () => {
-    set[key] = +slide.value;
-    apply();
-    share(slide);
-  };
-  slide.onchange = () => {
-    keep();
-    unlock();
-    if (set[key]) play?.();
-  };
-  sounds.append(row);
-}
-function share(slide) {
-  const part = slide.value / 4;
-  slide.style.setProperty('--at', `${part * 100}%`);
-  slide.nextElementSibling.textContent = part ? `${Math.round(part * 100)}%` : 'Off';
-}
-const usual = document.createElement('button');
-usual.className = 'usual';
-usual.textContent = 'Put the sound back as it was made';
-usual.onclick = () => {
-  Object.assign(set, VOLUMES);
-  keep();
-  apply();
-  paint();
-};
-sounds.append(usual);
-const done = document.createElement('button');
-done.className = 'done';
-done.textContent = 'Done';
-done.onclick = () => (panel.hidden = true);
-box.firstChild.append(done);
-const learn = document.createElement('button');
-learn.className = 'learn';
-learn.textContent = 'Play the tutorial';
-tips.prepend(learn);
-// The tutorial starts from the menu only: in the middle of a match it would throw the match away.
-export const onLearn = fn =>
-  (learn.onclick = () => {
-    panel.hidden = true;
-    fn();
-  });
-export function openSettings(page = 'options') {
-  paint();
-  tab(page);
-  learn.hidden = S.mode !== 'menu';
-  panel.hidden = false;
-}
-function open(e) {
-  openSettings();
-  e.currentTarget.blur();
-}
-$('settingsOpen').onclick = open;
-const pauseBtn = document.createElement('button');
-pauseBtn.id = 'settingsPause';
-pauseBtn.textContent = 'Settings';
-pauseBtn.onclick = open;
-$('quit').before(pauseBtn);
-apply();
+export const murmur = () => (tasting = performance.now() + 2500);
 
 // Sound may only start after a touch. Every button clicks.
 addEventListener(
@@ -853,13 +599,5 @@ addEventListener(
   },
   true,
 );
-addEventListener('keydown', e => {
-  unlock();
-  if (e.code === 'Escape' && !panel.hidden) {
-    panel.hidden = true;
-    e.stopImmediatePropagation(); // closing the panel is all it does
-  }
-});
+addEventListener('keydown', unlock);
 document.addEventListener('visibilitychange', () => sleep(document.hidden));
-// Carrying on the match, or leaving for another screen, closes the panel.
-export const closeSettings = () => (panel.hidden = true);

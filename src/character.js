@@ -74,20 +74,24 @@ function legWork(x, z, side, len, back, diving, guarding) {
 // Feet stay planted on the floor and take turns reaching out ahead of the body. The faster it goes the longer the reach, so the leg behind ends up
 // stretched out and pushing. Moving off, the leading foot goes at once and the other one drives.
 // lead: going backwards, the foot that is behind and leads (0 left, 1 right). The other one closes up to it, and they never pass each other.
-function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null) {
-  const back = lead !== null;
+function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null, stroll = false) {
+  const back = lead !== null,
+    walk = stroll && moving;
   m.feet ??= homes.map(h => ({ pos: h.clone(), from: h.clone(), to: h.clone(), t: 1, dur: 0.15, lift: 0.06 }));
   const speed = vel.length(),
     dir = moving ? vel.clone().divideScalar(speed) : null,
+    pace = Math.min(0.72, 0.34 + speed * 0.19), // an ordinary walk: the length of a step
     reach = !moving
       ? 0
-      : back
-        ? Math.min(0.3, 0.06 + speed * 0.07)
-        : Math.min(0.4 + run * 0.18, 0.1 + speed * (0.08 + run * 0.02));
+      : walk
+        ? pace * 0.53
+        : back
+          ? Math.min(0.3, 0.06 + speed * 0.07)
+          : Math.min(0.4 + run * 0.18, 0.1 + speed * (0.08 + run * 0.02));
   const off = m.feet.map((f, i) => {
     const d = homes[i].clone().sub(f.pos);
     return moving
-      ? Math.max(d.dot(dir) / (reach * 0.85), Math.abs(d.x * dir.z - d.z * dir.x) / 0.3)
+      ? Math.max(d.dot(dir) / (reach * (walk ? 1 : 0.85)), Math.abs(d.x * dir.z - d.z * dir.x) / 0.3)
       : d.length() / 0.08;
   });
   let next = off[0] > off[1] ? 0 : 1,
@@ -103,17 +107,23 @@ function placeFeet(m, dt, homes, vel, moving, run = 0, lead = null) {
   )
     next = lead;
   if (moving && !m.going) {
-    next = lead ?? (homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1);
+    next = walk ? next : (lead ?? (homes[0].clone().sub(homes[1]).dot(dir) > 0 ? 0 : 1));
     go = true;
   }
   const f = m.feet[next],
     o = m.feet[1 - next];
-  if (go && f.t >= 1 && o.t > 0.72) {
+  if (go && f.t >= 1 && o.t > (walk ? 0.95 : 0.72)) {
     m.going = moving;
     f.from.copy(f.pos);
     f.t = 0;
-    f.dur = moving ? Math.max(0.12, 0.2 - speed * 0.014) + run * 0.03 : m.calm ? 0.26 : 0.15;
-    f.lift = moving ? 0.03 + Math.min(0.11, speed * 0.026) + run * 0.09 : 0.05;
+    f.dur = walk
+      ? Math.min(0.42, (pace * 0.84) / speed)
+      : moving
+        ? Math.max(0.12, 0.2 - speed * 0.014) + run * 0.03
+        : m.calm
+          ? 0.26
+          : 0.15;
+    f.lift = walk ? 0.035 : moving ? 0.03 + Math.min(0.11, speed * 0.026) + run * 0.09 : 0.05;
   }
   if (!moving) m.going = false;
   m.feet.forEach((q, i) => {
@@ -308,7 +318,8 @@ function pose(p, game, m, dt) {
   m.calm = game.phase === 'serve'; // nothing to hurry for: feet are set without haste
   const relaxed = game.phase === 'point' && now - game.phaseAt > 0.35 && !lunging && !air && !sw,
     serving = game.phase === 'serve' && game.server === p.index,
-    live = rally || (game.phase === 'serve' && !serving);
+    live = rally || (game.phase === 'serve' && !serving),
+    calm = ease0('calm_', relaxed ? 1 : 0, 9); // how much of an ordinary walk there is in it
   const rest = game.phase === 'point' ? game.rest : null,
     holds = !!rest && rest.owner === p.index && /^(pick|held|wind)$/.test(rest.stage),
     stoopU = holds && rest.stage === 'pick' ? (now - rest.at) / 0.62 : 0,
@@ -376,7 +387,7 @@ function pose(p, game, m, dt) {
     m.turn = turn + Math.atan2(Math.sin((m.turn ?? 0) - turn), Math.cos((m.turn ?? 0) - turn)); // the short way round
   m.turn = (m.turn ?? 0) + (turn - (m.turn ?? 0)) * damp(steady ? 8 : sw ? (t < 0.3 ? 22 : 9) : settling ? 6 : 11, dt);
   if (thrust) m.turn += (within(m.turn, m.hips - 1.15, m.hips + 1.15) - m.turn) * damp(30, dt); // quickly, but never all at once
-  const twist = ease0('stride_', lunging || sw || air ? 0 : 1, 20) * (m.gait ?? 0) * 0.55,
+  const twist = ease0('stride_', lunging || sw || air ? 0 : 1, 20) * (m.gait ?? 0) * lerp(0.55, 0.24, calm),
     face = m.turn + twist; // shoulders swing against the legs
   const c = Math.cos(face),
     n = Math.sin(face),
@@ -414,7 +425,9 @@ function pose(p, game, m, dt) {
               : (setting || (sw && t < 0.3)) && !high
                 ? 0.13 + act.crouch + how.sit
                 : relaxed
-                  ? 0.035
+                  ? moving
+                    ? 0.045
+                    : 0.035
                   : moving
                     ? 0.14
                     : live
@@ -480,7 +493,7 @@ function pose(p, game, m, dt) {
   const lean = front
     .clone()
     .multiplyScalar(
-      0.07 +
+      lerp(0.07, 0.015, calm) +
         run * 0.13 +
         low * lerp(0.45, 0.12, ease1('brace', guarding || (block && sw) ? 1 : 0, 14)) -
         arch * (air ? 0.27 : 0.18) +
@@ -526,24 +539,27 @@ function pose(p, game, m, dt) {
   const head = chest
     .clone()
     .addScaledVector(up, 0.3 - dive * 0.12 - (won ? 0 : mood * 0.03))
-    .addScaledVector(front, 0.05 * (1 - dive) + stoop * 0.1)
+    .addScaledVector(front, lerp(0.05, 0.03, calm) * (1 - dive) + stoop * 0.1)
     .addScaledVector(up, stoop * -0.07)
     .addScaledVector(dirD, dive * 0.2);
   // Long legs, short waist: the hips sit further up the back. Everything above the waist, and so every hit, stays exactly where it was.
   hip.lerp(chest, 0.21);
-  const hips = [-0.085, 0.085].map((k, i) =>
-      hip
-        .clone()
-        .addScaledVector(hipRight, k)
-        .addScaledVector(up, moving && !air && m.feet ? (m.feet[i].t < 1 ? -0.022 : 0.012) : 0),
-    ),
+  m.sink = [0, 1].map(i => {
+    const to = moving && !air && m.feet ? (m.feet[i].t < 1 ? -0.022 : 0.012) : 0;
+    return relaxed ? lerp(m.sink?.[i] ?? 0, to * 0.4, damp(12, dt)) : to; // walking, the hips stay almost level
+  });
+  const hips = [-0.085, 0.085].map((k, i) => hip.clone().addScaledVector(hipRight, k).addScaledVector(up, m.sink[i])),
     shoulders = [-0.2, 0.2].map(k => chest.clone().addScaledVector(right, k));
 
   // Feet
   // Waiting feet are about half a body height apart, side to side or front to back.
   const spread = ease0('spread', waiting && (!moving || hopping) ? 0.39 + set * 0.08 : 0, 16),
     still = Math.min(1, spread / 0.39),
-    wide = lerp((0.19 + low * 0.55 + load * 0.06) * (1 - run * 0.55), lerp(spread, 0.1, long), still),
+    wide = lerp(
+      lerp((0.19 + low * 0.55 + load * 0.06) * (1 - run * 0.55), moving ? 0.06 : 0.13, calm), // nobody walks with their feet apart
+      lerp(spread, 0.1, long),
+      still,
+    ),
     ahead = lerp(
       ease0(
         'stride',
@@ -723,6 +739,7 @@ function pose(p, game, m, dt) {
                 ? 1
                 : 0
               : null,
+        relaxed,
       );
     }
   }
@@ -822,7 +839,11 @@ function pose(p, game, m, dt) {
   );
   if (relaxed) {
     const g = m.gait ?? 0;
-    pose0 = [at(0.15, -0.5, 0.06 - g * 0.35).addScaledVector(fwd, stoop * -0.1), D(0.12, -0.42 - stoop * 0.2, 0.9)];
+    pose0 = [
+      at(0.07, -0.53, 0.05 - g * 0.3).addScaledVector(fwd, stoop * -0.1),
+      D(0.1, -0.5 - stoop * 0.2, 0.86),
+      D(0.28, -0.75, -0.6), // elbows by the ribs
+    ];
   } // hanging loose, swinging a little with the walk
   else if (serving) pose0 = [at(0.2, -0.42, 0.16), D(0.05, -0.3, 0.95)];
   else if (moving && !lunging) {
@@ -1097,7 +1118,7 @@ function pose(p, game, m, dt) {
                       : air || hop > 0.2
                         ? at(-0.42, 0.1, 0.1)
                         : relaxed
-                          ? at(-0.16, -0.52, 0.04 + (m.gait ?? 0) * 0.45)
+                          ? at(-0.07, -0.54, 0.04 + (m.gait ?? 0) * 0.36)
                           : guard > 0.4
                             ? at(-0.38, -0.3, 0.16)
                             : tall > 0.5 && !moving
@@ -1120,7 +1141,16 @@ function pose(p, game, m, dt) {
     if (holds && m.grab < 0.9) go.clampLength(0, Math.min(far, (2 + m.grab * 7) * dt)); // reaching down for it, faster and faster
     m.free.add(go);
   }
-  const [elbowL, handL] = limb(0, L, m.free, right.clone().multiplyScalar(-0.6).addScaledVector(up, -0.8));
+  const [elbowL, handL] = limb(
+    0,
+    L,
+    m.free,
+    right
+      .clone()
+      .multiplyScalar(lerp(-0.6, -0.28, calm))
+      .addScaledVector(up, -0.8)
+      .addScaledVector(fwd, -0.5 * calm),
+  );
   const foe = game.players[1 - p.index],
     eyes = serving
       ? wind > 0.3 && fore > 0.5

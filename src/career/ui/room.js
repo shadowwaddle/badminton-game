@@ -42,8 +42,8 @@ function rivals(all) {
       const { w, l } = T.rivalry(all, id),
         n = w + l,
         mood = !n ? 'neutral' : w > l ? 'sad' : w < l ? 'happy' : 'neutral';
-      return `<figure class="${n ? '' : 'none'}">${face(r.look, mood, 'big')}<h4>${r.name}</h4><small>${career.STYLES[r.style].label}</small>
-        ${n ? `<b>${w} – ${l}</b><i class="cr-duel" style="--w:${Math.round((100 * w) / n)}%"></i><p>${w > l ? 'You lead' : w < l ? `${r.short} leads` : 'All square'}</p>` : '<b>–</b><p>Not met yet</p>'}</figure>`;
+      return `<figure class="${n ? '' : 'none'}">${face(r.look, mood)}<h4>${r.name}</h4><small>${career.STYLES[r.style].label}</small>
+        ${n ? `<b class="score">${w} – ${l}</b><i class="cr-duel" style="--w:${Math.round((100 * w) / n)}%"></i><p>${w > l ? 'You lead' : w < l ? `${r.short} leads` : 'All square'}</p>` : '<b>–</b><p>Not met yet</p>'}</figure>`;
     })
     .join('')}</div>`;
 }
@@ -52,7 +52,7 @@ function records(all) {
   const many = all.length > 1,
     best = (key, label, unit) => {
       const b = T.bestOf(all, key);
-      return `<div class="${b ? '' : 'none'}"><small>${label}</small><b>${b ? b.v : '–'}${b && unit ? `<em>${unit}</em>` : ''}</b><p>${
+      return `<div class="${b ? '' : 'none'}"><small>${label}</small><b class="score">${b ? b.v : '–'}${b && unit ? `<em>${unit}</em>` : ''}</b><p>${
         b ? `${many ? `${esc(b.who)}, against` : 'Against'} ${esc(b.foe)}` : 'Waiting for your next match'
       }</p></div>`;
     },
@@ -60,18 +60,18 @@ function records(all) {
     won = T.total(all, 'won');
   return `<div class="cr-bests">${best('smash', 'Fastest smash', 'km/h')}${best('rally', 'Longest rally won', 'shots')}${best('run', 'Points in a row')}
     ${best('streak', 'Wins in a row')}
-    <div><small>Matches won</small><b>${won}</b><p>of ${played} played${played ? `, ${Math.round((100 * won) / played)}%` : ''}</p></div>
-    <div><small>Coach's goals</small><b>${T.total(all, 'goals')}</b><p>met, and quietly admired</p></div></div>`;
+    <div><small>Matches won</small><b class="score">${won}</b><p>of ${played} played${played ? `, ${Math.round((100 * won) / played)}%` : ''}</p></div>
+    <div><small>Coach's goals</small><b class="score">${T.total(all, 'goals')}</b><p>met, and quietly admired</p></div></div>`;
 }
 
 function players(all) {
   const found = new Set(all.map(k => k.ending).filter(Boolean));
   return `<div class="cr-hall">${all
     .map(
-      k => `<div class="cr-person ${k.now && !k.ending ? 'mine' : ''}">${face(career.playerLook(career.newCareer({ ...k, seed: 1 })), k.ending && k.ending !== 'quiet' ? 'happy' : 'neutral')}
+      k => `<div class="item cr-person ${k.now && !k.ending ? 'mine' : ''}">${face(career.playerLook(career.newCareer({ ...k, seed: 1 })), k.ending && k.ending !== 'quiet' ? 'happy' : 'neutral')}
         <div><h4>${esc(k.name)} <small>${k.ending ? career.ENDINGS[k.ending].title : k.now ? 'Playing now' : 'Left the tour'}</small></h4>
         <p>${career.TITLES[k.ch]}, age ${k.age}. Won ${k.won} of ${k.played}.</p>
-        <p class="cr-note">${k.titles.length} ${k.titles.length === 1 ? 'title' : 'titles'} · ${career.DIFFS[k.diff].label}</p></div></div>`,
+        <p class="note">${k.titles.length} ${k.titles.length === 1 ? 'title' : 'titles'} · ${career.DIFFS[k.diff].label}</p></div></div>`,
     )
     .join('')}</div>
     <h3>Endings <small>${found.size} of ${Object.keys(career.ENDINGS).length}</small></h3>
@@ -86,7 +86,7 @@ function players(all) {
 
 export function room(all, ui) {
   const wall = { Cups: cups, Rivals: rivals, Records: records, Players: players }[ui.room];
-  return `<header>${btn('close', 'Back')}<div class="cr-title"><h2>Trophy room</h2></div>
-      <div class="cr-tabs">${WALLS.map(t => btn('wall', t, t === ui.room ? 'on' : '', `data-key="${t}" aria-pressed="${t === ui.room}"`)).join('')}</div></header>
+  return `<header class="head">${btn('close', 'Back', 'back')}<div class="cr-title"><h2>Trophy room</h2></div>
+      <div class="seg cr-tabs">${WALLS.map(t => btn('wall', t, t === ui.room ? 'on' : '', `data-key="${t}" aria-pressed="${t === ui.room}"`)).join('')}</div></header>
     <div class="cr-body cr-wall">${wall(all, ui)}</div>`;
 }

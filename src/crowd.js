@@ -1,5 +1,5 @@
-// The people in the hall, as sound. Every reaction is built from voices: a throat that buzzes at its own pitch, shaped by a mouth into a vowel. A few
-// dozen of them, none quite together, make a crowd. They are worked out once, off to the side, when sound is first switched on, and only played back
+// The people in the hall, as sound. Every reaction is built from voices: a soft throat and a lot of breath, shaped by a mouth into a vowel. A few
+// dozen of them, none quite together and blurred into one another, make a crowd: calm and natural, without one voice standing out. They are worked out once, off to the side, when sound is first switched on, and only played back
 // after that, so a full arena costs a phone next to nothing.
 
 const RATE = 24000;
@@ -44,7 +44,8 @@ const CALLS = {
   murmur: { vowel: 'oh', to: 'eh', secs: 1.5, late: 0.5, swell: 0.3, tune: [[0, 1], [0.5, 1.12], [1.4, 0.9]], air: 0.5, pulse: 3.1 },
 }; // prettier-ignore
 // Never one voice alone: by itself a made voice is a buzzer, and only together do they sound like people.
-const SIZES = { few: 9, many: 34 };
+const SIZES = { few: 11, many: 34 };
+const CALM = 0.6; // how far voices leave their own pitch: 1 is all that `tune` says, 0 not at all
 
 function hiss(c, secs) {
   const b = c.createBuffer(1, Math.ceil(c.sampleRate * secs), c.sampleRate),
@@ -52,13 +53,67 @@ function hiss(c, secs) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
+// A throat, softly: hardly any of the high tones that make a voice buzz.
+function throat(c, f) {
+  const o = c.createOscillator(),
+    n = 24,
+    re = new Float32Array(n),
+    im = new Float32Array(n);
+  for (let i = 1; i < n; i++) {
+    const turn = rnd(0, 6.28),
+      v = i ** -1.35 / (1 + (i * f) / 1500) ** 2;
+    re[i] = v * Math.cos(turn);
+    im[i] = v * Math.sin(turn);
+  }
+  o.setPeriodicWave(c.createPeriodicWave(re, im));
+  return o;
+}
+// Nobody holds a note: a slow, aimless drift, from -1 to 1, that goes round.
+function drift(c, secs = 4) {
+  const b = c.createBuffer(1, c.sampleRate * secs, c.sampleRate),
+    d = b.getChannelData(0),
+    step = c.sampleRate / 14,
+    n = Math.round(d.length / step),
+    at = Array.from({ length: n }, () => rnd(-1, 1));
+  for (let i = 0; i < d.length; i++) {
+    const x = i / step,
+      k = x | 0,
+      t = (1 - Math.cos((x - k) * Math.PI)) / 2;
+    d[i] = at[k % n] * (1 - t) + at[(k + 1) % n] * t;
+  }
+  return b;
+}
+// Many more people than there are voices: each one is heard again and again, a moment later, from all over the stand. It begins at once, so a shout
+// stays on time.
+function crowded(c, secs, dry = 0.16) {
+  const into = c.createGain(),
+    own = c.createGain(),
+    all = c.createConvolver(),
+    low = c.createBiquadFilter(),
+    high = c.createBiquadFilter(),
+    b = hiss(c, secs),
+    d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] *= Math.exp((-4.5 * i) / d.length);
+  all.buffer = b;
+  own.gain.value = dry;
+  low.type = 'lowpass';
+  low.frequency.value = 2300;
+  low.Q.value = 0.4;
+  high.type = 'highpass';
+  high.frequency.value = 260;
+  high.Q.value = 0.4;
+  into.connect(all).connect(low);
+  into.connect(own).connect(low);
+  low.connect(high).connect(c.destination);
+  return into;
+}
 // One reaction by `n` people, as a buffer.
 async function voices(call, n) {
   const k = CALLS[call],
     secs = k.secs + k.late + 0.5,
     c = new OfflineAudioContext(1, Math.ceil(RATE * secs), RATE),
-    out = c.createGain();
-  out.connect(c.destination);
+    out = crowded(c, Math.min(0.32, k.secs * 0.28)),
+    wander = drift(c);
   // four kinds of throat, from big to small: without this a crowd sounds like one choir
   const throats = [0.88, 0.98, 1.1, 1.22].map(size => {
     const into = c.createGain();
@@ -67,7 +122,7 @@ async function voices(call, n) {
         v = c.createGain(),
         [f1] = VOWELS[k.to][i];
       b.type = 'bandpass';
-      b.Q.value = q * 0.6;
+      b.Q.value = q * 0.4;
       b.frequency.setValueAtTime(f * size, 0);
       b.frequency.linearRampToValueAtTime(f1 * size, k.secs * 0.6);
       v.gain.value = g;
@@ -83,18 +138,19 @@ async function voices(call, n) {
       f = deep ? rnd(98, 165) : rnd(185, 290),
       long = k.secs * rnd(0.6, 1),
       loud = rnd(0.35, 1),
-      o = c.createOscillator(),
-      wob = c.createOscillator(),
+      air = 0.25 + k.air * 0.3,
+      o = throat(c, f),
+      wob = c.createBufferSource(),
       deepen = c.createGain(),
       g = c.createGain();
-    o.type = 'sawtooth';
     for (const [at, x] of k.tune) {
-      const v = f * x * rnd(0.94, 1.06);
+      const v = f * x ** CALM * rnd(0.94, 1.06);
       if (at) o.frequency.linearRampToValueAtTime(v, t + at * (long / k.secs));
       else o.frequency.setValueAtTime(v, t);
     }
-    wob.frequency.value = rnd(4, 11);
-    deepen.gain.value = f * rnd(0.01, 0.035);
+    wob.buffer = wander;
+    wob.loop = true;
+    deepen.gain.value = f * rnd(0.03, 0.07);
     wob.connect(deepen).connect(o.frequency);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(loud, t + k.swell * rnd(0.7, 1.4));
@@ -113,24 +169,23 @@ async function voices(call, n) {
       beat.stop(t + long + 0.35);
       o.connect(g).connect(cut).connect(throats[size]);
     } else o.connect(g).connect(throats[size]);
-    for (const q of [o, wob]) {
-      q.start(t);
-      q.stop(t + long + 0.35);
-    }
+    o.start(t);
+    wob.start(t, rnd(0, 3.9));
+    for (const q of [o, wob]) q.stop(t + long + 0.35);
     // breath
     const a = c.createBufferSource(),
       ag = c.createGain();
     a.buffer = noise;
     a.loop = true;
     ag.gain.setValueAtTime(0.0001, t);
-    ag.gain.linearRampToValueAtTime(loud * k.air, t + k.swell);
-    if (k.hold) ag.gain.setValueAtTime(loud * k.air, t + long * k.hold);
+    ag.gain.linearRampToValueAtTime(loud * air, t + k.swell);
+    if (k.hold) ag.gain.setValueAtTime(loud * air, t + long * k.hold);
     ag.gain.exponentialRampToValueAtTime(0.001, t + long);
     a.connect(ag).connect(throats[size]);
     a.start(t, rnd(0, 0.9));
     a.stop(t + long);
   }
-  return even(await c.startRendering(), 0.5);
+  return even(await c.startRendering(), 0.42);
 }
 // Hands. Each pair has its own tone and its own idea of the beat.
 async function claps(n, secs, fade) {
@@ -179,39 +234,54 @@ async function together(n, hollow) {
   }
   return even(await c.startRendering(), 0.5);
 }
-// People talking among themselves, going round for ever: short syllables at every pitch, too many to make out a word.
-async function chatter(n, secs = 6) {
-  const c = new OfflineAudioContext(1, RATE * secs, RATE);
+// People talking among themselves, going round for ever: syllables that run into each other, at every pitch, too many to make out a word.
+async function chatter(n, secs = 8) {
+  const more = 0.6, // what is still sounding at the end is laid over the beginning, so that nobody hears it go round
+    c = new OfflineAudioContext(1, RATE * (secs + more), RATE),
+    out = crowded(c, 0.4, 0.08),
+    noise = hiss(c, 1);
   for (let i = 0; i < n; i++) {
     const deep = Math.random() < 0.6,
-      o = c.createOscillator(),
+      f = deep ? rnd(95, 150) : rnd(170, 235),
+      o = throat(c, f),
+      breath = c.createBufferSource(),
+      air = c.createGain(),
       g = c.createGain(),
       a = c.createBiquadFilter(),
-      b = c.createBiquadFilter(),
-      f = deep ? rnd(95, 150) : rnd(170, 250);
-    o.type = 'sawtooth';
+      b = c.createBiquadFilter();
     a.type = b.type = 'bandpass';
-    a.Q.value = 3;
-    b.Q.value = 5;
+    a.Q.value = 1.6;
+    b.Q.value = 2.4;
     g.gain.value = 0;
+    breath.buffer = noise;
+    breath.loop = true;
+    air.gain.value = rnd(0.2, 0.4);
     o.connect(g);
-    g.connect(a).connect(c.destination);
-    g.connect(b).connect(c.destination);
-    for (let t = rnd(0.02, 0.8); t < secs - 0.35;) {
-      const d = rnd(0.09, 0.24),
+    breath.connect(air).connect(g);
+    g.connect(a).connect(out);
+    g.connect(b).connect(out);
+    for (let t = rnd(0, 0.8); t < secs - 0.3;) {
+      const d = rnd(0.12, 0.27),
         v = pick(Object.values(VOWELS)),
-        loud = rnd(0.2, 1);
-      o.frequency.setValueAtTime(f * rnd(0.85, 1.25), t);
-      a.frequency.setValueAtTime(v[0][0], t);
-      b.frequency.setValueAtTime(v[1][0], t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(loud, t + 0.03);
-      g.gain.linearRampToValueAtTime(0.0001, t + d);
-      t += d + (Math.random() < 0.2 ? rnd(0.3, 1.1) : rnd(0.01, 0.06));
+        loud = rnd(0.5, 1),
+        rest = Math.random() < 0.16;
+      // from one sound to the next in a glide, as mouths do
+      o.frequency.setTargetAtTime(f * rnd(0.9, 1.13), t, 0.05);
+      a.frequency.setTargetAtTime(v[0][0], t, 0.035);
+      b.frequency.setTargetAtTime(v[1][0], t, 0.035);
+      g.gain.setTargetAtTime(loud, t, 0.035);
+      g.gain.setTargetAtTime(rest ? 0 : loud * 0.35, t + d * 0.65, 0.045);
+      t += d + (rest ? rnd(0.3, 1.1) : 0);
     }
+    g.gain.setTargetAtTime(0, secs - 0.05, 0.04);
     o.start(0);
+    breath.start(0, rnd(0, 0.9));
   }
-  return even(await c.startRendering(), 0.35);
+  const made = (await c.startRendering()).getChannelData(0),
+    loop = c.createBuffer(1, RATE * secs, RATE),
+    d = loop.getChannelData(0);
+  made.forEach((v, i) => (d[i % d.length] += v));
+  return even(loop, 0.25);
 }
 function even(buffer, top) {
   const d = buffer.getChannelData(0);
@@ -227,7 +297,7 @@ let made = null,
 export function gather() {
   return (making ??= (async () => {
     const out = { calls: {}, claps: {}, clap: {}, sticks: {}, chat: null };
-    out.chat = await chatter(16);
+    out.chat = await chatter(36);
     for (const size in SIZES) {
       out.claps[size] = [await claps(SIZES[size], 1.9, true)];
       out.clap[size] = [await together(SIZES[size], false)];

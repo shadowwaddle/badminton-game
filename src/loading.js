@@ -21,6 +21,9 @@ const TIPS = [
   touchy ? 'Drag right out as they hit for a fast start.' : 'Double-tap a direction to lunge, jump out or dive.',
   touchy ? 'Lean the drag left or right to aim.' : 'Hold a shot and lean left or right to aim.',
 ];
+// What else has to be there before a covered screen is shown again: functions that give a promise.
+export const needs = [];
+const arrived = () => Promise.race([Promise.allSettled(needs.map(f => f())), wait(5000)]); // on a bad connection, go on without it
 let up = true; // the first load
 let tip = Math.floor(Math.random() * TIPS.length);
 
@@ -35,6 +38,7 @@ function lift() {
 }
 // The game is there: let its first pictures be drawn, which is when the graphics chip does its own preparing, and show it.
 export async function ready() {
+  await arrived();
   await step(1);
   await frames(3);
   await wait(700 - performance.now()); // on a fast connection: long enough not to be a flicker
@@ -60,6 +64,7 @@ export async function cover({ names, title, line, least = names ? 1300 : title ?
   try {
     await frames(2);
     await work();
+    await arrived();
     await frames(4); // the new scene draws its first, slow pictures
     await wait(least - (performance.now() - from));
   } finally {

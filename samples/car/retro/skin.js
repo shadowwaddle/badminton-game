@@ -1,7 +1,7 @@
 // Paints a player: one sheet of fine pixels laid out like the original art (128 units square), in any colours. A second sheet says what is skin and
 // what is hair, so that light treats them differently.
 import * as THREE from 'three';
-import { paint } from './room.js';
+import { paint } from './paint.js';
 import { drawFace, tones, tone, mix } from './face.js';
 import { swatch } from './wear.js';
 import { SOCKS, SLEEVE } from './body.js';

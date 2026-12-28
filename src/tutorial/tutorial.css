@@ -1,142 +1,100 @@
 /* The coach's panel over the court, the thumb that shows a movement, and the welcome screens. */
 #tutorial {
-  position: fixed;
-  inset: 0;
   z-index: 6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left));
-  background: #1b1620b0;
-  font-family: var(--pix);
-  overflow: auto;
 }
-#tutorial[hidden] {
-  display: none;
-}
-.tu-card {
-  width: min(620px, 100%);
-  padding: 20px 24px;
-  background: #1b1620f7;
-  box-shadow: 0 3px 0 var(--coral);
-}
-.tu-card h1 {
-  margin: 0;
-  font-size: 38px;
-  font-weight: 400;
-  line-height: 1;
-}
-.tu-card h1::after {
-  content: none;
-}
-.tu-card p {
-  margin: 10px 0 0;
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.15;
+#tutorial h1 + p,
+.tu-coach p {
+  margin-top: 0.6rem;
+  font-size: 1.08rem;
+  text-wrap: pretty;
 }
 .tu-coach {
   display: flex;
-  gap: 18px;
+  gap: 1.2rem;
   align-items: center;
 }
-.tu-coach img {
-  width: 104px;
-  height: 104px;
-  flex: none;
+.tu-coach > div {
+  flex: 1;
+  min-width: 0;
 }
-.tu-row {
-  display: flex;
+.tu-coach .face {
+  width: min(9rem, 34vh);
+  border-radius: var(--r-l);
+}
+#tutorial .acts {
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
+  margin-top: 1.2rem;
 }
-#tutorial button {
+#tutorial .acts button {
   min-height: 48px;
-  margin: 0;
-  padding: 6px 18px;
-  font-size: 24px;
+  flex: 1 1 auto;
   white-space: nowrap;
-}
-#tutorial .tu-main {
-  background: var(--coral);
 }
 
 #tu-panel {
   position: absolute;
-  top: max(8px, env(safe-area-inset-top));
+  top: var(--t);
   left: 50%;
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 180px));
+  width: min(36rem, calc(100% - 180px));
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px 6px 6px;
-  background: var(--glass);
-  box-shadow: 0 3px 0 var(--coral);
-  font-family: var(--pix);
+  gap: 0.7rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--r-l);
+  background: rgb(14 34 45 / 0.84);
   z-index: 3;
 }
-#tu-panel[hidden],
-#tu-thumb[hidden] {
-  display: none;
-}
-#tu-panel img {
-  width: 52px;
-  height: 52px;
-  flex: none;
+#tu-panel .face {
+  width: 3.3rem;
 }
 #tu-panel > div {
   flex: 1;
   min-width: 0;
 }
 #tu-panel small {
-  color: var(--mute);
-  font-size: 17px;
-  font-weight: 400;
+  color: var(--mist);
+  font-size: 0.8rem;
 }
 #tu-panel small i {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 4px;
-  background: #ffffff30;
+  width: 7px;
+  height: 7px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: rgb(251 244 228 / 0.24);
 }
 #tu-panel small i.on {
-  background: #6ff0bd;
+  background: var(--good);
 }
 #tu-panel p {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 400;
-  line-height: 1.02;
+  font: 460 1.08rem/1.16 var(--soft);
 }
 #tu-panel .good {
-  color: #6ff0bd;
+  color: var(--good);
 }
 #tu-panel .bad {
-  color: #ffc15e;
+  color: var(--sand);
 }
 #tu-panel button {
   pointer-events: auto;
   flex: none;
-  min-height: 44px;
-  margin: 0;
-  padding: 4px 12px;
-  font-size: 19px;
+  padding-inline: 0.8rem;
 }
 #hud.lesson:not(.match) :is(#score, #rally) {
   display: none;
 }
 /* the match at the end shows the score, so the coach keeps to the middle */
 #hud.lesson.match #tu-panel {
-  width: min(460px, calc(100% - 400px));
+  left: calc(var(--l) + 12.1rem);
+  right: calc(var(--r) + 5.6rem);
+  width: auto;
+  transform: none;
 }
 #hud.lesson.match #tu-panel p {
-  font-size: 18px;
+  font-size: 0.98rem;
 }
-#hud.lesson.match #tu-panel img {
+#hud.lesson.match #tu-panel .face {
   display: none;
 }
 
@@ -157,15 +115,15 @@
   content: '';
   position: absolute;
   inset: -58px;
-  border: 3px solid #ffffff40;
+  border: 2px solid rgb(251 244 228 / 0.34);
   border-radius: 50%;
 }
 #tu-thumb i {
   position: absolute;
   inset: -27px;
   border-radius: 50%;
-  background: #fff3dccc;
-  box-shadow: 0 0 0 5px #fff3dc40;
+  background: rgb(251 244 228 / 0.85);
+  box-shadow: 0 0 0 5px rgb(251 244 228 / 0.25);
   animation: tu-drag 1.9s infinite;
 }
 #tu-thumb.up i {
@@ -231,12 +189,11 @@
 #tu-thumb b {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 8px 16px;
-  background: var(--paper);
+  padding: 6px 18px 9px;
+  border-radius: var(--r-m);
+  background: var(--foam);
   color: var(--ink);
-  font-family: var(--pix);
-  font-size: 28px;
-  font-weight: 400;
+  font: 500 24px/1.2 var(--soft);
   white-space: nowrap;
 }
 @keyframes tu-drag {

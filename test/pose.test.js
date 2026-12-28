@@ -446,3 +446,35 @@ test('arms do only what arms can: no joint turned too far, no hand through the b
     }
   });
 });
+
+test('between points they walk like anybody: feet close to one line, long quiet steps, no rolling from side to side', () => {
+  const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(5), target: 21 }),
+    memo = [{}, {}],
+    apart = [],
+    roll = [],
+    was = [1, 1];
+  let steps = 0,
+    secs = 0;
+  for (let i = 0; i < 120 * 200; i++) {
+    g.step(1 / 120);
+    g.events.length = 0;
+    if (i % 2) continue;
+    const [q] = g.players.map((p, k) => makePose(p, g, memo[k], 1 / 60)),
+      p = g.players[0],
+      v = Math.hypot(p.vx, p.vz),
+      feet = memo[0].feet;
+    if (g.phase === 'point' && g.now - g.phaseAt > 1.2 && v > 1.2) {
+      const [a, b] = q.feet;
+      apart.push(Math.abs((a.x - b.x) * p.vz - (a.z - b.z) * p.vx) / v);
+      roll.push(Math.abs(q.hips[0].y - q.hips[1].y));
+      steps += feet.filter((f, k) => f.t < was[k]).length;
+      secs += 1 / 60;
+    }
+    feet?.forEach((f, k) => (was[k] = f.t));
+  }
+  const middle = l => l.sort((a, b) => a - b)[l.length >> 1];
+  assert.ok(secs > 10, `${secs} s of walking`);
+  assert.ok(middle(apart) < 0.18, `feet ${middle(apart)} m apart`);
+  assert.ok(middle(roll) < 0.02, `hips roll ${middle(roll)} m`);
+  assert.ok(steps / secs > 1.8 && steps / secs < 3.6, `${steps / secs} steps a second`);
+});

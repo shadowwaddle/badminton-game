@@ -2,108 +2,87 @@
 #menu {
   position: fixed;
   inset: 0;
-  width: auto;
-  padding: max(16px, env(safe-area-inset-top)) 28px max(14px, env(safe-area-inset-bottom))
-    max(28px, env(safe-area-inset-left));
-  background: linear-gradient(90deg, #1b1620f0 0, #1b1620b8 34%, #1b162000 62%);
-  box-shadow: none;
-  font-family: var(--pix);
+  padding: var(--t) 2rem var(--b) max(2rem, calc(env(safe-area-inset-left) + 0.5rem));
+  background:
+    linear-gradient(
+      90deg,
+      rgb(13 32 43 / 0.93) 0,
+      rgb(13 32 43 / 0.84) 28%,
+      rgb(13 32 43 / 0.42) 48%,
+      rgb(13 32 43 / 0) 68%
+    ),
+    linear-gradient(0deg, rgb(13 32 43 / 0.35), rgb(13 32 43 / 0) 40%);
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
 }
 #menu section {
-  width: min(max(400px, 38vw), 100%);
+  width: min(24rem, 100%);
   min-height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-#menu section[hidden] {
-  display: none;
+  animation: fade 0.22s;
 }
 #menu h1 {
-  font-size: clamp(54px, 17vh, 104px);
-  line-height: 0.85;
-}
-#menu h1::after {
-  height: 5px;
-  margin-top: 12px;
-}
-#versus h1 {
-  font-size: clamp(42px, 12vh, 70px);
-}
-#menu h2 {
-  margin: 14px 0 5px;
-  color: var(--mute);
-  font-size: 20px;
-  font-weight: 400;
+  margin: 0 0 clamp(0.6rem, 4vh, 2rem) -0.04em;
+  font-size: var(--t1);
+  font-weight: 330;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
 }
 #menu nav {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin: 16px 0 7px;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
 }
 #menu nav button {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-height: clamp(52px, 15vh, 76px);
-  margin: 0;
-  padding: 0 16px;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: clamp(52px, 15vh, 5rem);
+  padding: 0 1.15rem;
+  background-color: rgb(39 71 84 / 0.86);
+  border-radius: var(--r-l);
+  font-size: 1.45rem;
+  font-weight: 440;
   text-align: left;
-  font-size: clamp(28px, 8vh, 38px);
-  background: #3a2f3bf2;
-  box-shadow: inset 5px 0 0 var(--teal);
-  transition: padding 0.12s;
 }
-#menu nav button:first-child {
-  background: var(--coral);
-  box-shadow: inset 5px 0 0 var(--sand);
-}
-#menu nav button:is(:hover, :focus-visible, :active) {
-  padding-left: 26px;
+#menu nav button.main {
+  background-color: var(--coral);
+  font-weight: 540;
 }
 #menu nav small {
-  margin-left: auto;
-  font-size: 18px;
-  opacity: 0.85;
-}
-#menu .more {
-  display: flex;
-  gap: 7px;
-}
-#menu .more button {
-  flex: 1;
-  min-height: 46px;
   margin: 0;
-  padding: 4px 10px;
-  font-size: 22px;
+  text-align: right;
+  font-size: var(--t6);
 }
-#versus .opts {
-  margin: 0;
+#menu nav .main small {
+  font-weight: 540;
 }
-#versus .opts button {
-  min-height: 50px;
-  font-size: 22px;
+#menu .acts button:not(.main) {
+  background-color: rgb(39 71 84 / 0.7);
 }
-#versus .more {
-  margin-top: 20px;
+#versus h1 {
+  margin-bottom: 0.2em;
+  font-size: clamp(2.6rem, 14vh, 5rem);
+}
+#versus h3 {
+  margin: 0.8rem 0 0.35rem;
+  color: var(--mist);
+  font-weight: 480;
+}
+#versus .seg {
+  background: rgb(8 24 33 / 0.55);
+}
+#versus .acts {
+  margin-top: 1.2rem;
+}
+#versus .acts button {
+  min-height: 52px;
 }
 #versus #play {
-  flex: 2.2;
-  width: auto;
-  min-height: 56px;
-  font-size: 30px;
-}
-#versus #versusBack {
-  min-height: 56px;
-}
-#labBtn[hidden] {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  #menu nav button {
-    transition: none;
-  }
+  flex: 2.4;
+  font-size: 1.35rem;
 }

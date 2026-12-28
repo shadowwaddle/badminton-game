@@ -1,4 +1,4 @@
-import '@fontsource/jersey-10/latin-400.css';
+import '@fontsource-variable/fraunces/soft.css';
 import * as THREE from 'three';
 import { Game, PACE, HOLD } from './game.js';
 import { LEVELS } from './ai.js';
@@ -34,6 +34,7 @@ import './front.css';
 import { moveCamera } from './camera.js';
 import { handle, card } from './effects.js';
 import * as juice from './juice.js';
+import { openSettings, closeSettings, onLearn } from './settings.js';
 import { FX } from './surface.js';
 import { cover, ready } from './loading.js';
 import { KEEP } from './rallies.js';
@@ -97,9 +98,9 @@ const tutorial = initTutorial({
   menu: () => toMenu(),
   quick: () => start(),
   career: () => $('careerBtn').click(),
-  restore: () => juice.openSettings('save'),
+  restore: () => openSettings('save'),
 });
-juice.onLearn(() => tutorial.welcome());
+onLearn(() => tutorial.welcome());
 // Playing a friend, loaded the first time it is asked for. `outer` is whoever the match on screen belongs to.
 let online = null;
 const outer = () => (tutorial.active ? tutorial : online?.active ? online : career);
@@ -195,9 +196,9 @@ $('pads').addEventListener('pointerdown', () => {
   if (S.replay && !S.paused) S.replay = null;
 });
 const SKIP = touchy ? 'Tap to skip' : 'Space to skip',
-  PAUSED = `Paused<small>${touchy ? '' : 'P to carry on, Esc for the menu'}</small>`;
+  PAUSED = `Paused${touchy ? '' : '<small>P to carry on, Esc for the menu</small>'}`;
 function pause(on) {
-  juice.closeSettings();
+  closeSettings();
   touch.clear();
   held.clear();
   fresh.clear();
@@ -538,13 +539,13 @@ function frame(ms) {
       send = rest?.stage === 'held' && rest.owner === 0 && S.game.server !== 0;
     if (!S.callUntil && !S.paused && (send || (rest?.stage === 'down' && rest.owner === 0)))
       hint(
-        `<small>${send ? (touchy ? 'Tap the right side to send it over' : 'Press a shot to send it over') : 'Pick up the shuttle'}</small>`,
+        `<small class="tip">${send ? (touchy ? 'Tap the right side to send it over' : 'Press a shot to send it over') : 'Pick up the shuttle'}</small>`,
       );
     else if (!S.callUntil && !S.paused && S.game.phase === 'serve' && S.game.server === 0 && !me.key)
       hint(
         touchy
-          ? '<small>Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>'
-          : '<small>Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>',
+          ? '<small class="tip">Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>'
+          : '<small class="tip">Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>',
       );
     else if (!S.callUntil && !S.paused) text($('call'), '');
     if (ms > S.meterUntil) $('card').className = '';

@@ -17,7 +17,7 @@ import './online.css';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
   btn = (act, label, cls = '', more = '') => `<button data-do="${act}" class="${cls}" ${more}>${label}</button>`,
-  face = (look, mood = 'happy') => `<img class="on-face" src="${portrait(look, mood)}" alt="">`;
+  face = (look, mood = 'happy') => `<img class="face" src="${portrait(look, mood)}" alt="">`;
 const TROUBLE = {
   nobody: ['No game with that code', 'Check the code, and ask your friend to keep the game open on their screen.'],
   blocked: [
@@ -57,6 +57,7 @@ export function initOnline({ enter, menu }) {
     banner = document.createElement('div'),
     chat = document.createElement('div');
   banner.id = 'on-banner';
+  banner.className = 'toast';
   chat.id = 'on-chat';
   chat.innerHTML = EMOTES.map((t, i) => btn('emote', t, '', `data-i="${i}"`)).join('');
   $('hud').append(banner, chat);
@@ -86,21 +87,22 @@ export function initOnline({ enter, menu }) {
 
   const VIEWS = {
     home: () => `
-      <header><h1>Play a friend</h1>${btn('menu', 'Back')}</header>
+      <header class="head">${btn('menu', 'Back', 'back')}<div><h1>Play a friend</h1></div></header>
       <div class="on-two">
-        <section>${face(lookNow())}
-          <label>Your name<input id="on-name" maxlength="${NAME}" autocomplete="off" enterkeyhint="done" placeholder="Player" value="${esc(mine.name)}"></label>
+        <section class="pane">${face(lookNow())}
+          <label>Your name<input id="on-name" class="field" maxlength="${NAME}" autocomplete="off" enterkeyhint="done" placeholder="Player" value="${esc(mine.name)}"></label>
           ${btn('look', 'Change look')}</section>
-        <section class="on-go">
-          ${btn('create', 'Create game', 'on-main')}
+        <section class="pane on-go">
+          ${btn('create', 'Create game', 'main')}
           <p>or type your friend's code</p>
-          <div class="on-row"><input id="on-code" maxlength="${CODE + 3}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Code" value="${esc(typed)}">${btn('join', 'Join')}</div>
+          <div class="on-row"><input id="on-code" class="field" maxlength="${CODE + 3}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Code" value="${esc(typed)}">${btn('join', 'Join')}</div>
         </section>
       </div>
-      <p class="on-note">Just for fun: evenly matched players, and nothing here touches your career. Your phones talk to each other directly.</p>`,
-    busy: () => `<div class="on-card"><h1>${said}</h1><p>This takes a few seconds.</p>${btn('home', 'Cancel')}</div>`,
+      <p class="note">Just for fun: evenly matched players, and nothing here touches your career. Your phones talk to each other directly.</p>`,
+    busy: () =>
+      `<div class="dialog on-card on-busy"><h1>${said}</h1><p>This takes a few seconds.</p>${btn('home', 'Cancel')}</div>`,
     trouble: () =>
-      `<div class="on-card"><h1>${esc(trouble[0])}</h1><p>${esc(trouble[1])}</p><div class="on-row">${btn('menu', 'Menu')}${btn('home', 'Try again', 'on-main')}</div></div>`,
+      `<div class="dialog on-card"><h1>${esc(trouble[0])}</h1><p>${esc(trouble[1])}</p><div class="on-row">${btn('menu', 'Menu')}${btn('home', 'Try again', 'main')}</div></div>`,
     lobby() {
       const s = session,
         p = s.peer,
@@ -110,16 +112,16 @@ export function initOnline({ enter, menu }) {
         person = (look, name, style, ready) =>
           `${face(look, ready ? 'happy' : 'neutral')}<div><h2>${esc(name)}</h2><p>${STYLES[style].label}, ${heightOf(look.height).cm} cm</p><b class="${ready ? 'on' : ''}">${ready ? 'Ready' : 'Choosing'}</b></div>`;
       return `
-      <header><h1>${p ? 'Get ready' : 'Your game'}</h1><small>Code ${code}</small>${btn('home', 'Leave')}</header>
+      <header class="head">${btn('home', 'Leave', 'back')}<div><h1>${p ? 'Get ready' : 'Your game'}</h1></div><small>Code <b class="score">${code}</b></small></header>
       <div class="on-two">
-        <section>${person(lookNow(), s.me.name, mine.style, s.waiting)}${btn('look', 'Change look')}</section>
+        <section class="pane">${person(lookNow(), s.me.name, mine.style, s.waiting)}${btn('look', 'Change look')}</section>
         ${
           p
-            ? `<section>${person(theirLook(), p.name, p.style, s.asked)}${gone ? '<em>Reconnecting</em>' : ''}</section>`
-            : `<section class="on-code"><strong>${code}</strong><div><p>${said || 'Send this code to your friend.'}</p><div class="on-row">${navigator.share ? btn('share', 'Share') : ''}${btn('copy', 'Copy link')}</div></div></section>`
+            ? `<section class="pane">${person(theirLook(), p.name, p.style, s.asked)}${gone ? '<em>Reconnecting</em>' : ''}</section>`
+            : `<section class="pane on-code"><div><strong>${code}</strong><p>${said || 'Send this code to your friend.'}</p></div><div class="on-ways">${navigator.share ? btn('share', 'Share') : ''}${btn('copy', 'Copy link')}</div></section>`
         }
       </div>
-      <div class="on-row on-pick">${Object.entries(STYLES)
+      <div class="seg on-pick" role="group" aria-label="Style">${Object.entries(STYLES)
         .map(([id, x]) => btn('style', x.label, id === mine.style ? 'on' : '', `data-id="${id}"`))
         .join('')}</div>
       <div class="on-stats"><p>${STYLES[mine.style].note} ${tall.name}, ${tall.cm} cm: ${tall.tag}</p>${Object.entries(
@@ -127,17 +129,17 @@ export function initOnline({ enter, menu }) {
       )
         .map(
           ([k, l]) =>
-            `<span class="${stats[k] > 6 ? 'up' : stats[k] < 6 ? 'down' : ''}">${l} <b>${stats[k]}</b></span>`,
+            `<span class="${stats[k] > 6 ? 'good' : stats[k] < 6 ? 'bad' : ''}">${l} <b>${stats[k]}</b></span>`,
         )
         .join(
           '',
-        )}<span class="${reachOf(mine.look.height) > 6 ? 'up' : reachOf(mine.look.height) < 6 ? 'down' : ''}">Reach <b>${reachOf(mine.look.height)}</b></span></div>
+        )}<span class="${reachOf(mine.look.height) > 6 ? 'good' : reachOf(mine.look.height) < 6 ? 'bad' : ''}">Reach <b>${reachOf(mine.look.height)}</b></span></div>
       <footer>
-        <div class="on-row on-pick">${[11, 21]
+        <div class="seg on-pick" role="group" aria-label="Game length">${[11, 21]
           .map(n => btn('target', `To ${n}`, s.target === n ? 'on' : '', `data-n="${n}" ${s.host ? '' : 'disabled'}`))
           .join('')}</div>
         <small>${s.host ? 'Best of three games' : `${esc(p?.name ?? 'Your friend')} picks the length`}</small>
-        ${p ? btn('ready', s.waiting ? 'Not ready' : 'Ready', s.waiting ? '' : 'on-main') : '<em>Waiting for your friend</em>'}
+        ${p ? btn('ready', s.waiting ? 'Not ready' : 'Ready', s.waiting ? '' : 'main') : '<em>Waiting for your friend</em>'}
       </footer>`;
     },
     result() {
@@ -145,15 +147,15 @@ export function initOnline({ enter, menu }) {
         p = session.peer,
         ended = session.over,
         won = ended ? null : g.wonBy === 0;
-      return `<div class="on-card">
+      return `<div class="dialog on-card">
         <h1>${ended ? `${esc(p?.name ?? 'Your friend')} left` : won ? 'You win' : `${esc(p.name)} wins`}</h1>
-        <div class="on-vs">${face(lookNow(), won === false ? 'sad' : 'happy')}<strong>${g.games[0]} – ${g.games[1]}</strong>${face(theirLook(), won ? 'sad' : 'happy')}</div>
+        <div class="on-vs">${face(lookNow(), won === false ? 'sad' : 'happy')}<strong class="score">${g.games[0]} – ${g.games[1]}</strong>${face(theirLook(), won ? 'sad' : 'happy')}</div>
         <p>${ended ? (g.phase === 'over' ? 'Good game.' : 'The match is yours.') : `Last game ${g.score[0]} – ${g.score[1]}`}</p>
         ${
           ended
-            ? `<div class="on-row">${clipButton()}${btn('menu', 'Menu', 'on-main')}</div>`
-            : `<div class="on-row">${btn('home', 'Leave')}${clipButton()}${btn('lobby', 'Change style')}${btn('ready', session.waiting ? `Waiting for ${esc(p.name)}` : 'Rematch', 'on-main', session.waiting ? 'disabled' : '')}</div>
-        <p class="on-note">${session.asked ? `${esc(p.name)} wants a rematch.` : said}</p>
+            ? `<div class="on-row">${clipButton()}${btn('menu', 'Menu', 'main')}</div>`
+            : `<div class="on-row">${btn('home', 'Leave')}${clipButton()}${btn('lobby', 'Change style')}${btn('ready', session.waiting ? `Waiting for ${esc(p.name)}` : 'Rematch', 'main', session.waiting ? 'disabled' : '')}</div>
+        <p class="note">${session.asked ? `${esc(p.name)} wants a rematch.` : said}</p>
         <div class="on-row on-say">${chat.innerHTML}</div>`
         }</div>`;
     },
@@ -167,6 +169,7 @@ export function initOnline({ enter, menu }) {
     drawn = html;
     const focus = document.activeElement?.id,
       caret = document.activeElement?.selectionStart;
+    el.className = el.dataset.screen === screen && !el.hidden ? '' : 'fresh';
     el.innerHTML = html;
     el.dataset.screen = screen;
     el.hidden = false;
@@ -320,6 +323,7 @@ export function initOnline({ enter, menu }) {
     if (!b) {
       b = document.createElement('div');
       b.id = 'on-bubble';
+      b.className = 'toast';
       $('hud').append(b);
     }
     b.textContent = text;

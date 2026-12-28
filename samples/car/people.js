@@ -1,7 +1,7 @@
 // Somebody sitting in the car: the players' own bodies, posed from a few points, with a face that can blink, talk and change its mind.
 import * as THREE from 'three';
-import { Character } from '../../src/player.js';
-import { drawFace, hex, mix, INK } from '../../src/face.js';
+import { Character } from './retro/player.js';
+import { drawFace, hex, mix, INK } from './retro/face.js';
 import { sizeOf } from '../../src/heights.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),

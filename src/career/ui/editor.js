@@ -7,7 +7,7 @@ import { btn, esc } from './html.js';
 
 export function rail(c, over) {
   const match = career.current(c).t === 'match' && !over;
-  return `<nav class="cr-rail">${btn('edit', over === 'edit' ? 'Done' : 'Edit', 'cr-main')}${btn('toMatch', 'Next match')}${btn('skipWeek', 'Skip week', '', editor.canSkip(c) ? '' : 'disabled')}${
+  return `<nav class="cr-rail">${btn('edit', over === 'edit' ? 'Done' : 'Edit', 'main')}${btn('toMatch', 'Next match')}${btn('skipWeek', 'Skip week', '', editor.canSkip(c) ? '' : 'disabled')}${
     match ? btn('settle', 'Win', '', 'data-won="1"') + btn('settle', 'Lose') : ''
   }</nav>`;
 }
@@ -21,7 +21,7 @@ export function panel(c, ui, hasCareer) {
     place = ui.place ?? here,
     spot = editor.PLACES.find(p => p.id === place),
     weeks = career.chapterFor(spot.ch, spot.path ?? c.path ?? 'academy').weeks;
-  return `<section class="cr-panel cr-body cr-editor">
+  return `<section class="pane cr-body cr-editor">
     <h3>Go to</h3>
     <div class="cr-chips">${editor.PLACES.map(p => pick('place', p.id === place, p.label, `data-key="${p.id}"`)).join('')}${btn('cross', 'Crossroads')}${btn('choice', 'Trait choice')}${btn('toFinal', 'Next final')}${btn('toDecider', 'One game each')}</div>
     <div class="cr-chips cr-weeks">${weeks
@@ -67,7 +67,7 @@ export function panel(c, ui, hasCareer) {
       .join('')}</div>
     <h3>Start again</h3>
     <div class="cr-chips">${btn('copy', 'Copy my real career', '', hasCareer ? '' : 'disabled')}${btn('fresh', 'New test career')}</div>
-    <p class="cr-note">The editor has its own save. Your real career is never changed.</p>
+    <p class="note">The editor has its own save. Your real career is never changed.</p>
   </section>`;
 }
 

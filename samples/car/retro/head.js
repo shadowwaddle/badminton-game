@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { FRINGE } from './hair.js';
 import { trinkets } from './wear.js';
-import { BARE } from './looks.js';
+import { BARE } from '../../../src/looks.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   rad = Math.PI / 180,

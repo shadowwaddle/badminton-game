@@ -1,6 +1,6 @@
 # Feather
 
-A pixel-art badminton game for phones. Left thumb runs, right thumb plays the shot.
+A badminton game for phones, drawn like a serious animated film. Left thumb runs, right thumb plays the shot.
 
 **Play it:** https://shadowwaddle.github.io/badminton-game/ (hold the phone sideways)
 
@@ -212,35 +212,33 @@ The menu has an **Editor** button while developing (`npm run dev`). A published 
 
 ## How the code is laid out
 
-| Files in `src/`                           | Job                                                                                                                                      |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `game.js`, `physics.js`, `between.js`     | Rules, movement, shuttle flight, between points. No graphics                                                                             |
-| `traits.js`                               | The seven traits: what each gives and costs                                                                                              |
-| `stats.js`                                | What each stat from 1 to 10 does to a player                                                                                             |
-| `career/`                                 | Career: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens |
-| `looks.js`, `maker.js`                    | Every choice of face, hair and kit; the character maker                                                                                  |
-| `face.js`                                 | The anime face, drawn once for the head on court and the portraits                                                                       |
-| `online/`                                 | Playing a friend: `netgame.js` the match, `wire.js` messages and clock, `session.js` lobby, `peer.js` connection, `ui.js` screens        |
-| `portrait.js`                             | The drawn faces                                                                                                                          |
-| `hair.js`                                 | Drawn hair for the portraits, and the fringes that the head on court shares                                                              |
-| `wear.js`                                 | Clothes with a shape of their own: skirts, collars, wristbands, bows, earrings                                                           |
-| `ai.js`                                   | Computer opponents                                                                                                                       |
-| `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                         |
-| `body.js`                                 | The builds: how thick every part of the body is, and the clothes over it                                                                 |
-| `player.js`, `head.js`, `skin.js`         | The body that follows those joints: shapes, face and hair, painted kit                                                                   |
-| `themes.js`                               | The six arenas: school, club, college, academy, national, world                                                                          |
-| `art/retro-players/`                      | The supplied models the players are based on                                                                                             |
-| `scene.js`, `room.js`                     | Court, hall, crowd                                                                                                                       |
-| `surface.js`, `picture.js`                | Materials, reflections, glow, automatic quality                                                                                          |
-| `touch.js`                                | Thumb controls                                                                                                                           |
-| `audio.js`, `strings.js`, `crowd.js`      | Sound, all generated in code; the people in the hall: their voices, and what they do at a smash, a save, a point, by size of hall        |
-| `effects.js`, `juice.js`                  | What you see, hear and feel when something happens, and its settings. Juice goes here                                                    |
-| `juice-logic.js`                          | The sums behind the effects (streaks, volume, match point), tested without graphics                                                      |
-| `camera.js`, `stage.js`                   | Camera; renderer, hall and picture quality                                                                                               |
-| `tutorial/`, `front.css`                  | The first visit and the lessons (`lessons.js` has the rules, `ui.js` the screens); the front page                                        |
-| `save.js`, `state.js`                     | Saved progress; what the current match is doing                                                                                          |
-| `backup.js`, `safe.js`                    | The backup code; the Save page and the Home Screen card                                                                                  |
-| `main.js`                                 | Ties it together: match loop, menu, keyboard                                                                                             |
+| Files in `src/`                           | Job                                                                                                                                                                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game.js`, `physics.js`, `between.js`     | Rules, movement, shuttle flight, between points. No graphics                                                                                                                                                                            |
+| `traits.js`                               | The seven traits: what each gives and costs                                                                                                                                                                                             |
+| `stats.js`                                | What each stat from 1 to 10 does to a player                                                                                                                                                                                            |
+| `career/`                                 | Career: `data/` is the story (chapters, people, events, messages), the files beside it are the rules (no graphics), `ui/` is the screens                                                                                                |
+| `looks.js`, `maker.js`                    | Every choice of face, hair and kit; the character maker                                                                                                                                                                                 |
+| `online/`                                 | Playing a friend: `netgame.js` the match, `wire.js` messages and clock, `session.js` lobby, `peer.js` connection, `ui.js` screens                                                                                                       |
+| `portrait.js`                             | The portraits: the same figures as on court, photographed in a small studio                                                                                                                                                             |
+| `ai.js`                                   | Computer opponents                                                                                                                                                                                                                      |
+| `character.js`, `strokes.js`, `shapes.js` | Player poses; the stroke bank: every shot in five playing styles                                                                                                                                                                        |
+| `people/`                                 | The figures: `figure.js` puts body, clothes and hair together, `bones.js` the skeleton at rest, `paint.js` the drawn face, `draw.js` light, ink lines and hair, `wardrobe.js` and `print.js` the kit, `gear.js` racket and small things |
+| `player.js`                               | The body that follows those joints                                                                                                                                                                                                      |
+| `public/people/`, `tools/people/`         | The shapes of bodies, clothes and hair, and the Python scripts that make them (from the free MakeHuman data)                                                                                                                            |
+| `themes.js`                               | The six arenas: school, club, college, academy, national, world                                                                                                                                                                         |
+| `scene.js`, `room.js`                     | Court, hall, crowd                                                                                                                                                                                                                      |
+| `surface.js`, `picture.js`                | Materials, reflections, glow, automatic quality                                                                                                                                                                                         |
+| `graphics.js`, `settings.js`              | Graphics presets and floor finish; the Settings page                                                                                                                                                                                    |
+| `touch.js`                                | Thumb controls                                                                                                                                                                                                                          |
+| `audio.js`, `strings.js`, `crowd.js`      | Sound, all generated in code; the people in the hall: their voices, and what they do at a smash, a save, a point, by size of hall                                                                                                       |
+| `effects.js`, `juice.js`                  | What you see, hear and feel when something happens, and its settings. Juice goes here                                                                                                                                                   |
+| `juice-logic.js`                          | The sums behind the effects (streaks, volume, match point), tested without graphics                                                                                                                                                     |
+| `camera.js`, `stage.js`                   | Camera; renderer, hall and picture quality                                                                                                                                                                                              |
+| `tutorial/`, `front.css`                  | The first visit and the lessons (`lessons.js` has the rules, `ui.js` the screens); the front page                                                                                                                                       |
+| `save.js`, `state.js`                     | Saved progress; what the current match is doing                                                                                                                                                                                         |
+| `backup.js`, `safe.js`                    | The backup code; the Save page and the Home Screen card                                                                                                                                                                                 |
+| `main.js`                                 | Ties it together: match loop, menu, keyboard                                                                                                                                                                                            |
 
 Rules stay separate from graphics. That is what lets the tests, the simulations and online play work, so please keep it that way.
 

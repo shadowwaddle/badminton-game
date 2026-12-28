@@ -1,183 +1,171 @@
-/* The character maker: choices on the left, the player on court on the right. */
+/* The character maker: choices on the left, the player on court on the right. The camera (camera.js) keeps the player in the middle of what is left free. */
 #maker {
   position: fixed;
   inset: 0;
   z-index: 30;
   pointer-events: none;
-  font-family: var(--pix);
-  font-size: 18px;
-}
-#maker[hidden] {
-  display: none;
 }
 .mk-panel {
   pointer-events: auto;
   position: absolute;
   inset: 0 auto 0 0;
-  width: 62%;
-  box-sizing: border-box;
-  padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)) var(--l);
-  background: #12152ef0;
-  box-shadow: 3px 0 0 var(--coral);
+  width: 58%;
+  padding: var(--t) 0.9rem 0 var(--l);
+  border-radius: 0 28px 24px 0 / 0 26px 30px 0;
+  background: var(--pane);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
-#maker button {
-  font: 400 18px/1 var(--pix);
-  min-height: 44px;
-  padding: 4px 11px;
-  text-transform: uppercase;
+#maker.fresh .mk-panel {
+  animation-name: slide;
 }
-#maker header,
-#maker nav {
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+#maker header {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 0.4rem;
   flex: none;
 }
-#maker nav button {
+#maker header :is(input, h2) {
   flex: 1;
 }
-#maker header input {
-  flex: 1;
-  min-width: 60px;
-  border: 0;
-  border-radius: 8px;
-  padding: 4px 10px;
-  background: #272c5c;
-  color: var(--paper);
-  font: 400 21px var(--pix);
-  user-select: text;
-  -webkit-user-select: text;
+#maker header button {
+  flex: none;
+  padding-inline: clamp(0.55rem, 1.5vw, 1rem);
 }
-#maker header button:first-child {
-  margin-right: auto;
+#maker nav {
+  flex: none;
 }
-#maker .mk-main {
-  background: var(--coral);
-  color: #fff;
-}
-#maker nav .on {
-  background: var(--paper);
-  color: #12152e;
-}
-/* the drawn portrait, the one shown in the career and on match cards */
 .mk-face {
   position: absolute;
-  right: max(10px, env(safe-area-inset-right));
-  bottom: max(10px, env(safe-area-inset-bottom));
-  width: min(29vh, 14vw);
-  aspect-ratio: 1;
-  border-radius: 10px;
-  box-shadow: 0 0 0 3px var(--coral);
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(26vh, 11vw);
+  border-radius: var(--r-l);
+  box-shadow: 0 0 0 3px var(--foam);
 }
 .mk-list {
   flex: 1;
   min-height: 0;
+  margin-right: -0.4rem;
+  padding: 0.1rem 0.4rem max(1rem, env(safe-area-inset-bottom)) 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.mk-row h3 {
+  margin: 0.7rem 0 0.35rem;
+  color: var(--mist);
+  font-weight: 480;
+}
+.mk-row:first-child h3 {
+  margin-top: 0.2rem;
+}
+.mk-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  gap: 0.35rem;
+}
+.mk-opts button {
+  padding-inline: 0.3rem;
+  font-size: 1rem;
+}
+/* colours: the colour itself is the button */
+.mk-dots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.3rem 0.35rem;
+  justify-items: center;
+}
+.mk-dots button {
+  position: relative;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+}
+.mk-dots button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 48% 52% 47% 53% / 53% 47% 52% 48%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(251 244 228 / 0.32);
+}
+.mk-dots button.on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2.5px var(--foam);
+}
+/* ready-made outfits */
+.mk-fits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+  gap: 0.4rem;
+}
+.mk-fits button {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 3px;
-}
-.mk-row {
-  display: flex;
-  gap: 8px;
-  flex: none;
-}
-.mk-row > span {
-  width: 62px;
-  flex: none;
-  padding-top: 13px;
-  color: var(--mute);
-}
-.mk-row > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   align-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0.2rem 0.5rem;
+  background-color: var(--well);
+  font-size: 0.95rem;
 }
-.mk-row b {
-  min-width: 34px;
+.mk-fits button.on {
+  background-color: var(--foam);
+}
+.mk-fits svg {
+  height: 3.9rem;
+}
+.mk-count {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.mk-count b {
+  min-width: 3.4rem;
   text-align: center;
-  font-size: 26px;
-  font-weight: 400;
-  color: var(--sand);
-}
-#maker .mk-row .on {
-  box-shadow: 0 0 0 3px var(--sand);
-}
-#maker .mk-dot {
-  width: 40px;
-  min-height: 40px;
-  padding: 0;
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px #fff6;
-}
-
-/* a ready-made outfit: its colours, then its name */
-#maker .mk-fit {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.mk-fit i {
-  width: 20px;
-  height: 24px;
-  border-radius: 5px;
-  background: linear-gradient(var(--a) 0 48%, var(--b) 48% 60%, var(--c) 60%);
+  font-size: 1.9rem;
 }
 
 /* what the chosen height is worth on court */
-.mk-row .mk-tall {
-  width: 100%;
-  box-sizing: border-box;
+.mk-tall {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px 18px;
-  padding: 8px 12px 10px;
-  border-radius: 10px;
-  background: #1c2148;
+  gap: 0.35rem 1.2rem;
+  margin-top: 0.45rem;
+  padding: 0.6rem 0.8rem 0.7rem;
+  border-radius: var(--r-m);
+  background: var(--well);
 }
-.mk-tall p,
-.mk-tall small {
+.mk-tall p {
   grid-column: 1 / -1;
-  margin: 0;
-  line-height: 1.05;
-}
-.mk-tall em {
-  color: var(--sand);
-  font-style: normal;
-}
-.mk-tall small {
-  color: var(--mute);
-  font-size: 16px;
 }
 .mk-tall span {
-  display: flex;
+  display: grid;
+  grid-template-columns: 4.6rem 1fr 2.2rem;
   align-items: center;
-  gap: 8px;
+  gap: 0.4rem;
+  font-size: var(--t6);
 }
-.mk-tall i {
-  flex: 1;
-  height: 8px;
-  margin-left: auto;
-  max-width: 110px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, currentColor calc(var(--n) * 10%), #ffffff22 0);
+.mk-tall .meter {
+  --fill: currentColor;
 }
-.mk-row .mk-tall b {
-  min-width: 26px;
-  font-size: 20px;
+.mk-tall b {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#maker .seg small {
+  display: inline;
+  margin-left: 0.2rem;
+  font-size: 0.72em;
   color: inherit;
-}
-.mk-tall .up {
-  color: var(--mint);
-}
-.mk-tall .down {
-  color: var(--sand);
-}
-#maker .mk-row button:disabled {
-  opacity: 0.35;
 }

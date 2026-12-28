@@ -124,7 +124,7 @@ export function tidy(g, dt, input) {
           dx = to.x - p.x,
           dz = to.z - p.z,
           l = Math.hypot(dx, dz),
-          v = Math.min(r.hurry || l > 3 || since > 6 ? 2.9 : 1.9, l * 3.5);
+          v = Math.min(r.hurry || since > 6 ? 2.9 : l > 3 ? 2.3 : 1.6, l * 3.5); // a walk, and a jog only if they are in a hurry
         if (l > (fetch ? 0.3 : 0.12)) {
           tx = (dx / l) * v;
           tz = (dz / l) * v;
@@ -146,7 +146,7 @@ export function tidy(g, dt, input) {
     if (mine && r.stage === 'held' && p !== server) {
       // to send it over: wait for the server to be there, but not for ever
       const wait = g.now - r.at;
-      if (wait > (g.cpu[p.index] ? 0.4 : 1.1) && (home(server) < 0.8 || wait > 2.6)) feed(g, p);
+      if (wait > (g.cpu[p.index] ? 0.4 : 1.1) && ((home(server) < 0.8 && Math.abs(p.x) < 3) || wait > 2.6)) feed(g, p); // and not from beside the stands
     }
   }
   if (since > 16) {

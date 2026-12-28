@@ -165,29 +165,26 @@ function chair() {
   m.rotation.y = CHAIR.turn;
   return m;
 }
-// The coach. Drawn plainly, once a frame at most: no ink, no shadow cast, no picture in the floor. Poses only change now and then.
+// The coach. Across the court drawn plainly: no ink, no shadow cast, no picture in the floor. Poses only change now and then.
 export class Coach {
   constructor(scene, look) {
     this.scene = scene;
     this.who = JSON.stringify(look);
-    this.man = new Character(scene, look);
+    // leggings under a skirt or a dress, for sitting in it
+    const skirt = look.top === 'dress' || ['skirt', 'mini', 'tiered'].includes(look.bottom);
+    this.man = new Character(scene, skirt ? { ...look, bottom: 'layered' } : look, { empty: true });
     this.man.racket.visible = this.man.ink.visible = false;
     this.man.group.traverse(o => {
       o.castShadow = false;
       o.layers.set(0);
     });
-    // across the court a simple material does; close up, in the break, the real one
-    const { body } = this.man;
-    this.fine = body.material;
-    this.plain = new THREE.MeshLambertMaterial({ map: this.fine.map, side: THREE.DoubleSide });
     scene.add((this.chair = chair()));
     this.sit(CHAIR);
   }
   sit(at) {
-    const { body } = this.man,
-      far = at === CHAIR;
-    body.material = far ? this.plain : this.fine;
-    body.receiveShadow = !far;
+    const near = at !== CHAIR; // close by, in the break
+    this.man.body.receiveShadow = this.man.ink.visible = near;
+    this.man.body.material.needsUpdate = true;
     this.body = new Body(at);
     this.mood = 'watch';
     this.until = 0;
@@ -212,8 +209,6 @@ export class Coach {
     this.wait = 0;
   }
   dispose() {
-    this.man.body.material = this.fine;
-    this.plain.dispose();
     this.chair.removeFromParent();
     this.chair.geometry.dispose();
     this.chair.material.dispose();

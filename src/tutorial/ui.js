@@ -28,7 +28,7 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
   $('hud').append(panel, thumb);
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(0.8, 1, 48),
-    new THREE.MeshBasicMaterial({ color: 0xffc15e, transparent: true, opacity: 0.95, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xecd3a1, transparent: true, opacity: 0.95, depthWrite: false }),
   );
   marker.rotation.x = -Math.PI / 2;
   marker.renderOrder = 3;
@@ -45,15 +45,16 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
   };
   show(false);
 
+  el.className = 'over';
   function screen(html) {
     card = true;
-    el.innerHTML = `<div class="tu-card">${html}</div>`;
+    el.innerHTML = `<div class="dialog">${html}</div>`;
     el.hidden = false;
     $('menu').hidden = true;
   }
   const speaks = (title, text, buttons, mood = 'neutral') =>
     screen(
-      `<div class="tu-coach"><img src="${portrait(COACH.look, mood)}" alt=""><div><h1>${title}</h1><p>${text}</p></div></div><div class="tu-row">${buttons}</div>`,
+      `<div class="tu-coach"><img class="face" src="${portrait(COACH.look, mood)}" alt=""><div><h1>${title}</h1><p>${text}</p></div></div><div class="acts">${buttons}</div>`,
     );
   function close() {
     card = false;
@@ -85,7 +86,7 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
       speaks(
         `${name === 'You' ? 'Right' : esc(name)}. I am ${COACH.name}`,
         'I will show you how it works, one thing at a time. It takes about three minutes.',
-        `${btn('skip', 'I know how to play')}${btn('start', 'Show me', 'tu-main')}`,
+        `${btn('skip', 'I know how to play')}${btn('start', 'Show me', 'main')}`,
       );
     },
     start: () => lessons('First lessons', LESSONS),
@@ -156,7 +157,7 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
       basics
         ? 'Remember: after every shot, back to the middle. The rest is practice. I also know three tricks, if you want them.'
         : 'Use them when they do not expect it. That is the whole idea.',
-      `${btn('menu', 'Menu')}${basics ? btn('tricks', 'Three tricks') : ''}${btn('quick', 'Exhibition')}${btn('career', save.career ? 'Career' : 'Start a career', 'tu-main')}`,
+      `${btn('menu', 'Menu')}${basics ? btn('tricks', 'Three tricks') : ''}${btn('quick', 'Exhibition')}${btn('career', save.career ? 'Career' : 'Start a career', 'main')}`,
       'happy',
     );
   }
@@ -166,7 +167,7 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
       hint = l.hint?.[way],
       text = t.wait !== null && t.note ? t.note : t.misses && hint ? hint : l.say[way],
       dots = Array.from({ length: l.need }, (_, i) => `<i class="${i < t.count ? 'on' : ''}"></i>`).join(''),
-      html = `<img src="${portrait(COACH.look, t.wait !== null && t.ok ? 'happy' : 'neutral')}" alt=""><div><small>${t.at + 1}/${t.lessons.length} · ${l.title} <span>${dots}</span></small><p class="${t.wait !== null && t.note ? (t.ok ? 'good' : 'bad') : ''}">${text}</p></div>${btn('step', 'Skip')}`;
+      html = `<img class="face" src="${portrait(COACH.look, t.wait !== null && t.ok ? 'happy' : 'neutral')}" alt=""><div><small>${t.at + 1}/${t.lessons.length} · ${l.title} <span>${dots}</span></small><p class="${t.wait !== null && t.note ? (t.ok ? 'good' : 'bad') : ''}">${text}</p></div>${btn('step', 'Skip')}`;
     if (html !== drawn) panel.innerHTML = drawn = html;
   }
   // The thumb that shows the movement, out of the way as soon as a real one is down.
@@ -189,7 +190,7 @@ export function initTutorial({ enter, menu, quick, career, restore }) {
     welcome() {
       if (me()) return DO.ready();
       screen(
-        `<h1>Welcome to Feather</h1><p>First, make your player: the face, the hair, the kit. Then a coach shows you how to play.</p><div class="tu-row">${btn('code', 'I have a backup code')}${btn('make', 'Make your player', 'tu-main')}</div>`,
+        `<h1>Welcome to Feather</h1><p>First, make your player: the face, the hair, the kit. Then a coach shows you how to play.</p><div class="acts">${btn('code', 'I have a backup code')}${btn('make', 'Make your player', 'main')}</div>`,
       );
     },
     get active() {

@@ -1,200 +1,295 @@
-// The court and everything that moves on it: net, shadows, dust and the shuttle. The hall around it is in room.js.
+// The court and everything that moves on it: floor, light, net, contact shadows, dust and the shuttle. The hall around it is in room.js.
 import * as THREE from 'three';
 import { COURT } from './physics.js';
-import { tint, merge, box, turned } from './shapes.js';
-import { ROOM, MAT, paint, floorTexture, matTexture, buildRoom, buildCrowd, setPlace } from './room.js';
-import { floorSurface, cloth } from './surface.js';
+import { tint, merge, turned } from './shapes.js';
+import { paint, buildRoom, buildCrowd, buildCourtside, netShape, setPlace } from './room.js';
+import { HALL, FX, SUN, floorPaint, netPaint, brushPaint, puffPaint, FLOORS } from './surface.js';
 import { MIRRORED } from './picture.js';
 import { THEMES } from './themes.js';
 
-export function buildHall(scene) {
-  scene.background = new THREE.Color(0x4a565c);
-  const sky = new THREE.HemisphereLight(0xf6faff, 0x84908c, 1.3);
-  sky.layers.enable(MIRRORED);
-  scene.add(sky); // the mat throws a little green back up
-  const key = new THREE.DirectionalLight(0xfff4e4, 2.3);
-  key.layers.enable(MIRRORED);
-  key.position.set(4, 13, 5.5);
-  key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -5.5, right: 5.5, top: 9, bottom: -9, near: 2, far: 26 });
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.bias = -0.0012;
-  key.shadow.normalBias = 0.012;
-  key.shadow.radius = 4.5;
-  scene.add(key);
-  let place = 'club',
-    room,
-    crowd;
-  const build = kind => {
-    const look = setPlace(kind);
-    room = new THREE.Group();
-    scene.add(room);
-    buildRoom(room);
-    crowd = buildCrowd(room);
-    key.color.set(look.key[0]);
-    key.intensity = look.key[1];
-    sky.color.set(look.sky[0]);
-    sky.groundColor.set(look.sky[1]);
-    sky.intensity = look.sky[2];
-    return look;
-  };
-  build(place);
-  const lay = (geo, mat, y, z = 0) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(0, y, z);
-    scene.add(m);
-    return m;
-  };
-  const floor = lay(
-    new THREE.PlaneGeometry(ROOM.x * 2, ROOM.front - ROOM.back),
-    floorSurface(floorTexture(), true),
-    0,
-    (ROOM.front + ROOM.back) / 2,
-  );
-  const mat = lay(new THREE.PlaneGeometry(...MAT), floorSurface(matTexture(), false), 0.004);
-  const shade = lay(
-    new THREE.PlaneGeometry(12, 17),
-    new THREE.ShadowMaterial({ color: 0x04201c, opacity: 0.4 }),
-    0.012,
-  );
-  shade.receiveShadow = true;
-  shade.renderOrder = 3;
-  const lines = [],
-    rule = (w, d, x, z) => lines.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0.01, z));
-  for (const x of [-1, 1]) {
-    rule(0.045, 13.4, x * 3.03, 0);
-    rule(0.045, 13.4, x * 2.57, 0);
-    rule(6.1, 0.045, 0, x * 6.68);
-    rule(6.1, 0.045, 0, x * 5.92);
-    rule(6.1, 0.045, 0, x * 2);
-    rule(0.045, 4.7, 0, x * 4.34);
-  }
-  const chalk = new THREE.Mesh(
-    merge(lines),
-    new THREE.MeshBasicMaterial({ color: 0xf4f8f2, transparent: true, opacity: 0.92, depthWrite: false }),
-  );
-  chalk.renderOrder = 2;
-  scene.add(chalk);
+const C = h => new THREE.Color(h),
+  css = c => `#${c.toString(16).padStart(6, '0')}`,
+  FONT = '"Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  MOODS = { key: HALL.uKey, far: HALL.uFar, pane: HALL.uPane, lamp: HALL.uLamp };
 
-  // Net and posts
-  const cord = paint(
-    64,
-    64,
-    (g, w) => {
-      g.fillStyle = '#14202630';
-      g.fillRect(0, 0, w, w);
-      g.fillStyle = '#1c262ce0';
-      for (let k = 0; k < w; k += 16) {
-        g.fillRect(k, 0, 2, w);
-        g.fillRect(0, k, w, 2);
-        g.fillRect(k - 0.5, k - 0.5, 3, 3);
-      }
-      for (let a = 0; a < w; a += 16) for (let b = 0; b < w; b += 16) g.fillRect(a - 0.5, b - 0.5, 3, 3);
+export function buildHall(scene) {
+  scene.background = C(0x1b2a36);
+  const sky = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
+  sky.layers.enable(MIRRORED);
+  scene.add(sky);
+  const key = new THREE.DirectionalLight(0xffffff, 2);
+  key.layers.enable(MIRRORED);
+  key.position.copy(SUN).multiplyScalar(14);
+  key.castShadow = true;
+  aimShadow(key);
+  scene.add(key);
+  FX.from = SUN;
+
+  // ---- floor: one shape for boards, mat, lines, shadows, sun and mirror image
+  const words = paint(1024, 128, () => {}, { repeat: false }),
+    look = {
+      uShade: { value: C(0xffffff) },
+      uBoards: { value: C(0) },
+      uIn: { value: C(0) },
+      uOut: { value: C(0) },
+      uNext: { value: C(0) },
+      uGym: { value: C(0) },
+      uInkOn: { value: C(0) },
+      uRoom: { value: new THREE.Vector2() },
+      uWindow: { value: new THREE.Vector4() },
+      uWood: { value: 0 },
+      uHasNext: { value: 0 },
+      uHasGym: { value: 0 },
+      uWords: { value: words },
     },
-    { soft: true, hd: 2 },
+    floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), floorPaint(look));
+  floor.receiveShadow = true;
+  scene.add(floor);
+  function lay() {
+    const { x, back, front, eave } = T.room;
+    floor.scale.set(2 * x, 1, front - back);
+    floor.position.z = (front + back) / 2;
+    look.uRoom.value.set(x, Math.min(front, -back));
+    look.uBoards.value.set(T.floor);
+    look.uIn.value.set(T.mat.in);
+    look.uOut.value.set(T.mat.out);
+    look.uInkOn.value.set(T.mat.ink);
+    look.uNext.value.set(T.next ?? 0);
+    look.uGym.value.set(T.gym ?? 0);
+    look.uWood.value = T.mat.wood ? 1 : 0;
+    look.uHasNext.value = T.next ? 1 : 0;
+    look.uHasGym.value = T.gym ? 1 : 0;
+    // the sun comes down so that it lies on the left half of the court, however wide the hall is
+    const y = eave - 2.05;
+    look.uWindow.value.set(T.sun ? x : 0, y, y + 1.3, ((y + 0.65) * 0.62) / (x - 2.9));
+    const g = words.image.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 1024, 128);
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `700 74px ${FONT}`;
+    if ('letterSpacing' in g) g.letterSpacing = '9px';
+    g.fillText(T.mat.text, 512, 68, 900);
+    words.needsUpdate = true;
+  }
+
+  // ---- the board on the wall that keeps the score
+  const board = paint(1024, 430, () => {}, { repeat: false });
+  board.anisotropy = 8;
+  const tally = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 0.42),
+    new THREE.MeshBasicMaterial({ map: board, toneMapped: true }),
   );
-  cord.repeat.set(24, 3);
-  const net = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.1, 0.74),
-    new THREE.MeshBasicMaterial({ map: cord, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
-  );
+  tally.layers.enable(MIRRORED);
+  scene.add(tally);
+  let shown = '',
+    told = [];
+  function score(a = null, b = null, one = '', two = '') {
+    told = [a, b, one, two];
+    const now = [place, a, b, one, two].join();
+    if (now === shown) return;
+    shown = now;
+    const g = board.image.getContext('2d'),
+      line = (text, x, y, size, colour, room, font = FONT) => {
+        g.font = `700 ${size}px ${font}`;
+        g.fillStyle = colour;
+        g.fillText(text, x, y, room);
+      };
+    g.fillStyle = '#10222c';
+    g.fillRect(0, 0, 1024, 430);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const top = T.score.title ? 74 : 20;
+    if (T.score.title) {
+      if ('letterSpacing' in g) g.letterSpacing = '6px';
+      line(T.score.title, 512, 46, a === null ? 60 : 42, '#8fd0cf', 960);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+    }
+    if (a === null) {
+      // nobody plays: the badge of the house
+      g.strokeStyle = g.fillStyle = '#f6efdf';
+      g.lineWidth = 13;
+      g.lineJoin = 'round';
+      const m = (430 + top) / 2;
+      g.beginPath();
+      (g.moveTo(484, m + 62), g.lineTo(424, m - 98), g.lineTo(600, m - 98), g.lineTo(540, m + 62));
+      (g.moveTo(502, m + 62), g.lineTo(482, m - 98), g.moveTo(522, m + 62), g.lineTo(542, m - 98));
+      (g.moveTo(454, m - 20), g.lineTo(570, m - 20));
+      g.stroke();
+      g.beginPath();
+      g.arc(512, m + 72, 32, 0, Math.PI);
+      g.fill();
+    } else {
+      const size = 430 - top;
+      line(one.toUpperCase(), 270, top + size * 0.15, 58, '#f6efdf', 440);
+      line(two.toUpperCase(), 754, top + size * 0.15, 58, '#f6efdf', 440);
+      line(a, 270, top + size * 0.61, size * 0.68, '#ff9a72', 440, 'ui-monospace, Menlo, Consolas, monospace');
+      line(b, 754, top + size * 0.61, size * 0.68, '#ff9a72', 440, 'ui-monospace, Menlo, Consolas, monospace');
+      for (const y of [0.47, 0.72]) g.fillRect(499, top + size * y, 26, 26);
+    }
+    board.needsUpdate = true;
+  }
+
+  // ---- net
+  const net = new THREE.Mesh(netShape(6.1, 0.74), netPaint());
   net.position.y = COURT.netH - 0.39;
   net.renderOrder = 4;
-  scene.add(net);
-  const solid = cloth(null, { kind: 'hard' }),
-    posts = [box(6.12, 0.075, 0.025, 0xffffff, 0, COURT.netH - 0.035, 0)];
-  for (const s of [-1, 1])
-    posts.push(
-      turned(
-        [
-          [0.04, 0, 0xf2f5f3],
-          [0.034, 0.1],
-          [0.032, 1.46],
-          [0.037, 1.47, 0xd8433f],
-          [0.037, 1.53],
-          [0.012, 1.55],
-        ],
-        20,
-      ).translate(s * 3.09, 0, 0),
-      turned(
-        [
-          [0.25, 0, 0x26383f],
-          [0.25, 0.05],
-          [0.21, 0.1],
-          [0.06, 0.13],
-          [0.045, 0.22, 0xd8433f],
-          [0.04, 0.24],
-        ],
-        28,
-      ).translate(s * 3.16, 0, 0),
-    );
-  const frame = new THREE.Mesh(merge(posts), solid);
-  frame.castShadow = true;
-  frame.layers.enable(MIRRORED);
   net.layers.enable(MIRRORED);
-  scene.add(frame);
+  scene.add(net);
+
+  // ---- places
+  let T = THEMES.club,
+    place = '',
+    room = null,
+    crowd,
+    share = 1,
+    wild = 0,
+    aim = 0;
+  const wants = { shadows: 'soft', crowd: 'full', glow: 'on', floor: 'satin' },
+    from = {},
+    to = {};
+  function light() {
+    for (const k in MOODS) MOODS[k].value.lerpColors(from[k], to[k], wild);
+    HALL.uWild.value = wild;
+    look.uShade.value.lerpColors(from.shade, to.shade, wild);
+    // What is in shade gets the sky, what is in the light gets both: together exactly the two tones of this place.
+    sky.color.copy(look.uShade.value);
+    sky.groundColor.copy(sky.color).multiplyScalar(0.86);
+    sky.intensity = Math.PI;
+    key.color.lerpColors(from.lit, to.lit, wild).sub(sky.color);
+    key.intensity = Math.PI;
+    scene.environmentIntensity = 0.5 - 0.25 * wild;
+  }
+  function build(kind) {
+    T = setPlace(kind);
+    place = kind;
+    room = new THREE.Group();
+    scene.add(room);
+    const { glow } = buildRoom(room, COURT.netH);
+    room.add(buildCourtside());
+    crowd = buildCrowd(room);
+    room.glow = glow;
+    for (const k in T.mood.calm) ((from[k] = C(T.mood.calm[k])), (to[k] = C(T.mood.wild[k])));
+    HALL.uReach.value.set(T.next ? 3.4 : 2.6, 5.8);
+    const { x, y, w } = T.score;
+    tally.scale.set(w, w, 1);
+    tally.position.set(x, y, T.room.back + 0.19);
+    lay();
+    score(...told);
+    light();
+    apply();
+  }
+  function apply() {
+    crowd.fill(share * (wants.crowd === 'few' ? 0.45 : 1));
+    room.glow.visible = wants.glow !== 'off';
+    HALL.uShine.value.set(...FLOORS[wants.floor].shine);
+    const [w, h, soft] = { simple: [512, 768, 1], soft: [1152, 1664, 1.5], sharp: [2048, 3072, 1.2] }[wants.shadows];
+    key.castShadow = wants.shadows !== 'simple';
+    Contact.alone = !key.castShadow;
+    key.shadow.radius = soft;
+    if (key.shadow.mapSize.x !== w) {
+      key.shadow.mapSize.set(w, h);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+    }
+  }
+  build('club');
   let cheer = 0,
     asked; // the last place asked for
   return {
     now: () => asked,
     // Go somewhere else: { kind, crowd }. The kinds are in themes.js. No argument: the club, as it was built.
     venue(where) {
-      const { kind = 'club', crowd: share } = where ?? {};
+      const kind = THEMES[where?.kind] ? where.kind : 'club';
       asked = where;
       if (kind !== place) {
-        place = kind;
         room.removeFromParent();
         room.traverse(o => {
           o.geometry?.dispose();
-          for (const m of [o.material].flat()) {
-            m?.map?.dispose();
-            m?.dispose();
-          }
-          o.dispose?.();
+          if (!o.material) return;
+          o.material.uniforms?.map?.value.dispose();
+          o.material.dispose();
         });
         build(kind);
-        for (const [m, paint_] of [
-          [floor, floorTexture],
-          [mat, matTexture],
-        ]) {
-          m.material.map.dispose();
-          m.material.map = paint_();
-        }
       }
-      crowd.fill(share ?? THEMES[kind]?.crowd ?? 1);
+      share = where?.crowd ?? THEMES[kind].crowd;
+      apply();
     },
+    // What was chosen in Settings: { floor, shadows, crowd, glow }.
+    choose(parts) {
+      Object.assign(wants, parts);
+      apply();
+    },
+    // How fierce the match is, from 0 to 1. The light follows slowly.
+    mood: v => (aim = Math.max(0, Math.min(1, v))),
+    // for stills: at once
+    light(v) {
+      wild = aim = v;
+      light();
+    },
+    score,
     cheer(v) {
       cheer = Math.max(cheer, v);
     },
     update(t, dt) {
       cheer = Math.max(0, cheer - dt * 0.5);
-      crowd.time.value = t % 1000;
       crowd.joy.value = Math.min(1, cheer);
+      if (Math.abs(aim - wild) > 0.002) {
+        // a few seconds each way, and never faster than the eye can follow
+        const go = (aim - wild) * (1 - Math.exp(-dt * (aim > wild ? 0.9 : 0.6)));
+        wild += Math.max(-0.3 * dt, Math.min(0.3 * dt, go));
+        light();
+      }
     },
   };
 }
 
-// A soft dark patch under each player, so they stand on the floor and not above it.
+// The shadow picture covers the court and everyone on it up to a full jump, and nothing else, so it can be small and still clean.
+function aimShadow(key) {
+  const cam = key.shadow.camera,
+    v = new THREE.Vector3(),
+    lo = new THREE.Vector3(1e9, 1e9, 1e9),
+    hi = lo.clone().negate();
+  cam.up.set(0, 0, -1);
+  cam.position.copy(key.position);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld();
+  const inv = cam.matrixWorld.clone().invert();
+  for (const x of [-5.6, 5.6])
+    for (const y of [0, 3])
+      for (const z of [-8, 8.2]) {
+        v.set(x, y, z).applyMatrix4(inv);
+        lo.min(v);
+        hi.max(v);
+      }
+  Object.assign(cam, { left: lo.x, right: hi.x, bottom: lo.y, top: hi.y, near: -hi.z - 1, far: -lo.z + 0.5 });
+  cam.updateProjectionMatrix();
+  key.shadow.bias = -0.0008;
+  key.shadow.normalBias = 0.012;
+}
+
+// A soft dark patch under each player, so they stand on the floor and not above it. Without real shadows it is all there is, and darker.
 export class Contact {
+  static alone = false;
   constructor(scene) {
     const t = paint(
-      32,
-      32,
+      64,
+      64,
       g => {
-        const q = g.createRadialGradient(16, 16, 1, 16, 16, 16);
-        q.addColorStop(0, 'rgba(4,28,24,.8)');
-        q.addColorStop(0.5, 'rgba(4,28,24,.32)');
-        q.addColorStop(1, 'rgba(4,28,24,0)');
+        const q = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+        q.addColorStop(0, 'rgba(6,22,30,.85)');
+        q.addColorStop(0.55, 'rgba(6,22,30,.5)');
+        q.addColorStop(1, 'rgba(6,22,30,0)');
         g.fillStyle = q;
-        g.fillRect(0, 0, 32, 32);
+        g.fillRect(0, 0, 64, 64);
       },
-      { repeat: false, soft: true },
+      { repeat: false },
     );
-    this.m = [0.55, 0.55, 1.35].map((s, i) => {
+    this.m = [0.46, 0.46, 1.25].map(s => {
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(s, s),
-        new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: i < 2 ? 0.8 : 0.4 }),
+        new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }),
       );
       m.rotation.x = -Math.PI / 2;
       m.renderOrder = 3;
@@ -203,31 +298,29 @@ export class Contact {
     });
   }
   update(q) {
-    const k = q.size ?? 1; // see makePose
+    const k = q.size ?? 1, // see makePose
+      strong = Contact.alone ? 1.5 : 1;
     q.feet.forEach((f, i) => {
       const m = this.m[i],
         h = Math.max(0, f.y - 0.07) * k;
       m.position.set((f.x + q.toes[i].x * 0.06) * k, 0.014, (f.z + q.toes[i].z * 0.06) * k);
-      m.material.opacity = 0.8 * Math.exp(-h * 6);
+      m.material.opacity = Math.min(1, 0.6 * strong) * Math.exp(-h * 6);
     });
     const c = this.m[2];
     c.position.set(q.hip.x * k, 0.013, q.hip.z * k);
-    c.material.opacity = 0.42 * Math.min(1, 0.95 / Math.max(0.5, q.hip.y));
+    c.material.opacity = 0.3 * strong * strong * Math.min(1, 0.95 / Math.max(0.5, q.hip.y));
   }
 }
 
-// Little puffs of chalk where someone lands, plants or dives.
+// Little puffs of chalk where someone lands, plants or dives: flat painted rounds that open and are gone.
 export class Dust {
   constructor(scene) {
     this.n = 18;
     this.list = [];
-    this.mesh = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(0.036, 1),
-      new THREE.MeshBasicMaterial({ color: 0xdcefe4, transparent: true, opacity: 0.2, depthWrite: false }),
-      this.n,
-    );
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.1, 0.1), puffPaint(), this.n);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
+    this.mesh.renderOrder = 5;
     scene.add(this.mesh);
     this.m = new THREE.Matrix4();
   }
@@ -253,13 +346,14 @@ export class Dust {
       d.z += d.vz * dt;
       const u = d.t / 0.45,
         s = d.s * (0.4 + u) * (1 - u) * 1.7;
-      this.mesh.setMatrixAt(i, this.m.makeScale(s, s * 0.7, s).setPosition(d.x, 0.04 + u * 0.12, d.z));
+      this.mesh.setMatrixAt(i, this.m.makeScale(s, s, s).setPosition(d.x, 0.04 + u * 0.12, d.z));
     });
     this.mesh.count = this.list.length;
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
+const POINTS = 44; // of the brushstroke
 export class ShuttleView {
   constructor(scene) {
     const petals = []; // sixteen feathers with gaps between them, held by two rings of thread
@@ -281,53 +375,79 @@ export class ShuttleView {
       const f = new THREE.BufferGeometry();
       f.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
       f.computeVertexNormals();
-      petals.push(tint(f, i % 2 ? 0xffffff : 0xdfe3e6));
+      petals.push(tint(f, i % 2 ? 0xffffff : 0xdce4e6));
     }
     for (const [r, y] of [
       [0.036, -0.05],
       [0.047, -0.077],
     ])
-      petals.push(tint(new THREE.TorusGeometry(r, 0.0016, 5, 24), 0xc9d2d6).translate(0, 0, y));
+      petals.push(tint(new THREE.TorusGeometry(r, 0.0018, 5, 20), 0x9fb0b6).translate(0, 0, y));
     const cork = turned(
       [
-        [0.0, -0.036, 0xfff0d0],
+        [0.0, -0.036, 0xfff6e4],
         [0.022, -0.03],
         [0.031, -0.008],
-        [0.032, 0.012, 0xff6b57],
+        [0.032, 0.012, 0xe8694c],
         [0.029, 0.02],
-        [0.02, 0.03, 0xfff0d0],
+        [0.02, 0.03, 0xfff6e4],
       ],
-      10,
+      14,
     ).rotateX(-Math.PI / 2);
-    this.g = new THREE.Mesh(
-      merge([...petals, cork]),
-      new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    // Drawn last, so that no brushstroke, dust or flash is ever over it: only a person or the tape can hide it.
+    const bright = o => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, ...o });
+    this.g = new THREE.Mesh(merge([...petals, cork]), bright({ vertexColors: true }));
+    this.g.scale.setScalar(1.8); // a touch bigger than life so it can be followed
+    this.g.renderOrder = 10; // and it is not in the floor's mirror image: there is only one shuttle to look at
+    // a dark line round it, so that it stands out from a pale wall as well as from a dark one
+    const line = new THREE.Mesh(
+      turned(
+        [
+          [0.001, -0.045, 0x16303d],
+          [0.033, -0.034],
+          [0.04, -0.006],
+          [0.032, 0.02],
+          [0.075, 0.13],
+          [0.07, 0.156],
+          [0.001, 0.14],
+        ],
+        16,
+      ).rotateX(-Math.PI / 2),
+      bright({ color: 0x16303d, side: THREE.BackSide, depthWrite: false }),
     );
-    this.g.scale.setScalar(1.8);
-    this.g.layers.enable(MIRRORED);
-    scene.add(this.g); // a touch bigger than life so it can be followed
+    line.renderOrder = 9;
+    this.g.add(line);
+    scene.add(this.g);
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.11, 12),
-      new THREE.MeshBasicMaterial({ color: 0x04201c, transparent: true, opacity: 0.55 }),
+      new THREE.CircleGeometry(0.11, 24),
+      new THREE.MeshBasicMaterial({ color: 0x061c26, transparent: true, opacity: 0.55, depthWrite: false }),
     );
     this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.renderOrder = 4;
     scene.add(this.shadow);
-    this.n = 16;
-    this.geo = new THREE.BufferGeometry();
-    this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.n * 6), 3));
-    const idx = [];
-    for (let i = 0; i < this.n - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    this.geo.setIndex(idx);
-    this.trail = new THREE.Mesh(
-      this.geo,
-      new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false }),
-    );
+
+    // One brushstroke behind the shuttle: thin for a gentle shot, broad and coral for a smash. It dries from the tail and is gone.
+    const g = (this.geo = new THREE.BufferGeometry()),
+      idx = [];
+    for (const [k, n] of [
+      ['position', 3],
+      ['uv', 2],
+      ['age', 1],
+    ])
+      g.setAttribute(
+        k,
+        new THREE.BufferAttribute(new Float32Array(POINTS * 2 * n), n).setUsage(THREE.DynamicDrawUsage),
+      );
+    for (let i = 1; i < POINTS; i++) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+    g.setIndex(idx);
+    this.trail = new THREE.Mesh(g, brushPaint());
     this.trail.frustumCulled = false;
+    this.trail.renderOrder = 7;
     scene.add(this.trail);
     this.past = [];
     this.heat = 0;
-    this.cool = new THREE.Color(0xe4ecff);
-    this.hot = new THREE.Color(0xffa24d);
+    this.stroke = null; // a special one: { life, max, wide, alpha, core, tail }, from juice.js, which also counts its life down
+    this.cool = C(0xf2f3ea);
+    this.hot = C(0xe8694c);
     this.side = new THREE.Vector3();
     this.eye = new THREE.Vector3();
   }
@@ -337,27 +457,63 @@ export class ShuttleView {
     if (prev && prev.distanceToSquared(v) > 1e-5) this.g.lookAt(v.clone().multiplyScalar(2).sub(prev));
     else if (!prev) this.g.rotation.set(Math.PI / 2, 0, 0);
     this.g.position.copy(v);
+    v.age = 0;
+    for (const o of this.past) o.age += dt;
     this.past.unshift(v);
-    this.past.length = Math.min(this.past.length, this.n);
+    this.past.length = Math.min(this.past.length, 72);
     this.shadow.position.set(p.x, 0.024, p.z);
     this.shadow.scale.setScalar(1 + p.y * 0.12);
-    this.shadow.material.opacity = 0.6 / (1 + p.y * 0.18);
+    this.shadow.material.opacity = 0.62 / (1 + p.y * 0.18);
     const want = Math.max(0, Math.min(1, (kmh - 200) / 130));
     this.heat = want > this.heat ? want : this.heat * Math.exp(-dt * 4); // smashes leave a warm, wide streak
-    this.trail.material.color.lerpColors(this.cool, this.hot, this.heat);
-    this.trail.material.opacity = 0.28 + this.heat * 0.4;
-    const a = this.geo.attributes.position,
-      s = this.side,
-      wide = 0.055 + this.heat * 0.035;
-    for (let i = 0; i < this.n; i++) {
-      const q = this.past[Math.min(i, this.past.length - 1)],
-        o = this.past[Math.min(i + 1, this.past.length - 1)];
-      s.copy(q).sub(o).cross(this.eye.copy(camera.position).sub(q));
-      if (s.lengthSq() > 1e-9) s.normalize().multiplyScalar(wide * (1 - i / this.n));
-      else s.set(0, 0, 0);
-      a.setXYZ(i * 2, q.x + s.x, q.y + s.y, q.z + s.z);
-      a.setXYZ(i * 2 + 1, q.x - s.x, q.y - s.y, q.z - s.z);
+    const own = this.stroke && this.stroke.life > 0 ? this.stroke : null,
+      life = own ? 0.3 + Math.min(0.2, own.wide) : 0.27 + 0.14 * this.heat,
+      u = this.trail.material.uniforms,
+      a = this.geo.attributes,
+      s = this.side;
+    if (own) {
+      u.uTint.value.copy(own.core);
+      u.uDry.value.copy(own.tail);
+    } else {
+      u.uTint.value.lerpColors(this.cool, this.hot, this.heat);
+      u.uDry.value.copy(this.cool);
     }
-    a.needsUpdate = true;
+    const fade = own ? Math.min(1, (own.life / own.max) * 2.5) : 1,
+      wide = own ? own.wide : 0.03 + this.heat * 0.05;
+    u.uAlpha.value = own ? own.alpha * fade : 0.5 + this.heat * 0.4;
+    let n = 0;
+    const upTo = own ? Math.min(life, own.max - own.life + dt) : life; // a stroke of its own starts where the racket was
+    while (n < this.past.length && this.past[n].age <= upTo) n++;
+    this.trail.geometry.setDrawRange(0, n > 2 ? (POINTS - 1) * 6 : 0);
+    if (n < 3) return;
+    let run = 0;
+    for (let i = 0; i < POINTS; i++) {
+      const at = (i / (POINTS - 1)) * (n - 1.001),
+        k = Math.floor(at),
+        q = this.past[k],
+        o = this.past[k + 1],
+        f = at - k,
+        x = q.x + (o.x - q.x) * f,
+        y = q.y + (o.y - q.y) * f,
+        z = q.z + (o.z - q.z) * f,
+        t = i / (POINTS - 1);
+      s.copy(q)
+        .sub(o)
+        .cross(this.eye.set(camera.position.x - x, camera.position.y - y, camera.position.z - z));
+      // thin at the shuttle itself, so the shuttle is never covered
+      if (s.lengthSq() > 1e-12)
+        s.normalize().multiplyScalar(wide * Math.min(1, 0.12 + t * 6) * Math.min(1, (1 - t) * 2.5 + 0.1)); // prettier-ignore
+      else s.set(0, 0, 0);
+      a.position.setXYZ(i * 2, x + s.x, y + s.y, z + s.z);
+      a.position.setXYZ(i * 2 + 1, x - s.x, y - s.y, z - s.z);
+      const old = (q.age + (o.age - q.age) * f) / life;
+      if (i) run += Math.hypot(x - this.eye.px, y - this.eye.py, z - this.eye.pz);
+      Object.assign(this.eye, { px: x, py: y, pz: z });
+      a.uv.setXY(i * 2, run, -1);
+      a.uv.setXY(i * 2 + 1, run, 1);
+      a.age.setX(i * 2, old);
+      a.age.setX(i * 2 + 1, old);
+    }
+    a.position.needsUpdate = a.uv.needsUpdate = a.age.needsUpdate = true;
   }
 }

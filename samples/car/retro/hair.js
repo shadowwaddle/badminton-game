@@ -1,6 +1,6 @@
 // Drawn hair for the portraits: every style is a handful of pointed locks round a cap. Units are those of face.js: crown y 0, chin y 40.
 // hairOf(look) gives what lies behind the head and what lies in front, each a list of {path, shade, lines, shine, tip, over, streak}.
-import { BARE } from './looks.js';
+import { BARE } from '../../../src/looks.js';
 
 // One lock: from the middle of its root to its tip, so wide at the root, bowed sideways by `bend`. blunt: how much width is left at the tip.
 function lock(

@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The crowd, before and now</title>
+<style>
+  body {
+    font: 17px/1.5 system-ui;
+    margin: 24px auto;
+    max-width: 640px;
+    padding: 0 16px;
+    background: #14232e;
+    color: #eee6d8;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin: 10px 0;
+    align-items: center;
+  }
+  button {
+    font: inherit;
+    padding: 12px;
+    border: 0;
+    border-radius: 10px;
+    background: #2f5568;
+    color: inherit;
+  }
+  button:nth-of-type(2) {
+    background: #c4694a;
+  }
+</style>
+<h1>The crowd, before and now</h1>
+<p id="note">Tap a button. The first tap takes a few seconds, while the voices are made.</p>
+<div id="rows"></div>
+<script type="module">
+  const NAMES = {
+      chat: 'Murmur during play',
+      murmur: 'A comment',
+      oh: 'A smash',
+      ooh: 'A long rally',
+      gasp: 'A great save',
+      groan: 'So close',
+      yeah: 'A good point',
+      roar: 'Match won',
+    },
+    sets = {};
+  let c, on;
+  const get = async which =>
+    (sets[which] ??= (await import(which === 'before' ? './before.js' : '../../src/crowd.js')).gather());
+  async function play(which, what) {
+    c ??= new AudioContext();
+    c.resume();
+    note.textContent = 'One moment…';
+    const s = await get(which);
+    note.textContent = `${NAMES[what]}, ${which}`;
+    on?.forEach(x => x.stop());
+    on = (what === 'chat' ? [s.chat] : [s.calls[what].few[0], s.calls[what].many[0]]).map(buffer => {
+      const n = c.createBufferSource(),
+        low = c.createBiquadFilter();
+      low.frequency.value = what === 'chat' ? 1700 : 20000;
+      n.buffer = buffer;
+      n.connect(low).connect(c.destination);
+      n.start();
+      return n;
+    });
+  }
+  for (const k in NAMES) {
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.append(NAMES[k]);
+    for (const w of ['before', 'now']) {
+      const b = document.createElement('button');
+      b.textContent = w;
+      b.onclick = () => play(w, k);
+      r.append(b);
+    }
+    rows.append(r);
+  }
+</script>

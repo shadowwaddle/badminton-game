@@ -57,7 +57,7 @@ const steps = () =>
         <li>In Safari, tap <b>Share</b> (it may be behind the <b>•••</b> button), then <b>Add to Home Screen</b>.</li>
         <li>Open Feather from the new icon${worth(save) ? ' and tap <b>I have a backup code</b>' : ''}.</li></ol>`
     : ask
-      ? `<p>${btn('install', 'Add to Home Screen', 'sf-main')}</p>`
+      ? `<p>${btn('install', 'Add to Home Screen', 'main')}</p>`
       : `<ol><li>Open the browser's menu and tap <b>Add to Home screen</b>.</li><li>Open Feather from the new icon.</li></ol>`;
 
 // ---- the Save page
@@ -76,10 +76,10 @@ export function savePage(el) {
       ${
         worth(save)
           ? `<p>A code holds your player, career, trophies and settings. Keep it somewhere else, like your notes. ${last()}</p>
-             <div class="sf-row">${btn('copy', 'Copy my code', 'sf-main')}${navigator.share ? btn('send', 'Send it to myself') : ''}</div>`
+             <div class="sf-row">${btn('copy', 'Copy my code', 'main')}${navigator.share ? btn('send', 'Send it to myself') : ''}</div>`
           : '<p>Nothing to back up yet. Make a player or start a career first.</p>'
       }
-      ${code ? `<textarea readonly rows="3" aria-label="Your code">${code}</textarea>` : ''}
+      ${code ? `<textarea class="field" readonly rows="3" aria-label="Your code">${code}</textarea>` : ''}
       <p class="sf-said" role="status">${said}</p>
       <h3>Restore</h3>
       ${
@@ -88,8 +88,8 @@ export function savePage(el) {
           : found
             ? `<p>In the code: <b>${esc(describe(found))}</b>.<br>On this device now: <b>${esc(describe(save))}</b>.</p>
                ${worth(save) ? '<p>The code takes the place of what is here.</p>' : ''}
-               <div class="sf-row">${btn('no', 'Cancel')}${btn('use', 'Use the code', 'sf-main')}</div>`
-            : `<textarea id="sf-in" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your code here">${esc(typed)}</textarea>
+               <div class="sf-row">${btn('no', 'Cancel')}${btn('use', 'Use the code', 'main')}</div>`
+            : `<textarea class="field" id="sf-in" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your code here">${esc(typed)}</textarea>
                <p class="sf-bad" role="alert"></p>
                <div class="sf-row">${btn('check', 'Restore from code')}${old ? btn('undo', 'Undo last change') : ''}</div>
                ${old ? `<p>Undo brings back: ${esc(describe(old))}.</p>` : ''}`
@@ -99,7 +99,7 @@ export function savePage(el) {
           ? `<h3>Reset game</h3>${
               sure
                 ? `<p>This clears <b>${esc(describe(save))}</b>. You make a new player and start from scratch.</p>
-                   <div class="sf-row">${btn('keep', 'Keep playing')}${btn('reset', 'Yes, reset', 'sf-main')}</div>`
+                   <div class="sf-row">${btn('keep', 'Keep playing')}${btn('reset', 'Yes, reset', 'main')}</div>`
                 : `<p>Clear your player, career and trophy room, and start from scratch. Sound and controls stay as they are.</p>
                    <div class="sf-row">${btn('reset', 'Reset game')}</div>`
             }`
@@ -191,7 +191,8 @@ export function beforeCareer(go) {
   if (save.career || save.homeAsked || installed || !touchy) return go();
   const el = document.createElement('div');
   el.id = 'safe';
-  el.innerHTML = `<div class="sf-card"><h1>Before you start</h1>
+  el.className = 'over';
+  el.innerHTML = `<div class="dialog sf-card"><h1>Before you start</h1>
     <p>A career takes a while. ${apple ? 'Safari can clear a site you have not opened for a week, so play from an icon on your Home Screen.' : 'With an icon on your Home Screen, Feather opens full screen like an app.'}</p>
     ${steps()}<p class="sf-said" role="status"></p>
     <div class="sf-row">${btn('later', 'Start here anyway')}</div></div>`;

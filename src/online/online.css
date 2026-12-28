@@ -1,247 +1,252 @@
-/* Playing a friend: the same dark panels, coral edge and pixel type as the rest. */
+/* Playing a friend. The pieces are those of style.css. */
 #online {
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.6rem;
   overflow: auto;
-  padding: max(10px, env(safe-area-inset-top)) var(--r) max(10px, env(safe-area-inset-bottom)) var(--l);
-  background: linear-gradient(90deg, #1b1620f2, #1b1620c4);
-  font-family: var(--pix);
-  font-weight: 400;
-  font-size: 20px;
-  line-height: 1.1;
+  padding: var(--t) var(--r) var(--b) var(--l);
+  background: linear-gradient(90deg, rgb(13 32 43 / 0.92), rgb(13 32 43 / 0.7));
 }
-#online :is(h1, h2, p) {
-  margin: 0;
-  font-weight: 400;
+#online .head h1 {
+  font-size: 1.9rem;
 }
-#online h1 {
-  font-size: 40px;
-  text-transform: uppercase;
+#online .head small {
+  color: var(--mist);
 }
-#online h1::after {
-  content: none;
-}
-#online h2 {
-  font-size: 27px;
-}
-#online :is(b, em, small, strong) {
-  font-weight: 400;
-  font-style: normal;
-}
-#online em {
+#online .head small b {
+  margin-left: 0.3rem;
   color: var(--sand);
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
 }
-#online small,
-#online .on-note {
-  color: var(--mute);
-  font-size: 18px;
-}
-#online button,
-#on-chat button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 6px 14px;
-  font-size: 21px;
-  white-space: nowrap;
-}
-#online button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-#online .on-main {
-  background: var(--coral);
-}
-#online input {
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 0;
-  background: #0e0b12;
-  box-shadow: inset 0 -3px 0 var(--teal);
-  color: var(--paper);
-  font: 400 26px var(--pix);
-  user-select: text;
-  -webkit-user-select: text;
-}
-#online input:focus {
-  outline: 2px solid var(--sand);
-}
-#online input.bad {
-  box-shadow: inset 0 -3px 0 var(--coral);
-}
-#online #on-code {
-  letter-spacing: 0.16em;
+#on-code {
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-#online header,
-#online footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-#online header h1,
-#online footer small {
-  flex: 1;
-}
-#online footer {
-  margin-top: auto;
-}
-#online footer .on-main {
-  min-width: 150px;
-  font-size: 27px;
 }
 .on-two {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 0.6rem;
 }
 .on-two > section {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.9rem;
   min-width: 0;
-  min-height: 100px;
-  padding: 10px 12px 13px;
-  background: var(--glass);
-  box-shadow: inset 0 -3px 0 var(--coral);
 }
 .on-two > section > :is(div, label) {
   flex: 1;
   min-width: 0;
+}
+.on-two label {
+  color: var(--mist);
+  font-size: var(--t6);
+}
+.on-two label .field {
+  margin-top: 0.3rem;
+}
+.on-two .face {
+  width: min(6.4rem, 26vh);
+  border-radius: var(--r-l);
 }
 .on-two h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.on-two p,
-.on-two b {
-  color: var(--mute);
+#online[data-screen='lobby'] section .face {
+  width: min(5.4rem, 26vh);
 }
-.on-two b.on {
-  color: var(--mint);
+#online[data-screen='lobby'] section > button {
+  flex: none;
+  width: min-content;
+  padding-inline: 0.9rem;
 }
-#online .on-go {
+.on-two :is(p, div > b) {
+  color: var(--mist);
+  font-size: var(--t6);
+}
+.on-two div > b.on {
+  color: var(--good);
+}
+/* the first page: who you are, and the two ways in */
+#online[data-screen='home'] .on-two {
+  margin: auto 0;
+}
+.on-go .on-row .field {
+  flex: 1;
+  min-width: 0;
+}
+.on-go .on-row button {
+  flex: none;
+  min-width: 5rem;
+}
+#online[data-screen='home'] section:first-child {
+  flex-wrap: wrap;
+}
+#online[data-screen='home'] section:first-child > button {
+  flex-basis: 100%;
+}
+.on-two > .on-go {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  justify-content: center;
 }
-#online .on-go > .on-main {
-  font-size: 28px;
+.on-go > .main {
+  min-height: 3.6rem;
+  font-size: 1.35rem;
 }
-.on-face {
-  width: 76px;
-  height: 76px;
-  flex: none;
-  background: #3a2f3b;
+.on-go p {
+  text-align: center;
 }
 .on-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--gap);
 }
 .on-code strong {
-  font-size: 58px;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  color: var(--sand);
+  font: 380 clamp(2.4rem, 6vw, 4rem) / 1 var(--soft);
+  letter-spacing: 0.06em;
+  font-variant-numeric: lining-nums;
   user-select: text;
   -webkit-user-select: text;
 }
-.on-code .on-row {
-  margin-top: 6px;
+.on-code p {
+  margin-top: 0.35rem;
 }
-.on-pick button {
-  flex: 1;
+.on-two > section > .on-ways {
+  flex: none;
+  display: grid;
+  gap: 0.4rem;
 }
-.on-pick button.on {
-  background: var(--teal);
-  opacity: 1;
+.on-ways button {
+  white-space: nowrap;
+}
+.on-pick button:disabled {
+  opacity: 0.75;
 }
 .on-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
-  color: var(--mute);
+  gap: 0.15rem 1.3rem;
+  color: var(--mist);
+  font-size: var(--t6);
 }
 .on-stats p {
   width: 100%;
-  color: var(--paper);
+  color: var(--foam);
 }
-.on-stats .up {
-  color: var(--mint);
+.on-stats b {
+  font-variant-numeric: tabular-nums;
 }
-.on-stats .down {
-  color: var(--sand);
+#online footer {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: auto;
+}
+#online footer .seg {
+  flex: 0 1 13rem;
+}
+#online footer small {
+  flex: 1;
+  color: var(--mist);
+}
+#online footer .main {
+  min-width: 10rem;
+  min-height: 3.1rem;
+  font-size: 1.25rem;
 }
 .on-card {
-  margin: auto;
-  width: min(520px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 20px 20px;
-  background: var(--glass);
-  box-shadow: inset 0 -3px 0 var(--coral);
+  gap: 0.7rem;
   text-align: center;
+}
+.on-card h1 {
+  font-size: 2.2rem;
 }
 .on-card .on-row > button {
   flex: 1;
+}
+/* somebody is being looked for */
+.on-busy::after {
+  content: '';
+  order: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--foam), transparent) no-repeat 0 0 / 40% 100% var(--well-2);
+  animation: looking 1.6s ease-in-out infinite alternate;
+}
+.on-busy button {
+  order: 2;
+}
+@keyframes looking {
+  to {
+    background-position: 100% 0;
+  }
 }
 .on-vs {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 22px;
+  gap: 1.4rem;
+}
+.on-vs .face {
+  width: min(6.4rem, 24vh);
+  border-radius: var(--r-l);
 }
 .on-vs strong {
-  font-size: 48px;
-  color: var(--sand);
+  font-size: 3.6rem;
 }
-#online .on-say button {
-  padding: 6px 4px;
-  font-size: 18px;
-}
-#on-banner,
-#on-bubble {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 18px 11px;
-  background: var(--glass);
-  box-shadow: inset 0 -3px 0 var(--coral);
-  font: 400 26px var(--pix);
-  white-space: nowrap;
-  pointer-events: none;
+.on-say button {
+  padding-inline: 0.2rem;
+  font-size: 0.95rem;
 }
 #on-banner {
-  top: 34%;
+  top: calc(var(--t) + 2.6rem);
 }
 #on-bubble {
-  top: 12px;
-  font-size: 22px;
+  top: var(--t);
 }
 #on-chat {
   position: fixed;
   left: 50%;
-  top: calc(52% + 60px);
+  top: calc(50% + 8.2rem);
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
+  gap: var(--gap);
 }
-@media (max-width: 720px) {
-  #online .on-pick button {
-    padding: 6px 8px;
+#on-chat button {
+  background-color: rgb(18 44 57 / 0.94);
+  white-space: nowrap;
+}
+/* tablets: room for the two of you */
+@media (min-height: 600px) {
+  #online {
+    gap: 1.2rem;
   }
-  .on-code strong {
-    font-size: 46px;
+  #online[data-screen='lobby'] .on-two {
+    margin-top: auto;
   }
-  .on-face {
-    width: 64px;
-    height: 64px;
+  #online[data-screen='lobby'] footer {
+    margin: 0 0 auto;
+  }
+  .on-two > section {
+    gap: 1.3rem;
+    padding: 1.3rem;
+  }
+  .on-two .face,
+  #online[data-screen='lobby'] section .face {
+    width: 10rem;
+  }
+  .on-two h2 {
+    font-size: 1.9rem;
+  }
+  .on-two :is(p, div > b),
+  .on-stats {
+    font-size: var(--t5);
   }
 }

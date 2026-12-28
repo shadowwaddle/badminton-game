@@ -45,7 +45,7 @@ export function initCareer({ enter, menu }) {
 
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(0.8, 1, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0.9, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xecd3a1, transparent: true, opacity: 0.9, depthWrite: false }),
   );
   marker.rotation.x = -Math.PI / 2;
   marker.visible = false;
@@ -127,7 +127,9 @@ export function initCareer({ enter, menu }) {
         : [];
     el.innerHTML = EDITOR && slot === 'lab' && c ? lab.rail(c, over) + html : html;
     el.dataset.screen = name;
-    el.className = `cr-${name}${slot === 'lab' && c ? ' cr-lab' : ''}`;
+    // a new page fades in; the same page with a change on it does not
+    const turned = !same || el.hidden || /^(event|card|cross)$/.test(name);
+    el.className = `cr-${name}${slot === 'lab' && c ? ' cr-lab' : ''}${turned ? ' fresh' : ''}`;
     el.hidden = false;
     for (const [cls, top] of scrolls) {
       const x = [...el.querySelectorAll('[class]')].find(n => n.className === cls);
@@ -515,7 +517,9 @@ export function initCareer({ enter, menu }) {
         const count = `${d.spec.title} ${d.fed}/${d.spec.feeds} · ${d.hits} good`;
         if ($('rally').textContent !== count) $('rally').textContent = count;
         if (!S.paused) {
-          const tip = d.note || (d.fed === 1 && d.game.shots < 2 ? `<small>${d.spec.tip[touchy ? 0 : 1]}</small>` : '');
+          const tip =
+            d.note ||
+            (d.fed === 1 && d.game.shots < 2 ? `<small class="tip">${d.spec.tip[touchy ? 0 : 1]}</small>` : '');
           if ($('call').innerHTML !== tip) $('call').innerHTML = tip;
         }
         if (done && !live.show) {

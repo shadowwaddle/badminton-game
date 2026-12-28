@@ -1,0 +1,155 @@
+/* Settings: what there is on the left, the page on the right. */
+#settings {
+  z-index: 20;
+}
+#settings .dialog {
+  display: flex;
+  gap: 1.1rem;
+  width: min(48rem, 100%);
+  height: min(34rem, 100%);
+  padding: 0.8rem;
+}
+#settings nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 9.2rem;
+}
+#settings nav h2 {
+  padding: 0.35rem 0.8rem 0.5rem;
+}
+#settings nav button {
+  text-align: left;
+  padding-left: 0.85rem;
+}
+#settings nav button:not(.on, .main) {
+  background: none;
+  color: var(--mist);
+}
+#settings nav .done {
+  margin-top: auto;
+  text-align: center;
+  padding: 0.35rem;
+}
+.st-page {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.5rem 0.6rem 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.st-row {
+  display: grid;
+  grid-template-columns: minmax(7.4rem, 0.62fr) 1fr;
+  gap: 0.3rem 1rem;
+  align-items: center;
+  min-height: 60px;
+  padding: 0.3rem 0;
+}
+.st-row + .st-row {
+  border-top: 1px solid var(--line);
+}
+.st-row h4 {
+  font-weight: 500;
+}
+.st-row small {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--mist);
+  line-height: 1.25;
+}
+.st-row .seg > button {
+  padding-inline: 0.2rem;
+}
+.graphics > .st-row,
+.graphics details .st-row {
+  grid-template-columns: minmax(5.4rem, 0.36fr) 1fr;
+}
+.graphics > .note {
+  padding-bottom: 0.7rem;
+}
+.graphics summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  font: 500 var(--t4) / 1.1 var(--soft);
+  cursor: pointer;
+  list-style: none;
+}
+.graphics summary::-webkit-details-marker {
+  display: none;
+}
+.graphics summary::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.2rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  transform: rotate(-45deg);
+  transition: transform var(--fast);
+}
+.graphics details[open] summary::before {
+  transform: rotate(45deg);
+}
+.st-row.vol {
+  grid-template-columns: minmax(9.6rem, 0.8fr) 1fr 3rem;
+  min-height: 56px;
+}
+.vol output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.vol input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+}
+.vol input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--foam) var(--at, 100%), var(--well-2) var(--at, 100%));
+}
+.vol input::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--foam);
+  box-shadow: 0 1px 6px rgb(8 22 30 / 0.5);
+  appearance: none;
+  -webkit-appearance: none;
+}
+#settings :is(.usual, .learn) {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+#settings .learn {
+  margin: 0 0 0.4rem;
+}
+
+/* how to play */
+#tips h3 {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 1.25rem;
+  font-weight: 440;
+}
+#tips h3 small {
+  margin-left: 0.3rem;
+}
+#tips li {
+  padding: 0.42rem 0;
+  border-bottom: 1px solid rgb(251 244 228 / 0.09);
+  color: var(--mist);
+}
+#tips li b {
+  color: var(--foam);
+}
