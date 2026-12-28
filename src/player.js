@@ -113,7 +113,7 @@ export class Character {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.bones = ALL.map(name => Object.assign(new THREE.Bone(), { name, matrixAutoUpdate: false, matrixWorldAutoUpdate: false })); // prettier-ignore
-    const m = (this.body = new THREE.SkinnedMesh(new THREE.BufferGeometry(), drawn()));
+    const m = (this.body = new THREE.SkinnedMesh(new THREE.BufferGeometry(), drawn({ skin: k.skin })));
     m.bind(
       new THREE.Skeleton(
         this.bones,
@@ -346,7 +346,8 @@ export class Character {
       if (ref.lengthSq() < 0.02) ref.copy(q.fwd).addScaledVector(right, 0.3).addScaledVector(up, -ref.dot(up));
       ref.normalize();
       const ax = up.clone().multiplyScalar(s);
-      this.put(S + 'Arm', arm, ax, V().crossVectors(ref, ax), ref, ul / 0.28);
+      const thin = 1 - 0.13 * (q.calm?.[i] ?? 0);
+      this.put(S + 'Arm', arm, ax, V().crossVectors(ref, ax), ref, ul / 0.28, thin, thin);
       Q2.setFromUnitVectors(up, fore);
       const fr = ref.clone().applyQuaternion(Q2),
         bx = fore.clone().multiplyScalar(s),
@@ -381,8 +382,15 @@ export class Character {
         this.racket.position.copy(h);
         square(y, q.fwd.clone().cross(y).lengthSq() > 0.02 ? V().crossVectors(q.fwd, y).negate() : right);
         this.racket.quaternion.setFromRotationMatrix(BACK.makeBasis(X, Y, Z));
-      } else this.put(S + 'Hand', wrist, bx, V().crossVectors(fr, bx), fr, size.hand, size.hand, size.hand);
+      } else {
+        if (q.fingers) {
+          // a hand that rests on something is not simply the end of the forearm
+          bx.copy(q.fingers[i]).multiplyScalar(s);
+          fr.copy(q.thumbs[i]).addScaledVector(bx, -q.thumbs[i].dot(bx)).normalize();
+        }
+        this.put(S + 'Hand', wrist, bx, V().crossVectors(fr, bx), fr, size.hand, size.hand, size.hand);
+      }
     }
-    this.rest?.settle(this.bones, this.tall);
+    this.rest?.settle(this.bones, this.tall, q.calm);
   }
 }

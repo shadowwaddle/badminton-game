@@ -31,7 +31,7 @@ void main() {
 }`;
 // three's own loop over all lights, but the shadow is kept apart: its edge is made clean first
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= (', 'open_ *= (');
-const FRAGMENT = `varying vec3 vC, vP; varying vec2 vU; varying float vK; uniform sampler2D uPaint, uPrint; uniform float uSide, uChin;
+const FRAGMENT = `varying vec3 vC, vP; varying vec2 vU; varying float vK; uniform sampler2D uPaint, uPrint; uniform float uSide, uChin, uLid, uGaze; uniform vec3 uSkin;
 #include <common>
 #include <bsdfs>
 #include <fog_pars_fragment>
@@ -67,10 +67,11 @@ void main() {
       for (int i = 0; i < 2; i++) l = max(l, smoothstep(w * 1.6, w * .5, abs(x - .33 - .34 * float(i))) * smoothstep(.04, .2, vU.y) * smoothstep(.96 - .16 * float(i), .7 - .16 * float(i), vU.y));
       c = mix(c, c * 1.9 + .035, l * .55); c *= mix(.45, 1., smoothstep(0., .07, min(vU.x, 1. - vU.x))); } }
   if (kind == 1) { // an eye: the iris drawn round the middle, darker under the lid, two sparks
-    vec2 p = vU * 2. - 1.; float r = length(p), w = fwidth(r) + .012; vec3 white = vec3(.9, .9, .9), i = mix(c * 1.35 + .05, c * .75, smoothstep(-.3, .3, p.y));
+    vec2 p = vU * 2. - 1.; float shut = mix(.62, -.5, uLid), lid = p.y; p.x -= uGaze; float r = length(p), w = fwidth(r) + .012; vec3 white = vec3(.9, .9, .9), i = mix(c * 1.35 + .05, c * .75, smoothstep(-.3, .3, p.y));
     i = mix(i, c * .12, smoothstep(.47 - w, .5, r)); i = mix(i, vec3(.012), smoothstep(.17 + w, .17 - w, r));
     c = mix(white, i, smoothstep(.55 + w, .55 - w, r)); c *= mix(1., .72, smoothstep(.16, .3, p.y));
     c = mix(c, vec3(1.), smoothstep(.095 + w, .095 - w, length(p - vec2(-.18 * uSide, .1))));
+    if (uLid > .01) { c = mix(c, vec3(.03, .015, .02), smoothstep(shut - .16, shut - .12, lid)); c = mix(c, linear_(uSkin) * .9, smoothstep(shut - .01, shut + .03, lid)); }
   }
   Drawn material; ReflectedLight reflectedLight;
   ${LIGHTS}
@@ -102,7 +103,7 @@ const nothing = () =>
     userData: { shared: true },
   }));
 // paint: what is drawn on the skin; print: on the shirt. Both as canvas textures, see sheet().
-export function drawn({ paint = null, print = null, side = 1, chin = 1.5 } = {}) {
+export function drawn({ paint = null, print = null, side = 1, chin = 1.5, skin = 0xe8c0a0 } = {}) {
   const m = new THREE.ShaderMaterial({
     name: 'person',
     lights: true,
@@ -118,6 +119,9 @@ export function drawn({ paint = null, print = null, side = 1, chin = 1.5 } = {})
     uPrint: { value: print ?? nothing() },
     uSide: { value: side },
     uChin: { value: chin },
+    uLid: { value: 0 }, // 1: the eyes are shut
+    uGaze: { value: 0 }, // the eyes to one side
+    uSkin: { value: new THREE.Color().setHex(skin, THREE.LinearSRGBColorSpace) },
   });
   return m;
 }

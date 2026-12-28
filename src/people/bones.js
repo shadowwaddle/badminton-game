@@ -166,7 +166,8 @@ export class Rest {
   turn = (bones, b) => turnOf(bones[B[b]].matrixWorld, Q()).multiply(this.turned[B[b]]);
   move = (bones, b, p) => p.clone().applyMatrix4(T.multiplyMatrices(bones[B[b]].matrixWorld, this.back[B[b]]));
   // The places in between, once the 21 bones stand. k: how tall
-  settle(bones, k) {
+  // calm: 0 to 1 for each arm that hangs. The body was made with its arms out, so all of the shoulder and its sleeve would bunch up on top.
+  settle(bones, k, calm = NONE) {
     const { J } = this,
       set = (name, at, q, from, size = ONE) =>
         bones[B[name]].matrixWorld
@@ -175,7 +176,8 @@ export class Rest {
       spine = this.turn(bones, 'Spine'),
       hips = this.turn(bones, 'Hips');
     for (const s of ['Left', 'Right']) {
-      const arm = this.turn(bones, `${s}Arm`),
+      const thin = calm[s === 'Left' ? 0 : 1],
+        arm = this.turn(bones, `${s}Arm`),
         leg = this.turn(bones, `${s}UpLeg`),
         A = J[`${s}Arm`],
         U = J[`${s}UpLeg`],
@@ -189,7 +191,13 @@ export class Rest {
           .add(V(0, lift < 0 ? 0.04 * lift : 0.026 * lift, 0))
           .multiplyScalar(k)
           .applyQuaternion(spine);
-      set(`${s}Shoulder`, this.move(bones, `${s}Arm`, A).add(shift), spine.clone().slerp(arm, 0.5), A);
+      set(
+        `${s}Shoulder`,
+        this.move(bones, `${s}Arm`, A).add(shift),
+        spine.clone().slerp(arm, 0.5),
+        A,
+        V(1 - 0.1 * thin, 1 - 0.2 * thin, 1 - 0.14 * thin),
+      );
       set(`${s}Groin`, this.move(bones, `${s}UpLeg`, U), hips.clone().slerp(leg, 0.5), U);
       // the forearm goes from the elbow to where the hand really begins, and turns with it bit by bit
       const elbow = this.move(bones, `${s}ForeArm`, E),
@@ -234,4 +242,5 @@ export class Rest {
     set('Ponytail', this.move(bones, 'Head', this.knot), tail, this.knot, V(size, size, size));
   }
 }
-const X = V(1, 0, 0);
+const X = V(1, 0, 0),
+  NONE = [0, 0];
