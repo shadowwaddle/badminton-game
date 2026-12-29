@@ -3,7 +3,7 @@ import '@fontsource/shippori-mincho-b1/latin-700.css';
 import * as THREE from 'three';
 import { Game, PACE, HOLD } from './game.js';
 import { LEVELS } from './ai.js';
-import { makePose } from './character.js';
+import { makePose, shown } from './character.js';
 import { sizeOf } from './heights.js';
 import { PLAYS } from './strokes.js';
 import { nudge } from './between.js';
@@ -444,7 +444,7 @@ function frame(ms) {
     // Draw the exact moment between two simulation steps, so motion is even at any refresh rate.
     const now = Object.create(S.game);
     now.now = S.game.now + (S.paused ? 0 : acc);
-    sh = now.shuttle();
+    sh = shown(now);
     const poses = S.game.players.map((p, i) => {
       const q = Object.create(p);
       q.x = p.x + p.vx * acc;

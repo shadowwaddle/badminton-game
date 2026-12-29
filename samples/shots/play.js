@@ -1,7 +1,7 @@
 // Every shot, played by the game itself: from the middle to the shuttle, the stroke, and back again. No picture in here, so it can be tested.
 import { Game } from '/src/game.js';
 import { LEVELS } from '/src/ai.js';
-import { makePose } from '/src/character.js';
+import { makePose, shown } from '/src/character.js';
 
 const high = (x, z = 6.3) => ({ from: [-x * 0.4, 1.0, -3.4], to: [x, z], style: { kind: 'loft', elev: 0.9 }, name: 'Clear', margin: 0.15 }),
   smash = x => ({ from: [-0.4 * Math.sign(x), 2.6, -3.9], to: [x, 4.7], style: { kind: 'smash', speed: 62, deepest: 6 }, name: 'Smash', margin: 0.06, speed: 4.2 }),
@@ -128,8 +128,7 @@ function once([feed, key, more = {}], { hand = 1, play = 'allrounder' }, wait) {
     }
     if (g.phase === 'point' && !hit) break;
     if (g.phase === 'point') g.phase = 'rally'; // it has landed: they still go home
-    if (i % 2)
-      frames.push({ t: g.now, pose: makePose(p, g, memo, 1 / 60), shuttle: { ...g.shuttle() }, at: [p.x, p.z] });
+    if (i % 2) frames.push({ t: g.now, pose: makePose(p, g, memo, 1 / 60), shuttle: { ...shown(g) }, at: [p.x, p.z] });
   }
   if (!hit) return null;
   for (const f of frames) f.t -= hit;

@@ -7,7 +7,7 @@ import { abilities, evenStats } from '../src/stats.js';
 import { tidyLook, randomLook } from '../src/looks.js';
 import { Game, REACH } from '../src/game.js';
 import { LEVELS } from '../src/ai.js';
-import { makePose } from '../src/character.js';
+import { makePose, LATE } from '../src/character.js';
 import { cleanEvent } from '../src/online/protocol.js';
 import { seeded } from '../tools/simulate.js';
 
@@ -98,7 +98,7 @@ test('at every height the strings meet the shuttle and standing feet stay put', 
           const pose = makePose(q, g, memo[k], 1 / 60),
             real = v => v.clone().multiplyScalar(pose.size),
             sw = p.swing;
-          if (sw?.pt && !sw.serve && Math.abs(g.now - sw.at - 0.015) < 0.009)
+          if (sw?.pt && !sw.serve && Math.abs(g.now - sw.at - LATE) < 0.009)
             misses.push(
               real(pose.hands[pose.lefty ? 0 : 1].clone().addScaledVector(pose.racket, 0.55)).distanceTo(sw.pt),
             );

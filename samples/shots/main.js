@@ -5,6 +5,7 @@ import { dressed } from '/src/looks.js';
 import { PLAYS } from '/src/strokes.js';
 import { COURT } from '/src/physics.js';
 import { SHOTS, playShot } from './play.js';
+import { Expert, LIKE } from './expert.js';
 
 const $ = id => document.getElementById(id),
   el = (tag, more) => Object.assign(document.createElement(tag), more);
@@ -60,16 +61,29 @@ const man = new Character(
     { name: '', number: 1 },
   ),
 );
+const expert = new Expert(scene);
 
 // ---- what is playing
-const now = { group: '', name: '', clip: null, t: 0, run: true, speed: 0.5, hand: 1, style: PLAYS[0] },
+const now = {
+    group: '',
+    name: '',
+    clip: null,
+    t: 0,
+    run: true,
+    speed: 0.5,
+    hand: 1,
+    style: PLAYS[0],
+    next: false,
+    beside: true,
+  },
   eye = { turn: 0.25, up: 0.22, zoom: 1, at: new THREE.Vector3(0, 1.05, 3.4) };
 const between = (a, b, k) =>
   a?.isVector3 ? a.clone().lerp(b, k)
   : Array.isArray(a) ? a.map((v, i) => between(v, b[i], k))
   : typeof a === 'number' && typeof b === 'number' ? a + (b - a) * k
   : a; // prettier-ignore
-const made = new Map();
+const LIST = Object.entries(SHOTS).flatMap(([g, l]) => Object.keys(l).map(n => [g, n])),
+  made = new Map();
 function load(group, name, keep = false) {
   const key = [name, now.hand, now.style].join();
   if (!made.has(key)) made.set(key, playShot(SHOTS[group][name], { hand: now.hand, play: now.style }));
@@ -81,6 +95,7 @@ function load(group, name, keep = false) {
   // the thumb of a slider does not quite reach its ends
   $('mark').style.left = `calc(8px + (100% - 16px) * ${-f[0].t / (f.at(-1).t - f[0].t)} - 1px)`;
   $('name').textContent = name;
+  $('expert').hidden = !LIKE[name];
   document.querySelectorAll('#list button').forEach(b => b.classList.toggle('on', b.textContent === name));
 }
 const partOf = t =>
@@ -107,11 +122,20 @@ function draw(dt) {
   const x = between(a.at[0], b.at[0], k),
     z = between(a.at[1], b.at[1], k);
   shade.position.set(x, 0.004, z);
+  // the expert stands level with where ours hits it, on the free side
+  const two = now.beside && !!LIKE[now.name],
+    hit = f.find(q => q.t >= 0).at,
+    X = hit[0] - 1.75 * now.hand;
+  if (two) expert.show(now.name, now.t, X, hit[1], now.hand);
+  else expert.group.visible = false;
   // racket, player and floor in the part above the controls, also while they are in the air
   const rise = Math.max(0, between(a.pose.head.y, b.pose.head.y, k) - 1.75),
     room = 1 - $('bar').offsetHeight / document.querySelector('main').clientHeight,
-    far = (3 / room / 2 / Math.tan(Math.PI / 12)) * eye.zoom;
-  eye.at.lerp(new THREE.Vector3(x, 1.22 + rise * 0.7, z), dt > 0.5 ? 1 : 1 - Math.exp(-dt * 9));
+    far = (3 / room / 2 / Math.tan(Math.PI / 12)) * eye.zoom * (two ? 1.12 : 1);
+  eye.at.lerp(
+    new THREE.Vector3(two ? (x + X) / 2 : x, 1.22 + rise * 0.7, two ? (z + hit[1]) / 2 : z),
+    dt > 0.5 ? 1 : 1 - Math.exp(-dt * 9),
+  );
   camera.position.set(Math.sin(eye.turn) * Math.cos(eye.up), Math.sin(eye.up), Math.cos(eye.turn) * Math.cos(eye.up)).multiplyScalar(far).add(eye.at); // prettier-ignore
   camera.lookAt(eye.at);
   $('at').value = now.t;
@@ -126,7 +150,10 @@ function frame(ms) {
   if (!now.clip) return;
   if (now.run) {
     now.t += dt * now.speed;
-    if (now.t > +$('at').max + 0.25 * now.speed) now.t = +$('at').min;
+    if (now.t > +$('at').max + 0.25 * now.speed) {
+      now.t = +$('at').min;
+      if (now.next) load(...LIST[(LIST.findIndex(q => q[1] === now.name) + 1) % LIST.length]);
+    }
   }
   draw(dt);
 }
@@ -158,7 +185,7 @@ for (const [group, shots] of Object.entries(SHOTS)) {
   for (const name in shots)
     $('list').append(el('button', { textContent: name, onclick: () => (load(group, name), run(true)) }));
 }
-choose('views', [['Behind', 0.25], ['Right', 1.5], ['Front', 2.9], ['Left', -1.5]], 0.25, v => Object.assign(eye, { turn: v, up: 0.12, zoom: 1 })); // prettier-ignore
+choose('views', [['Behind', 0.25], ['Right', 1.2], ['Front', 2.9], ['Left', -1.2]], 0.25, v => Object.assign(eye, { turn: v, up: 0.12, zoom: 1 })); // prettier-ignore
 choose(
   'speed',
   [
@@ -184,6 +211,9 @@ const step = d => (run(false), (now.t = Math.min(+$('at').max, Math.max(+$('at')
 $('back').onclick = () => step(-1);
 $('on').onclick = () => step(1);
 $('play').onclick = () => run(!now.run);
+$('next').onclick = () => ((now.next = !now.next), $('next').classList.toggle('on', now.next), run(true));
+$('expert').classList.add('on');
+$('expert').onclick = () => $('expert').classList.toggle('on', (now.beside = !now.beside));
 $('at').oninput = e => (run(false), (now.t = +e.target.value));
 addEventListener('keydown', e => {
   if (e.target.matches('input:not([type=range]), select')) return;
@@ -265,10 +295,10 @@ $('flag').onclick = () => {
   show({ shot: now.name, when: when(now.t), how });
 };
 
-await man.loaded;
-load('From the back', 'Backhand clear');
+await Promise.all([man.loaded, expert.load()]);
+load('From the middle', 'Backhand drive');
 run(true);
 size();
 show();
 requestAnimationFrame(frame);
-window.shots = { now, eye, load, run };
+window.shots = { now, eye, load, run, draw };
