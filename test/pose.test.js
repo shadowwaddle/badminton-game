@@ -576,3 +576,33 @@ test('to the backhand corner: racket leg across first, no hop, back to the net o
         assert.ok(met < 0.06, `${who}: ${met} from the shuttle`);
       }
 });
+
+test('under a high shuttle they wait with the racket leg behind them, whatever they played before', () => {
+  for (const hand of [1, -1]) {
+    const g = new Game({ level: LEVELS.County, cpu: [true, true], rng: seeded(21), target: 21 }),
+      memo = [{}, {}],
+      since = [0, 0],
+      seen = { long: 0, square: 0 },
+      racket = hand === 1 ? 1 : 0;
+    let starts = 0,
+      shots = 0;
+    for (const p of g.players) p.hand = hand;
+    for (let i = 0; i < 120 * 110; i++) {
+      g.step(1 / 120);
+      shots += g.events.splice(0).filter(e => e.type === 'hit').length;
+      if (i % 2) continue;
+      g.players.forEach((p, k) => {
+        const was = memo[k].loaded,
+          q = makePose(p, g, memo[k], 1 / 60);
+        if (memo[k].loaded && !was) starts++;
+        since[k] = memo[k].loaded ? since[k] + 1 : 0;
+        if (since[k] <= 20) return;
+        seen[p.stance]++;
+        const behind = (q.feet[racket].z - q.feet[1 - racket].z) * p.side;
+        assert.ok(behind > 0.1, `racket foot only ${behind} behind at ${g.now}`);
+      });
+    }
+    assert.ok(seen.long > 60, JSON.stringify(seen)); // the hard case: racket leg in front after their own drop or smash
+    assert.ok(starts < shots, `${starts} times in ${shots} shots: no changing their mind`);
+  }
+});

@@ -272,11 +272,25 @@ function pose(p, game, m, dt) {
     lunging = now < p.lungeUntil + 0.06 && p.lungeDir,
     diving = lunging && p.diving,
     air = p.y > 0;
+  // Under a high one, with time to spare: they wait side-on with the racket leg behind them, knees bent, ready to go up. That leg comes through with
+  // the hit and not before; only at the net, or waiting for the answer to a drop or a smash, is it in front.
+  const high1 = rally && game.hitter !== p.index && !sw && !air && !lunging ? game.intercept(p) : null,
+    was1 = !!m.loaded;
+  m.loaded =
+    !!high1 &&
+    game.traj === m.seen &&
+    !m.fast &&
+    !(p.way?.back && p.way.traj === game.traj) &&
+    !(now - (p.splitAt ?? -9) < 0.1) &&
+    high1.pt.y > (was1 ? 1.7 : 1.85) &&
+    high1.z * s > (was1 ? 2.3 : 2.6) &&
+    Math.hypot(high1.x - p.x, high1.z - p.z) < (was1 ? 1.3 : 0.9);
+  const loaded = m.loaded;
   // Which stroke is coming, so the body can prepare for it: as soon as it is clear where the shuttle will be met, not only once the swing is asked for.
   const next = rally && game.hitter !== p.index && !sw ? game.contact(p) : null,
     left = next ? next.t - now : 9,
     // Held long before that: they make ready for where they are going to meet it, not for the shot they played last.
-    plan = !next && !sw && rally && p.key && game.hitter !== p.index ? game.intercept(p) : null,
+    plan = !next && !sw && rally && (p.key || loaded) && game.hitter !== p.index ? game.intercept(p) : null,
     then = next ? game.ahead(p, left) : plan && { x: plan.x, y: 0, z: plan.z }, // where they will be by then
     spot = sw?.pt ?? (left < 0 ? sh : next?.pt); // once the best moment is past they meet it where it is
   const goal = spot ?? plan?.pt;
@@ -363,7 +377,7 @@ function pose(p, game, m, dt) {
   );
   const held = act.near > 0.8, // the racket waits in front for it
     steady = act.slow > 1.5,
-    setting = !sw && rally && (!!p.key || left < (net || block ? 0.95 : 0.62 * how.early)); // racket on its way back, or at the net on its way out
+    setting = !sw && rally && (!!p.key || loaded || left < (net || block ? 0.95 : 0.62 * how.early)); // racket on its way back, or at the net on its way out
   const ease0 = (key, to, rate) => (m[key] = (m[key] ?? to) + (to - (m[key] ?? to)) * damp(rate, dt));
   if (sw) m.soft = steady || held; // back to ready without a jerk
   const settling = m.soft && !sw && !!p.swing && now - p.swing.at < 1;
@@ -410,6 +424,20 @@ function pose(p, game, m, dt) {
       }
     }
   }
+  if (loaded) {
+    if (m.way === 'ease') m.way = null;
+    // caught with that leg in front: round with a small hop, if there is still time for one
+    if (
+      m.feet &&
+      high1.t - now > 0.35 &&
+      !(Math.abs(now - (m.pivotAt ?? -9)) < 0.45) &&
+      flat(m.feet[1].pos).sub(flat(m.feet[0].pos)).dot(fwd0) > -0.1
+    ) {
+      m.pivotAt = now;
+      m.pivotBig = 0.5;
+      m.pivotFrom = m.feet.map(f => flat(f.pos).sub(V(p.x, 0, p.z)));
+    }
+  }
   // To a high one on the backhand that they cannot get round: no hop. They turn that way at once, the racket leg steps across, the feet run on past
   // each other, and it ends in a lunge on the racket leg with the back to the net.
   const rear =
@@ -434,17 +462,18 @@ function pose(p, game, m, dt) {
       ? within(wrap(Math.atan2(-m.heading.dot(right0), m.heading.dot(fwd0)) || Math.PI), 1.2, 2.3)
       : 1.8;
   const backs = m.way === 'turn',
+    behind = backs || loaded, // the racket leg, that is
     easing = m.way === 'ease';
-  const spin = backs && now >= m.pivotAt && now < m.pivotAt + HOP ? (now - m.pivotAt) / HOP : 1, // how far through the hop
+  const spin = behind && now >= m.pivotAt && now < m.pivotAt + HOP ? (now - m.pivotAt) / HOP : 1, // how far through the hop
     hop = spin < 1 ? Math.sin(spin * Math.PI) * m.pivotBig : 0,
-    going = ease0('going_', backs ? 1 : 0, spin < 1 ? 20 : 13),
+    going = ease0('going_', behind ? 1 : 0, spin < 1 ? 20 : 13),
     eased = ease0('eased', easing ? 1 : 0, 13);
   const run = ease0('run', live && !air && !lunging && -p.vz * s > 2.7 && -p.vz * s > Math.abs(p.vx) * 1.2 ? 1 : 0, 9),
     sprint = ease0('sprint', run > 0.05 && p.rushFor === game.traj && !lunging && !air ? 1 : 0, 14),
     hopT = now - p.splitAt,
     hopping = live && !air && hopT >= 0 && hopT < 0.17; // a proper run to the net; a split step, moving or not
   // Stance, from match footage: racket foot well forward with the racket up, or feet wide and level, sat low with the racket down in front.
-  const waiting = live && !p.key && !sw && !lunging && !air,
+  const waiting = live && !p.key && !sw && !lunging && !air && !loaded,
     long = ease0('long', p.stance === 'long' ? 1 : 0, 13),
     guard = ease0('guard', waiting && p.stance === 'square' && !moving ? 1 : 0, 11);
   // Shoulders: side-on for a forehand, back to the net for a backhand, uncoiling through the hit.
@@ -524,13 +553,15 @@ function pose(p, game, m, dt) {
                       : game.atEase
                         ? -0.03 // to be looked at, on nearly straight legs
                         : 0.035
-                    : moving
-                      ? 0.14
-                      : live
-                        ? 0.13 + guard * 0.11 + how.sit
-                        : over && !won
-                          ? 0.07
-                          : 0.04,
+                    : loaded
+                      ? 0.15 + 0.08 * within(1.3 - (high1.t - now), 0, 1) + how.sit // deeper as it comes down
+                      : moving
+                        ? 0.14
+                        : live
+                          ? 0.13 + guard * 0.11 + how.sit
+                          : over && !won
+                            ? 0.07
+                            : 0.04,
       thrust ? 12 : 9,
     ),
     dive = ease1('dive', diving ? 1 : 0, diving ? 10 : 6);
@@ -693,7 +724,8 @@ function pose(p, game, m, dt) {
     );
   if (going > 0.01) {
     const dir = fwd0.clone().multiplyScalar(-0.7);
-    if (speed > 0.3) dir.addScaledVector(vel, 0.6 / speed);
+    const along = ease0('along', backs ? 1 : 0, 10); // small steps under the shuttle do not turn them
+    if (speed > 0.3) dir.addScaledVector(vel, (0.6 / speed) * along);
     dir.normalize();
     homes.forEach((h, i) =>
       h.lerp(
@@ -853,11 +885,15 @@ function pose(p, game, m, dt) {
           ? 1
           : easing
             ? 0
-            : guarding && !mine && Math.abs(p.vx) > Math.abs(p.vz) * 0.8
-              ? p.vx * s > 0
+            : loaded && Math.abs(p.vz) > 0.3
+              ? p.vz * s > 0
                 ? 1
                 : 0
-              : null,
+              : guarding && !mine && Math.abs(p.vx) > Math.abs(p.vz) * 0.8
+                ? p.vx * s > 0
+                  ? 1
+                  : 0
+                : null,
         relaxed,
         sprint,
         m.across,
