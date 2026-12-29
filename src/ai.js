@@ -72,6 +72,11 @@ const noted = (book, v) => ((book.smash += (v - book.smash) * 0.2), 0);
 export const ducking = p => clamp(((p.book?.smash ?? 0) - 0.45) / 0.35, 0, 1);
 
 function choose(game, p, pt) {
+  // Somebody who has been told where it hurts: deep to the backhand, again and again. corner: how often, 0 to 1.
+  if (p.level.corner && Math.abs(pt.z) > 1.2 && game.rng() < p.level.corner) {
+    const foe = game.players[1 - p.index];
+    return { key: 'clear', aim: { x: -foe.side * foe.hand * (0.72 + game.rng() * 0.2), y: 0.1 } };
+  }
   if (p.level.wits && game.rng() < p.level.wits * 0.85) return plan(game, p, pt);
   const { rng } = game,
     { level } = p,

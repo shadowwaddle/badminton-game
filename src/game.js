@@ -69,6 +69,8 @@ const ROUND = 0.2,
 // backhand: getting a high one all the way back from there. Whoever has not learned that only has a drop.
 export const MOVES = ['jump', 'load', 'round', 'backhand', 'hold', 'dive', 'rush'];
 const knows = (p, move) => !p.moves || p.moves.includes(move);
+// A move that is new is a weak one: { backhand: { k: 0 to 1, way: 'high' | 'punch' | 'cross' }, jump: { k } }. What is not in there is mastered.
+const green = (p, move) => 1 - (p.knack[move]?.k ?? 1);
 const other = p => 1 - p;
 export const wentIn = (name, p) => /smash|drop/i.test(name) && p.z * p.side > DEEP;
 // Clears and lifts: taken early the racket face is still open and it goes up; taken late it has turned over and it goes flat.
@@ -149,6 +151,7 @@ export class Game {
     traits = [], // up to three each: see traits.js
     heights = [], // how tall each of them is: see heights.js
     moves = [], // what each of them has learned so far: see MOVES
+    knacks = [], // moves they have only just learned: see `green`
     levels = [], // a computer player of its own strength, in place of `level`
     win = 2, // games needed to take the match
   }) {
@@ -158,6 +161,8 @@ export class Game {
       return Object.assign(new Player(i, n, cpu[i] ? own.speed : 3.7, stats[i], traits[i], heights[i]), {
         level: own,
         moves: moves[i] ?? null,
+        knack: knacks[i] ?? {},
+        shown: 0, // backhand clears so far
       });
     });
     this.now = 0;
@@ -905,7 +910,10 @@ export class Game {
       behind = clamp((pt.z - p.z) * p.side - 0.2, 0, 1);
     const stroke = p.swing?.stroke ?? this.stroke(p, pt),
       run = this.now < p.lungeUntil ? (p.diving ? 0.9 : 0.5) : Math.max(0, Math.hypot(p.vx, p.vz) - 0.9) / 4.3; // settling steps cost nothing
-    if (stroke === 'high backhand' && !knows(p, 'backhand')) key = 'drop';
+    const behindBack = stroke === 'high backhand',
+      way = behindBack ? p.knack.backhand?.way : null;
+    if (behindBack && !knows(p, 'backhand')) key = 'drop';
+    else if (way && key === 'smash') key = 'clear'; // nobody smashes with a backhand they have just learned
     const before = sample(this.traj, this.now - 1 / 60),
       pace = Math.hypot(pt.x - before.x, pt.y - before.y, pt.z - before.z) * 60;
     const rushed = clamp((pace - 9) / 17, 0, 1); // a fast shuttle is hard to control
@@ -922,6 +930,8 @@ export class Game {
       (1 - 0.3 * behind) *
       STROKES[stroke].control *
       (stroke === 'round the head' && !knows(p, 'round') ? 0.85 : 1) *
+      (behindBack && key !== 'drop' ? 1 - 0.3 * green(p, 'backhand') : 1) *
+      (p.y > 0 ? 1 - 0.25 * green(p, 'jump') : 1) *
       (1 - 0.28 * run) *
       (0.75 + 0.25 * p.stamina);
     // a heavy smash is harder to send back, and a poor jumper is all over the place in the air. Both are 1 for standard players.
@@ -968,12 +978,16 @@ export class Game {
       const punch = stroke === 'jump forehand' && charge > 0.4;
       name = punch ? 'Punch clear' : high ? 'Clear' : 'Lift';
       z =
-        lerp(5, 6.05, charge) * (stroke === 'high backhand' ? 0.82 : stroke === 'late forehand' ? 0.92 : 1) +
+        lerp(5, 6.05, charge) *
+          (behindBack ? (way ? 0.98 - 0.16 * green(p, 'backhand') : 0.82) : stroke === 'late forehand' ? 0.92 : 1) +
         aim.y * 0.4;
       style = {
         kind: 'loft',
         elev: height(punch ? 0.34 : high ? lerp(0.86, 0.72, charge) : lerp(1.06, 0.92, charge), err) * p.can.lob,
       };
+      if (behindBack) p.shown++;
+      if (way === 'punch') style.elev *= 0.62; // flat and early: no time for anybody
+      if (way === 'cross') aim.x = Math.sign(-pt.x) * Math.max(0.75, Math.abs(aim.x)); // away from the corner they are standing in
       margin = 0.3;
       z *= p.can.depth;
     }

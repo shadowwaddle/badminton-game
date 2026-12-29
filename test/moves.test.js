@@ -98,3 +98,42 @@ test('between round the head and a backhand they change their mind once at most,
   }
   assert.equal(seen.filter((b, i) => i && b !== seen[i - 1]).length, 1);
 });
+
+test('a backhand clear that is only just learned is shorter and wilder, and somebody can be told to play to it', () => {
+  const deep = k => {
+    let sum = 0;
+    for (let i = 0; i < 40; i++) {
+      const g = new Game({
+        level: LEVELS.Club,
+        cpu: [false, false],
+        rng: seeded(i + 1),
+        moves: [['round', 'backhand'], null],
+        knacks: [k === null ? {} : { backhand: { k, way: 'high' } }],
+      });
+      const p = g.players[0];
+      p.reset(-1.6, 5.4);
+      g.phase = 'rally';
+      g.hitter = 1;
+      g.traj = { pts: [-1, 0, 1].map(j => ({ t: g.now + j, x: -1.9, y: 2.2, z: 5.6 })) };
+      p.swing = { stroke: 'high backhand' };
+      p.pending = { charge: 1, err: 0, aim: { x: 0, y: 0 }, at: g.now, key: 'clear' };
+      g.strike(p);
+      assert.equal(p.shown, 1);
+      sum += -g.traj.land.z;
+    }
+    return sum / 40;
+  };
+  assert.ok(deep(1) > deep(0.1) + 0.3);
+  const g = new Game({ level: { ...LEVELS.Club, corner: 1 }, cpu: [true, true], rng: seeded(3) });
+  let left = 0,
+    all = 0;
+  for (let i = 0; i < 120 * 90 && g.phase !== 'over'; i++) {
+    g.step(1 / 120);
+    for (const e of g.events.splice(0))
+      if (e.type === 'hit' && e.player === 1 && g.shots > 2 && Math.abs(g.traj.land.z) > 4) {
+        all++;
+        left += g.traj.land.x < 0;
+      }
+  }
+  assert.ok(all > 5 && left / all > 0.8, `${left} of ${all}`);
+});
