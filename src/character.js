@@ -40,6 +40,58 @@ function bend(a, b, l1, l2, pole, keep) {
   return [a.clone().addScaledVector(dir, along).addScaledVector(side, out), a.clone().addScaledVector(dir, len)];
 }
 
+// One unbroken movement through a list of positions, [when, hand, racket, elbow]: it passes each at speed, on a curve, and only comes to rest at the
+// two ends. Position by position with a stop at each is what makes a stroke look like a machine's.
+export function sweep(list, t) {
+  const keys = [];
+  for (const k of list) {
+    const l = keys.at(-1);
+    // from one side to the opposite one the racket goes round, not through the hand
+    if (l && l[2].dot(k[2]) < 0.35)
+      keys.push([(l[0] + k[0]) / 2, mix(l[1], k[1], 0.5), around(l[2], k[2]), mix(l[3], k[3], 0.5)]);
+    keys.push(k);
+  }
+  if (t <= keys[0][0]) return keys[0].slice(1);
+  let i = keys.findIndex(k => k[0] > t) - 1;
+  if (i < 0) return keys.at(-1).slice(1);
+  const a = keys[i],
+    b = keys[i + 1],
+    T = b[0] - a[0],
+    u = (t - a[0]) / T,
+    // how fast it is going at key n
+    pace = (n, j) => {
+      const p = keys[n - 1],
+        k = keys[n],
+        q = keys[n + 1];
+      if (!p || !q) return V();
+      const before = k[0] - p[0],
+        after = q[0] - k[0];
+      return k[j]
+        .clone()
+        .sub(p[j])
+        .multiplyScalar(after / before)
+        .add(
+          q[j]
+            .clone()
+            .sub(k[j])
+            .multiplyScalar(before / after),
+        )
+        .divideScalar(before + after);
+    },
+    at = j =>
+      a[j]
+        .clone()
+        .multiplyScalar(2 * u ** 3 - 3 * u * u + 1)
+        .addScaledVector(b[j], 3 * u * u - 2 * u ** 3)
+        .addScaledVector(pace(i, j), T * (u ** 3 - 2 * u * u + u))
+        .addScaledVector(pace(i + 1, j), T * (u ** 3 - u * u));
+  return [at(1).clampLength(0, 0.575), at(2).normalize(), at(3).normalize()];
+}
+const around = (a, b) => {
+  const m = a.clone().add(b);
+  if (m.lengthSq() < 0.04) m.set(-a.z, a.y * 0.2, a.x); // straight across: any way round will do
+  return m.normalize();
+};
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 const flat = v => V(v.x, 0, v.z);
 const within = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -379,7 +431,7 @@ function pose(p, game, m, dt) {
     steady = act.slow > 1.5,
     setting = !sw && rally && (!!p.key || loaded || left < (net || block ? 0.95 : 0.62 * how.early)); // racket on its way back, or at the net on its way out
   const ease0 = (key, to, rate) => (m[key] = (m[key] ?? to) + (to - (m[key] ?? to)) * damp(rate, dt));
-  if (sw) m.soft = steady || held; // back to ready without a jerk
+  if (sw) m.soft = true; // back to ready without a jerk
   const settling = m.soft && !sw && !!p.swing && now - p.swing.at < 1;
   // Between points they stroll about, turned the way they are going, racket hanging. Before a serve the receiver is as ready as in a rally.
   m.calm = game.phase === 'serve'; // nothing to hurry for: feet are set without haste
@@ -487,8 +539,8 @@ function pose(p, game, m, dt) {
   if (crosses) turn = within(crossTurn - 0.15, 1.2, 1.8);
   // The shoulders go first: they are already coming round while the arm still lags.
   if (p.key && left < 0.1 && rally) turn = lerp(act.coil, act.through, 0.35);
-  if (sw && t > -0.1) turn = act.through;
-  if (served) turn = served === 'fore' ? 0.6 : 0.3;
+  if (sw && t > -0.1) turn = lerp(act.through, act.after ?? act.through, ease((t - 0.05) / 0.3));
+  if (served) turn = served === 'fore' ? (t < 0.05 ? 0.1 : 0.6) : 0.3;
   if (thrust) turn = within(turn, m.hips - (m.legs.cross ? 0.6 : 0.95), m.hips + 0.95); // a waist only turns so far
   if (relaxed || Math.abs(m.turn ?? 0) > 2.3)
     m.turn = turn + Math.atan2(Math.sin((m.turn ?? 0) - turn), Math.cos((m.turn ?? 0) - turn)); // the short way round
@@ -1067,12 +1119,21 @@ function pose(p, game, m, dt) {
   };
   // Serves. Low: racket held up across the front, a short push out of the fingers. High: up behind, down past the hip, and through.
   // Low: the head hangs below the hand, elbow up. High: the hand comes through by the hip with the head trailing out in front.
-  const serveDir = kind => (kind === 'fore' ? net0(-0.12, 0.12, 0.9) : net0(-0.5, -0.72, 0.34)).normalize();
+  const serveDir = kind => (kind === 'fore' ? net0(-0.15, -0.16, 0.96) : net0(-0.72, -0.68, 0.02)).normalize();
+  // Where the elbow is all the while. Low: lifted out to the side, in front, and it hardly stirs. High: back and down by the ribs, then forward under
+  // the hand as it goes up across the chest.
+  const serveElbow = kind => (kind === 'fore' ? D(0.62, -0.55, -0.55) : net0(0.85, 0.12, 0.3).normalize());
   const serveFollow =
     served === 'fore'
-      ? [at(-0.3, 0.2, 0.3), D(-0.62, 0.7, 0.05)]
+      ? [
+          [0.1, at(0.02, -0.06, 0.52), D(-0.12, 0.5, 0.86), D(0.65, -0.75, 0)],
+          [0.3, at(-0.24, 0.24, 0.32), D(-0.6, 0.72, -0.3), D(0.5, -0.45, 0.6)],
+        ]
       : served
-        ? [net0(0.1, 0.02, 0.5), net0(-0.42, -0.1, 0.85).normalize()]
+        ? [
+            [0.11, net0(0.1, -0.02, 0.5), net0(-0.34, -0.34, 0.85).normalize(), net0(0.85, 0, 0.3).normalize()],
+            [0.3, net0(0.06, -0.08, 0.52), net0(-0.3, 0.12, 0.92).normalize(), net0(0.8, -0.3, 0.2).normalize()],
+          ]
         : null;
   if (wind >= 0) {
     const s0 = V(sh.x, sh.y, sh.z),
@@ -1080,11 +1141,11 @@ function pose(p, game, m, dt) {
         s0
           .clone()
           .addScaledVector(b, -HEAD)
-          .addScaledVector(fwd0, -0.07 - 0.07 * ease(wind / 0.4))
+          .addScaledVector(fwd0, -0.03 - 0.06 * ease(wind / 0.4))
           .sub(R),
         b,
       ])(serveDir('back'));
-    const top = [at(0.34, 0.02, -0.3), D(0.25, 0.8, -0.5)],
+    const top = [at(0.42, -0.12, -0.17), D(0.3, 0.8, -0.45)],
       under = [at(0.3, -0.5, -0.06), D(0.12, -0.75, -0.6)],
       d = serveDir('fore'),
       meet = [
@@ -1097,12 +1158,16 @@ function pose(p, game, m, dt) {
     const foreP =
       wind < DROP
         ? blend(pose0, top, wind / 0.3)
-        : wind < DROP + 0.13
-          ? blend(top, under, (wind - DROP) / 0.13)
-          : blend(under, meet, Math.min(0.8, (wind - DROP - 0.13) / 0.11));
+        : wind < DROP + 0.1
+          ? blend(top, under, (wind - DROP) / 0.1)
+          : blend(under, meet, Math.min(1, (wind - DROP - 0.1) / 0.09));
     const rest = pose0,
-      up_ = wind / 0.2; // brought up from where it hung, not there at once
-    pose0 = blend(rest, [mix(backP[0], foreP[0], fore), mix(backP[1], foreP[1], fore).normalize()], up_);
+      elbowHung = D(0.7, -0.8, -0.2),
+      up_ = wind / 0.26; // brought up from where it hung, not there at once
+    pose0 = [
+      ...blend(rest, [mix(backP[0], foreP[0], fore), mix(backP[1], foreP[1], fore).normalize()], up_),
+      mix(elbowHung, mix(serveElbow('back'), serveElbow('fore'), fore), ease(up_)).normalize(),
+    ];
   }
   const pt = sw?.pt ? V(sw.pt.x, sw.pt.y, sw.pt.z) : null;
   const elbow0 = V()
@@ -1132,7 +1197,7 @@ function pose(p, game, m, dt) {
     const through = put(act.lag)[2],
       hit = [
         ...(pt ? [pt.clone().addScaledVector(dir, -HEAD).sub(R), dir] : [at(0.1, 0.25, 0.4), dir]),
-        served ? undefined : through,
+        served ? serveElbow(served) : through,
       ];
     const left_ = e => {
       const f = put(e);
@@ -1140,22 +1205,30 @@ function pose(p, game, m, dt) {
         ? [f[0].lerp(hit[0], act.stay).clampLength(0, 0.575), f[1].lerp(hit[1], act.stay).normalize(), f[2]]
         : f;
     };
-    const out = served ? serveFollow : left_(act.out),
-      end = served ? serveFollow : left_(act.end),
-      slow = served ? 1 : act.slow,
+    // Back, through the shuttle, out after it, round to the finish and home again: one sweep. A finish is a place it slows down in, not one it stops at.
+    const wait = f => (act.near && pt ? waits(f) : put(f)),
+      slow = act.fall ? 1.15 : act.slow,
       gone = 0.03 + 0.06 * slow,
-      done = gone + 0.11 * slow,
-      rest_ = Math.min(done + (served ? 0.05 : act.hold), 0.5), // the finish stands still long enough to be seen
-      lag = served ? hit : act.near && pt ? waits(act.lag) : put(act.lag);
-    if (t < -0.06) pose = mixed(act.near && pt ? waits(act.load) : put(act.load), lag, 1 + (t + 0.06) / 0.07);
-    else if (t < 0) pose = mixed(lag, hit, 1 + t / 0.06);
-    else if (t < 0.03) pose = hit;
-    else if (t < gone) pose = mixed(hit, out, (t - 0.03) / (gone - 0.03));
-    else if (t < done) pose = mixed(out, end, (t - gone) / (done - gone));
-    else if (t < rest_) pose = end;
-    else pose = mixed(end, pose0 ?? ready, (t - rest_) / Math.max(0.1, Math.min(0.24, 0.6 - rest_)));
-    exact = Math.max(0, 1 - Math.abs(t - 0.015) / 0.06);
-    snap = t < 0.2 ? 42 : 22;
+      done = act.fall ? gone + 0.09 : gone + 0.13 * slow + act.hold * 0.45,
+      home = [Math.max(0.62, done + 0.2), ...(pose0 ?? ready)];
+    home[3] ??= elbow0;
+    pose = sweep(
+      served
+        ? [[0.005, ...hit], ...serveFollow, home]
+        : [
+            [-0.13, ...wait(act.load)],
+            [-0.06, ...wait(act.lag)],
+            [0.012, ...hit],
+            [gone, ...left_(act.out)],
+            [done, ...left_(act.end)],
+            ...(act.fall ? [[done + 0.22, ...put(act.fall)]] : []),
+            home,
+          ],
+      t,
+    );
+    exact = Math.max(0, t < 0.02 ? 1 - Math.max(0, 0.01 - t) / 0.055 : 1 - (t - 0.024) / 0.03);
+    exact = Math.min(1, exact);
+    snap = t < 0.2 ? 42 : 24;
   } else if (setting && !serving) {
     // Back in two beats: racket up and shoulders round while it is still coming, then wound right up.
     m.setAt ??= now;
@@ -1226,11 +1299,17 @@ function pose(p, game, m, dt) {
       kept = (m.limbs ??= [null, null]);
     let h = fit(see(to));
     if (meet) h = grip(h, see(meet), HEAD, exact);
-    const e = elbow(h, see(want), kept[i], stick && see(stick), (sw && t < 0.2 ? 42 : 13) * Math.max(dt, 0.004));
+    const e = elbow(
+      h,
+      see(want),
+      kept[i],
+      stick && see(stick),
+      (sw && t < 0.2 ? (served ? 16 : 42) : 13) * Math.max(dt, 0.004),
+    );
     kept[i] = e.map(v => v / 0.29);
     return [place(e), place(h)];
   };
-  const [elbowR, handR] = limb(1, R, m.arm, m.pole, m.dir, pt && exact > 0 ? pt.clone().sub(R) : null);
+  const [elbowR, handR] = limb(1, R, m.arm, m.pole, m.dir, pt && !served && exact > 0 ? pt.clone().sub(R) : null);
   const racket = m.dir.clone();
   if (pt && exact > 0) racket.lerp(pt.clone().sub(handR).normalize(), exact).normalize(); // strings meet the shuttle
   {

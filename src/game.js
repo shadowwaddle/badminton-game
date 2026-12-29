@@ -436,8 +436,9 @@ export class Game {
     const held = this.phase === 'rally' ? this.holding(p) : 0,
       key = p.key,
       charge = clamp((this.now - p.keyAt) / 0.45, 0, 1);
+    const from = this.phase === 'serve' ? this.serveHand() : null; // where it is now, before they let go
     p.key = null;
-    if (this.phase === 'serve') return this.serve(p, key, this.now - p.keyAt - 0.6);
+    if (from) return this.serve(p, key, this.now - p.keyAt - 0.6, from);
     if (this.phase !== 'rally') return;
     // Set early and still waiting: not late, holding. The price is that the shuttle keeps falling.
     const here = held > 0 ? this.shuttle() : null;
@@ -872,9 +873,8 @@ export class Game {
     p.want = null;
   }
 
-  serve(p, key, err) {
-    const from = this.serveHand(),
-      q = clamp(1 - Math.max(0, Math.abs(err) - 0.06) / 0.4, 0, 1);
+  serve(p, key, err, from = this.serveHand()) {
+    const q = clamp(1 - Math.max(0, Math.abs(err) - 0.06) / 0.4, 0, 1);
     const kind = {
       drop: ['Short serve', 2.3, { kind: 'flat' }],
       clear: ['High serve', 6.15, { kind: 'loft', elev: 1.05 }],

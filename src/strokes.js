@@ -10,7 +10,7 @@
 //   lag   the elbow has gone, the racket head has not            out   just after the hit: through it      end   where it finishes and is held
 // coil / through: how far the shoulders turn away, and back. arch / bow: the back bends, then folds. hold: seconds the finish stays. tilt: sideways lean.
 // near: before the hit, how much the hand goes to where the shuttle will be met, 0 to 1, instead of where this list has it. stay: how much of that is
-// left in the finish: 1 and the racket never leaves the spot. slow: how long the finish takes, 1 is a full swing.
+// left in the finish: 1 and the racket never leaves the spot. after: where the shoulders go on to. fall: the arm comes down after it. slow: how long the finish takes, 1 is a full swing.
 const over = {
   coil: -1.05,
   through: 0.5,
@@ -243,6 +243,12 @@ const BANK = {
     near: 0.65,
     stay: 0.25,
     slow: 1.9,
+    after: 0.75,
+    fall: [
+      [0.42, 0.04, 0.12],
+      [0.72, -0.05, -0.6],
+      [0.25, -0.7, -0.3],
+    ],
     prep: [
       [-0.1, 0.02, 0.36],
       [-0.42, 0.85, 0.15],
@@ -296,8 +302,8 @@ const BANK = {
       [0.5, -0.8, 0],
     ],
     end: [
-      [0.06, -0.02, 0.52],
-      [-0.14, 0.12, 0.97],
+      [0.0, -0.04, 0.53],
+      [-0.42, -0.02, 0.9],
       [0.5, -0.8, 0],
     ],
     hold: 0.16,
@@ -312,9 +318,9 @@ const BANK = {
       [0.5, -0.8, 0],
     ],
     end: [
-      [0.03, 0.18, 0.5],
-      [-0.14, 0.9, 0.4],
-      [0.5, -0.75, 0.1],
+      [-0.06, 0.25, 0.44],
+      [-0.34, 0.9, 0.08],
+      [0.5, -0.7, 0.2],
     ],
     hold: 0.16,
   },
@@ -343,8 +349,8 @@ const BANK = {
       [0.5, -0.75, 0.3],
     ],
     end: [
-      [0.06, -0.01, 0.52],
-      [0.12, 0.12, 0.97],
+      [0.13, -0.03, 0.52],
+      [0.42, -0.02, 0.9],
       [0.5, -0.75, 0.3],
     ],
     hold: 0.16,
@@ -359,9 +365,9 @@ const BANK = {
       [0.55, -0.7, 0.3],
     ],
     end: [
-      [0.1, 0.2, 0.49],
-      [0.14, 0.9, 0.38],
-      [0.55, -0.65, 0.3],
+      [0.2, 0.26, 0.42],
+      [0.36, 0.9, 0.05],
+      [0.55, -0.6, 0.3],
     ],
     hold: 0.16,
   },
@@ -382,30 +388,32 @@ const BANK = {
   },
   'block.fore.drive': {
     ...blockFore,
-    stay: 0.25,
+    after: 0.3,
+    stay: 0.1,
     out: [
       [0.06, 0, 0.56],
       [-0.12, 0.2, 0.97],
       [0.5, -0.8, 0],
     ],
     end: [
-      [0.08, -0.04, 0.5],
-      [-0.25, 0.55, 0.8],
-      [0.5, -0.8, 0],
+      [-0.12, 0.0, 0.47],
+      [-0.74, 0.42, 0.4],
+      [0.5, -0.75, 0.25],
     ],
   },
   'block.fore.clear': {
     ...blockFore,
-    stay: 0.25,
+    after: 0.3,
+    stay: 0.12,
     out: [
       [0.08, 0.08, 0.55],
       [0, 0.72, 0.68],
       [0.5, -0.8, 0],
     ],
     end: [
-      [0.04, 0.14, 0.5],
-      [-0.2, 0.9, 0.35],
-      [0.5, -0.8, 0],
+      [-0.13, 0.28, 0.4],
+      [-0.5, 0.82, -0.2],
+      [0.5, -0.6, 0.35],
     ],
   },
   'block.back.drop': {
@@ -424,30 +432,32 @@ const BANK = {
   },
   'block.back.drive': {
     ...blockBack,
-    stay: 0.25,
+    after: -0.05,
+    stay: 0.1,
     out: [
       [0.02, 0, 0.56],
       [0.02, 0.2, 0.97],
       [0.55, -0.65, 0.3],
     ],
     end: [
-      [0.04, -0.03, 0.5],
-      [0.15, 0.6, 0.78],
-      [0.55, -0.65, 0.3],
+      [0.27, 0.0, 0.42],
+      [0.72, 0.42, 0.42],
+      [0.5, -0.7, 0.2],
     ],
   },
   'block.back.clear': {
     ...blockBack,
-    stay: 0.25,
+    after: -0.1,
+    stay: 0.12,
     out: [
       [0.02, 0.08, 0.55],
       [0, 0.75, 0.66],
       [0.55, -0.65, 0.3],
     ],
     end: [
-      [0.08, 0.16, 0.5],
-      [0.14, 0.92, 0.35],
-      [0.55, -0.65, 0.3],
+      [0.29, 0.3, 0.34],
+      [0.55, 0.8, -0.2],
+      [0.5, -0.6, 0.3],
     ],
   },
   // ---- low forehand: blocked, lifted, or driven
@@ -486,6 +496,7 @@ const BANK = {
     ...low,
     coil: -0.6,
     through: 0.45,
+    after: 0.65,
     prep: [
       [0.33, -0.06, 0.12],
       [0.35, 0.82, -0.2],
@@ -517,6 +528,7 @@ const BANK = {
     ...low,
     coil: -0.65,
     through: 0.25,
+    after: 0.5,
     prep: [
       [0.36, -0.08, 0.1],
       [0.4, 0.85, -0.15],
@@ -538,9 +550,9 @@ const BANK = {
       [0.5, -0.8, 0],
     ],
     end: [
-      [-0.16, 0.02, 0.45],
-      [-0.8, 0.45, 0.35],
-      [0.5, -0.7, 0.3],
+      [-0.25, 0.08, 0.36],
+      [-0.85, 0.35, -0.35],
+      [0.45, -0.6, 0.55],
     ],
   },
   // ---- low backhand: hand across the body with the elbow pointing at the shuttle, then opened like a door
@@ -579,6 +591,7 @@ const BANK = {
     ...low,
     coil: 1.3,
     through: 0.2,
+    after: -0.15,
     prep: [
       [-0.2, -0.04, 0.34],
       [-0.45, 0.85, 0.05],
@@ -600,9 +613,9 @@ const BANK = {
       [0.6, -0.5, 0.4],
     ],
     end: [
-      [0.3, 0.4, 0.26],
-      [0.62, 0.74, -0.2],
-      [0.5, -0.6, 0.4],
+      [0.36, 0.38, 0.12],
+      [0.6, 0.6, -0.5],
+      [0.5, -0.5, 0.3],
     ],
     hold: 0.18,
   },
@@ -610,6 +623,7 @@ const BANK = {
     ...low,
     coil: 1.3,
     through: 0.35,
+    after: 0,
     prep: [
       [-0.18, -0.04, 0.35],
       [-0.45, 0.85, 0.05],
@@ -631,9 +645,9 @@ const BANK = {
       [0.5, -0.7, 0.3],
     ],
     end: [
-      [0.3, 0.06, 0.42],
-      [0.88, 0.4, 0.12],
-      [0.4, -0.8, 0.2],
+      [0.43, 0.1, 0.22],
+      [0.86, 0.3, -0.4],
+      [0.35, -0.8, 0.1],
     ],
     hold: 0.15,
   },
@@ -1040,7 +1054,7 @@ export function strokeOf(name, play = 'allrounder', turn = 0, big = 0, late = fa
   s.load = b.load.map((x, i) => toward(b.prep[i], x, how.small));
   if (how.small < 1) s.lag = b.lag.map((x, i) => toward(b.lag[i], b.load[i], (1 - how.small) * 0.35));
   s.end = [toward(b.end[0], b.out[0], vary * 2), toward(b.end[1], b.out[1], vary * 3), b.end[2]];
-  for (const k of ['prep', 'load', 'lag', 'out', 'end']) s[k] = place(s[k]);
+  for (const k of ['prep', 'load', 'lag', 'out', 'end', 'fall']) if (s[k]) s[k] = place(s[k]);
   s.coil *= b.slow > 1.5 ? 1 : how.sway * (1 + vary * 0.5); // nobody throws their shoulders into a steady one
   s.arch *= how.sway;
   s.hold *= how.hold;
