@@ -123,12 +123,14 @@ const friend = code =>
     online.open(code);
   });
 $('friendBtn').onclick = () => friend();
+// Try-outs that are not in the repository: ?try on this computer's own server only. Nothing of this is in a build.
+const trying = import.meta.env.DEV && new URLSearchParams(location.search).has('try');
 {
   const code = new URLSearchParams(location.search).get('join');
   if (code) {
     history.replaceState(null, '', location.pathname);
     friend(code); // a friend is waiting: the welcome can come another time
-  } else if (!save.tutor) tutorial.welcome();
+  } else if (!save.tutor && !trying) tutorial.welcome();
 }
 // The sound has to be woken by the tap itself, before anything is waited for.
 function start() {
@@ -190,11 +192,18 @@ function toMenu() {
   evening();
   rival();
 }
-// Try-outs that are not in the repository: ?try on this computer's own server only. Nothing of this is in a build.
-if (import.meta.env.DEV && new URLSearchParams(location.search).has('try'))
-  import(/* @vite-ignore */ '/private/' + 'try.js').then(m =>
-    m.default({ $, S, Game, LEVELS, dress, dressed, hall, enter, cover, unlock, toMenu }),
-  );
+if (trying) {
+  $('menu').hidden = true; // no way into the usual menus while it loads
+  document.querySelector('link[rel=manifest]')?.remove(); // an icon on the home screen keeps this address
+  import(/* @vite-ignore */ '/private/' + 'try.js')
+    .then(m => m.default({ $, S, Game, LEVELS, dress, dressed, hall, enter, cover, unlock, toMenu }))
+    .catch(e => {
+      const p = document.createElement('p');
+      p.style.cssText = 'position:fixed;inset:0;z-index:99;margin:0;padding:15vh 12vw;background:#0a0f1b;color:#f3f7fa';
+      p.textContent = `The try-out could not start: ${e.message}`;
+      document.body.append(p);
+    });
+}
 // A finished career match moves on; "Menu" in the middle of one goes back to the career, with no result.
 const again = () => (outer().active ? outer().again() : start()),
   leave = () => (outer().active ? outer().quit() : toMenu()),
