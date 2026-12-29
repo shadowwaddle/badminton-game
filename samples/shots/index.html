@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>Feather: every shot</title>
+    <link rel="stylesheet" href="./shots.css" />
+  </head>
+  <body>
+    <nav aria-label="Shots">
+      <div id="hand" class="set"></div>
+      <select id="style" aria-label="Way of playing"></select>
+      <div id="list"></div>
+    </nav>
+    <main>
+      <canvas id="view"></canvas>
+      <div id="top">
+        <div><b id="name"></b><span id="part"></span></div>
+        <div id="views" class="set"></div>
+      </div>
+      <div id="notes" hidden></div>
+      <div id="bar">
+        <div id="line"><i id="mark"></i><input id="at" type="range" step="0.001" aria-label="Moment" /></div>
+        <div id="row">
+          <div class="set">
+            <button id="back" aria-label="One picture back">&#8722;1</button>
+            <button id="play"></button>
+            <button id="on" aria-label="One picture on">+1</button>
+          </div>
+          <div id="speed" class="set"></div>
+          <button id="all" hidden></button>
+          <button id="flag">Mark this moment</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

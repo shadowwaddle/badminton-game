@@ -60,3 +60,10 @@ The two bodies are too big for the repository. To make them again: `LITE=2 MH_DA
 `http://localhost:5173/samples/sounds/`
 
 A button for every piece of music, every short signal and the sounds of the court, to listen to them one at a time.
+
+## `shots/`: every shot, slowly
+
+`http://localhost:5173/samples/shots/`
+
+Each shot as the game plays it: the way there, the stroke, and the way back. Half speed, single pictures, from any side. "Mark this moment" writes
+down what looks wrong and when; "Copy all" puts the list on the clipboard.

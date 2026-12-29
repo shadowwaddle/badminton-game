@@ -1068,7 +1068,8 @@ function pose(p, game, m, dt) {
     );
   }
   // Running to the backhand corner it is already across the front.
-  if (crossing > 0.01) pose0 = blend(pose0 ?? ready, [at(0.02, -0.1, 0.38), D(-0.35, 0.9, 0.2)], crossing);
+  if (crossing > 0.01)
+    pose0 = blend(pose0 ?? ready, [at(0.04, -0.14, 0.28), D(-0.35, 0.9, 0.2), D(0.65, -0.7, 0.2)], crossing);
   // Called to the net: the racket goes out in front on the way there, long before the shuttle is near.
   const called = ease0(
     'called',
