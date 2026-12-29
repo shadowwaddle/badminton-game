@@ -39,3 +39,24 @@ test('nobody stands square: one leg carries more than the other', () => {
   assert.ok(Math.abs(q.hip.x) > 0.02);
   assert.notEqual(q.knees[0].z.toFixed(3), q.knees[1].z.toFixed(3));
 });
+test('nobody bent over cranes their neck: the head hangs, and only rises a little to speak', () => {
+  const s = new Stand({ x: 0, y: 0, z: 0, turn: 0, do: 'tired' }, 3),
+    tall = new Vector3(0, 1.7, 1.6),
+    up = q => (Math.asin(q.look.clone().sub(q.head).normalize().y) * 180) / Math.PI,
+    run = on => {
+      let q;
+      s.at.up = on;
+      for (let i = 0; i < 240; i++) q = s.pose(tall, i / 60, 1 / 60);
+      return q;
+    };
+  const rest = run(false),
+    talks = run(true);
+  assert.ok(up(rest) < -40, `at rest ${up(rest)}`);
+  assert.ok(up(talks) > -25 && up(talks) < 0, `speaking ${up(talks)}`);
+  assert.ok(talks.head.y > rest.head.y);
+  s.at.do = 'idle';
+  assert.ok(
+    Math.abs(up(run(false)) - up({ look: tall, head: run(false).head })) < 1,
+    'standing up they look where they like',
+  );
+});

@@ -22,8 +22,8 @@ const arm = (h, e, f, t) => ({ h, e, f, t }),
   HANG = arm([0.235, -0.562, 0.05], [0.3, 0, -1], [-0.04, -1, 0.16], [-0.5, 0.1, 1]),
   POCKET = arm([0.185, -0.485, 0.05], [0.75, 0, -1], [-0.3, -1, 0.3], [-0.5, 0.2, 1]),
   HIP = arm([0.165, -0.31, 0.05], [1, -0.1, -0.75], [-0.75, -0.5, 0.55], [-0.2, 0.75, -0.5]),
-  // lean: how far the back leans forward, in radians. sink: how much lower the hips are. back: how far behind the feet. nod: how much the head hangs
-  P = (left, right, more) => ({ left, right, racket: [0.1, -0.66, 0.75], lean: 0.03, sink: 0.012, back: 0, nod: 0, breath: 1, free: 1, ...more }); // prettier-ignore
+  // hang: 1 is a head that hangs down until they speak. lean: how far the back leans forward, in radians. sink: how much lower the hips are. back: how far behind the feet. nod: how much the head hangs
+  P = (left, right, more) => ({ left, right, racket: [0.1, -0.66, 0.75], lean: 0.03, sink: 0.012, back: 0, nod: 0, hang: 0, breath: 1, free: 1, ...more }); // prettier-ignore
 export const POSES = {
   idle: P(HANG, HANG),
   pockets: P(POCKET, POCKET, { lean: 0.0, nod: 0.03 }),
@@ -73,7 +73,7 @@ export const POSES = {
   tired: P(
     arm([0.15, -0.51, 0.0], [0.7, 0.1, -0.7], [-0.25, -0.8, 0.5], [-1, 0, 0.3]),
     arm([0.17, -0.5, 0.0], [0.7, 0.1, -0.7], [-0.25, -0.8, 0.5], [-1, 0, 0.3]),
-    { racket: [0.3, -0.5, 0.8], lean: 0.82, sink: 0.1, back: 0.17, breath: 2.6, free: 0 },
+    { racket: [0.3, -0.5, 0.8], lean: 0.82, sink: 0.1, back: 0.17, hang: 1, breath: 2.6, free: 0 },
   ),
   // out of breath, but on their feet
   worn: P(HANG, { ...HANG, h: [0.25, -0.55, 0.07] }, { lean: 0.12, nod: 0.06, breath: 2.3 }),
@@ -97,7 +97,7 @@ export const POSES = {
     arm([0.4, -0.02, 0.36], [0.3, -1, -0.3], [0.8, -0.35, 0.5], [-0.3, 0.6, 0.6]),
   ),
 };
-const NUMBERS = ['lean', 'sink', 'back', 'nod', 'breath', 'free'],
+const NUMBERS = ['lean', 'sink', 'back', 'nod', 'hang', 'breath', 'free'],
   SIDES = ['left', 'right'],
   copy = p => ({ racket: [...p.racket], ...Object.fromEntries(NUMBERS.map(n => [n, p[n]])), ...Object.fromEntries(SIDES.map(s => [s, Object.fromEntries('heft'.split('').map(k => [k, [...p[s][k]]]))])) }), // prettier-ignore
   toward = (now, to, k) => {
@@ -116,6 +116,7 @@ export class Stand {
     this.soon = copy(POSES[at.do] ?? POSES.idle);
     this.now = copy(this.soon);
     this.twist = 0;
+    this.lift = 0;
   }
   // the back and the head, which is all that a camera needs to know
   // n: the pose as it is now, or the one they are going to
@@ -135,14 +136,20 @@ export class Stand {
       chest = hip.clone().addScaledVector(su, 0.372 + 0.003 * air),
       head = chest
         .clone()
-        .addScaledVector(su.clone().lerp(UP, 0.5).normalize(), 0.3 - n.nod * 0.12)
+        .addScaledVector(
+          su
+            .clone()
+            .lerp(UP, 0.5 - 0.32 * n.hang * (1 - 0.6 * this.lift))
+            .normalize(),
+          0.3 - n.nod * 0.12,
+        )
         .addScaledVector(fwd, 0.035 + n.nod * 0.35);
     return { fwd, right, hip, chest, head, su, w, air };
   }
   get soonHead() {
     return this.trunk(0, POSES[this.at.do] ?? POSES.idle).head;
   }
-  // eyes: what they look at
+  // eyes: what they look at. at.up: they are speaking, and raise their head for it
   pose(eyes, t, dt) {
     const k = 1 - Math.exp(-dt * 7),
       to = POSES[this.at.do] ?? POSES.idle,
@@ -154,9 +161,13 @@ export class Stand {
       b = this.trunk(t),
       { hip, chest, head, w, su } = b,
       off = eyes.clone().sub(head),
+      // no neck bends back further than this: the more the back leans, the less there is left
+      most = (0.6 - 0.85 * n.lean) * (1 - n.hang * (1 - this.lift)) - 1.05 * n.hang * (1 - this.lift),
       yaw = Math.atan2(off.x, off.z) - this.at.turn,
       want = 0.3 * Math.tanh(Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 0.5) * (sit ? 0.5 : 1);
     this.twist += (want - this.twist) * (1 - Math.exp(-dt * 3));
+    this.lift += ((this.at.up ? 1 : 0) - this.lift) * (1 - Math.exp(-dt * 3.5));
+    off.y = Math.min(off.y, Math.tan(most) * Math.hypot(off.x, off.z));
     const fwd = b.fwd.clone().applyAxisAngle(UP, this.twist + w * 0.05),
       right = b.right.clone().applyAxisAngle(UP, this.twist + w * 0.05),
       hipFwd = b.fwd.clone().applyAxisAngle(UP, this.twist * 0.3 - w * 0.07),
@@ -216,7 +227,7 @@ export class Stand {
       thumbs: arms.map(a => a[3]),
       calm: arms.map(([elbow], i) => Math.min(1, Math.max(0, (shoulders[i].y - elbow.y) / UPPER - 0.35) / 0.45)),
       racket: local(n.racket, 1).normalize(),
-      look: eyes,
+      look: head.clone().add(off),
     };
   }
 }
