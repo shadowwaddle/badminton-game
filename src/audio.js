@@ -3,7 +3,7 @@
 import { pickVariant, pingPitch, volumeGain } from './juice-logic.js';
 import { HITS, RATE, pock } from './strings.js';
 import { swish } from './swish.js';
-import { taiko, clap, block, bowl, koto, footfall, chirp, skid, cork, netting } from './instruments.js';
+import { taiko, clap, block, bowl, footfall } from './instruments.js';
 import { seat as orchestra, score, ahead, playing as tuneOf, prepare } from './score.js';
 import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
@@ -207,12 +207,6 @@ export function tap(on) {
 }
 export const sleep = on => ctx?.[on ? 'suspend' : 'resume']();
 
-// The nearest note of the scale the music is in, so that nothing is ever out of tune with it. k: 1 is the D that was recorded.
-const scale = k => {
-  const n = Math.round(12 * Math.log2(k)),
-    steps = [0, 1, 5, 7, 8, 12];
-  return 2 ** ((12 * Math.floor(n / 12) + steps.find(s => s >= ((n % 12) + 12) % 12)) / 12);
-};
 // A place in the hall: pan across the court, further away is quieter and echoes more.
 function spot(x = 0, far = false, wet = 0.2, bus = group) {
   const p = ctx.createStereoPanner(),
@@ -261,21 +255,14 @@ function tone(to, { f, f1 = f, dur, gain, type = 'triangle', attack = 0.001, del
 // Everything that is struck, stepped on or slid along, see instruments.js: a few takes of each, worked out the first time they are needed.
 let made = {};
 const TAKES = {
-  step: [6, () => footfall(RATE)],
   fall: [4, () => footfall(RATE, { heavy: 1 })],
-  chirp: [7, () => chirp(RATE, { secs: rnd(0.05, 0.13) })],
-  skid: [2, () => skid(RATE)],
-  cork: [4, () => cork(RATE)],
-  net: [3, () => netting(RATE)],
   drum: [2, () => taiko(RATE, { f: 66, hard: 0.75, secs: 0.9 })],
   small: [2, () => taiko(RATE, { f: 104, hard: 0.6, secs: 0.6 })],
   deep: [2, () => taiko(RATE, { f: 64, hard: 0.2, secs: 0.6 })],
   clap: [2, () => clap(RATE)],
   block: [2, () => block(RATE, { f: 330 })],
-  frame: [3, () => block(RATE, { f: 185 })],
   high: [1, () => bowl(RATE, 587, { secs: 2.2 })],
   low: [1, () => bowl(RATE, 294, { secs: 2.4 })],
-  string: [1, () => koto(RATE, 587, { bright: 0.5, secs: 1.3 })],
 };
 function takesOf(name) {
   if (made[name]) return made[name];
@@ -302,16 +289,57 @@ function strike(to, name, gain, { delay = 0, speed = 1, vary = 0.05 } = {}) {
   s.connect(g).connect(to);
   s.start(ctx.currentTime + delay);
 }
-// v: how loud, dur: a long one is a lower one
-const squeak = (to, v, dur, delay = 0) =>
-  strike(to, 'chirp', v * 0.42, { delay, speed: within(0.09 / dur, 0.75, 1.25) });
-const within = (x, a, b) => Math.max(a, Math.min(b, x));
-const thud = (to, v, delay = 0) => strike(to, 'step', v * 0.95, { delay, vary: 0.09 });
-// A body's weight going into the floor. v: how much of it, 0 to 1.
-function mat(to, v, delay = 0) {
-  strike(to, 'fall', 0.16 + v * 0.66, { delay, speed: 1.18 - v * 0.25 });
-  strike(to, 'step', 0.14 + v * 0.24, { delay: delay + 0.004 });
+// Rubber on a court: it grips and slips many times a second, which is a buzz through a narrow, rising band.
+function squeak(to, v, dur, delay = 0) {
+  const t = ctx.currentTime + delay,
+    f = rnd(560, 860),
+    o = ctx.createOscillator(),
+    w = ctx.createOscillator(),
+    wg = ctx.createGain(),
+    b = ctx.createBiquadFilter(),
+    g = ctx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.linearRampToValueAtTime(f * rnd(1.12, 1.35), t + dur * 0.4);
+  o.frequency.linearRampToValueAtTime(f * rnd(0.85, 1), t + dur);
+  w.type = 'square';
+  w.frequency.value = rnd(70, 120);
+  wg.gain.value = f * 0.07;
+  w.connect(wg).connect(o.frequency);
+  b.type = 'bandpass';
+  b.frequency.value = f * 1.7;
+  b.Q.value = 3;
+  shape(g, t, v * 0.55, dur * 0.2, dur * 0.8);
+  o.connect(b).connect(g).connect(to);
+  for (const n of [o, w]) {
+    n.start(t);
+    n.stop(t + dur + 0.05);
+  }
 }
+function thud(to, v, delay = 0) {
+  weight(to, { f: rnd(135, 170), f1: 56, dur: 0.085, gain: v * 1.05, delay });
+  noise(to, { dur: 0.035, f: rnd(330, 520), q: 0.8, gain: v * 0.7, delay });
+}
+// A body's weight going into the mat: the sprung floor under it gives and booms, low and round, and the mat slaps on top. v: how much weight, 0 to 1.
+function mat(to, v, delay = 0) {
+  weight(to, { f: 172 - v * 30, f1: 66 - v * 14, dur: 0.1 + v * 0.11, gain: 0.25 + v * 0.5, delay });
+  noise(to, { dur: 0.05 + v * 0.05, f: 420, f1: 190, q: 0.7, gain: 0.45 + v * 1.1, delay, attack: 0.003 });
+  noise(to, { dur: 0.018, f: 1100, q: 0.7, gain: 0.25 + v * 0.45, delay });
+}
+// The low end of a hit. A phone's speaker cannot play the lowest notes, but the ear fills them in from the ones an octave and more above, so
+// those are played along, quieter.
+function weight(to, { f, f1, dur, gain, delay = 0 }) {
+  tone(to, { f, f1, dur, gain, type: 'sine', delay, attack: 0.002 });
+  tone(to, { f: f * 2, f1: f1 * 2, dur: dur * 0.8, gain: gain * 0.42, type: 'sine', delay, attack: 0.002 });
+  tone(to, { f: f * 3, f1: f1 * 3, dur: dur * 0.5, gain: gain * 0.16, type: 'sine', delay, attack: 0.002 });
+}
+// A struck bell: the umpire's chime and the ping of a perfect hit.
+function bell(to, f, gain, dur, delay = 0) {
+  tone(to, { f, dur, gain, type: 'sine', delay, attack: 0.004 });
+  tone(to, { f: f * 2.01, dur: dur * 0.5, gain: gain * 0.3, type: 'sine', delay });
+  tone(to, { f: f * 3.02, dur: dur * 0.25, gain: gain * 0.12, type: 'sine', delay });
+}
+
 // The strings: see strings.js. Each take is played a touch higher or lower.
 // Which hits are heard: recordings of real ones, or the ones worked out in strings.js (also until the recordings have arrived).
 let choice = 'real';
@@ -436,8 +464,8 @@ function blast(x, far, big, huge) {
     to = spot(x * 0.5, false, 0.15 + big * 0.2);
   noise(to, { dur: 0.05 + big * 0.05, f: 2600, q: 0.35, gain: k * 1.5, delay: 0.0015 }); // the burst
   noise(to, { dur: 0.13 + big * 0.12 + huge * 0.1, f: 4600, f1: 1200, q: 0.5, gain: k * 0.6, delay: 0.004 }); // and its spray
-  noise(to, { dur: 0.05, f: 620, f1: 420, q: 0.9, gain: k * 1.5, delay: 0.001 }); // the snap in the middle
-  strike(to, 'small', k * 0.62, { delay: 0.001, speed: 1.15 - huge * 0.2 }); // the punch: a skin, not a boom
+  tone(to, { f: 640, f1: 210, dur: 0.06, gain: k * 0.5, attack: 0.001, delay: 0.001 }); // the snap in the middle
+  tone(to, { f: 215, f1: 66, dur: 0.1 + huge * 0.04, gain: k * 0.5, type: 'sine', attack: 0.002, delay: 0.003 }); // the punch
   if (big > 0.4) {
     const t = ctx.currentTime,
       g = others.gain;
@@ -513,12 +541,7 @@ export const sfx = {
     } else if (kmh < 75) strings(x, far, 'soft', 0.3 + (kmh / 75) * 0.18, 0.12);
     else strings(x, far, 'clean', (0.55 + p * 0.35) * clean, 0.22);
   }),
-  ping: on(
-    2,
-    (streak, x) =>
-      strike(spot(x, false, 0.5), 'string', 0.3, { delay: 0.03, speed: scale(pingPitch(streak) / 1174), vary: 0.001 }),
-    'chime',
-  ),
+  ping: on(2, (streak, x) => bell(spot(x, false, 0.4), pingPitch(streak) / 2, 0.2, 0.34, 0.03), 'chime'),
   whip: on(1, whip),
   step: on(2.1, (v, x, far) => {
     const to = spot(x, far);
@@ -535,7 +558,7 @@ export const sfx = {
     if (big) mat(to, big * 0.45);
     else thud(to, 0.42);
     squeak(to, 0.1, 0.08);
-    strike(to, 'skid', 0.05 + big * 0.06, { speed: 1.9 }); // the sole scuffing off
+    noise(to, { dur: 0.09, f: 500, f1: 1200, q: 0.8, gain: 0.08 + big * 0.08, attack: 0.02 }); // the sole scuffing off
   }),
   plant: on(2.1, (x, far, hard) => {
     const to = spot(x, far, hard ? 0.4 : 0.2);
@@ -553,7 +576,7 @@ export const sfx = {
   // a racket knocked back by a hard smash: a low, dull frame under the strings
   jarred: on(1.6, (by, x, far) => {
     const to = spot(x, far, 0.2);
-    strike(to, 'frame', 0.2 + by * 0.4, { delay: 0.004 });
+    weight(to, { f: 170, f1: 95, dur: 0.12, gain: 0.12 + by * 0.2, delay: 0.004 });
   }),
   jump: on(2.2, (x, far, v = 0) => {
     const to = spot(x, far, 0.45);
@@ -567,7 +590,7 @@ export const sfx = {
       attack: 0.05,
       delay: 0.02,
     }); // the air they rise through
-    if (v > 0.5) strike(to, 'deep', v * 0.2, { delay: 0.01 });
+    if (v > 0.5) weight(to, { f: 84, f1: 42, dur: 0.22, gain: v * 0.22, delay: 0.01 });
   }),
   landed: on(1.9, (x, far, v = 0) => {
     // two feet, the first one lighter
@@ -587,13 +610,15 @@ export const sfx = {
     const to = spot(x, far, 0.6);
     mat(to, 1);
     mat(to, 0.45, 0.075);
-    strike(to, 'skid', 0.3, { delay: 0.03 });
+    noise(to, { dur: 0.42, f: 1000, f1: 320, q: 0.9, gain: 0.4, attack: 0.03, delay: 0.03 });
     squeak(to, 0.08, 0.2, 0.08);
   }),
   land: on(
     8,
     x => {
-      strike(spot(x), 'cork', 0.2);
+      const to = spot(x);
+      noise(to, { dur: 0.03, f: 900, q: 1, gain: 0.4 });
+      tone(to, { f: 300, f1: 180, dur: 0.04, gain: 0.2 });
     },
     'shuttle',
   ),
@@ -601,7 +626,8 @@ export const sfx = {
     10,
     () => {
       const to = spot(0);
-      strike(to, 'net', 0.07);
+      noise(to, { dur: 0.16, f: 420, q: 0.8, gain: 0.45 });
+      noise(to, { dur: 0.08, f: 2400, q: 1, gain: 0.08, delay: 0.02 });
     },
     'shuttle',
   ),

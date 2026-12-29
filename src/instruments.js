@@ -204,41 +204,6 @@ export function footfall(rate, { heavy = 0, rng = Math.random } = {}) {
   if (heavy > 0.4) puff(out, rate, { at: 0.03, secs: 0.14, low: 50, high: 340, loud: 0.7 * heavy, attack: 0.01, rng });
   return finish(out, rate, 0.9);
 }
-// Rubber that grips and lets go, hundreds of times a second and never evenly: a chirp with some sand in it.
-export function chirp(rate, { secs = 0.09, rng = Math.random } = {}) {
-  const out = room(rate, secs + 0.03),
-    f0 = 1150 + rng() * 900,
-    up = 1.05 + rng() * 0.22;
-  let p = 0,
-    j = 0,
-    low = 0,
-    a = 0,
-    b = 0;
-  for (let i = 0; i < out.length; i++) {
-    const t = i / rate,
-      u = Math.min(1, t / secs),
-      e = Math.min(1, t / 0.006) * (1 - u) ** 0.8;
-    j += ((rng() - 0.5) * 2 - j) * 0.05;
-    const f = f0 * (1 + (up - 1) * Math.sin(u * 2.2)) * (1 + j * 0.09);
-    p += (TAU * f) / rate;
-    low += ((rng() < 0.5 ? -1 : 1) - low) * 0.02; // it catches and slips
-    const y =
-        Math.tanh(1.8 * Math.sin(p) + 0.5 * Math.sin(2 * p)) * (0.55 + 1.6 * Math.abs(low)) + (rng() * 2 - 1) * 0.35,
-      g = (TAU * f0 * 1.15) / rate;
-    a += g * (y - b - 0.8 * a);
-    b += g * a;
-    out[i] = a * e;
-  }
-  return finish(out, rate, 0.7, 0.008);
-}
-// Cloth and skin along a mat.
-export function skid(rate, { secs = 0.45, rng = Math.random } = {}) {
-  const out = room(rate, secs);
-  puff(out, rate, { secs, low: 260, high: 1500, loud: 1, attack: 0.03, rng });
-  for (let i = 0; i < out.length; i++)
-    out[i] *= 0.75 + 0.25 * Math.sin((TAU * i * 31) / rate + 3 * Math.sin((TAU * i * 7) / rate));
-  return finish(out, rate, 0.8);
-}
 // Cork and feathers coming down.
 export function cork(rate, { rng = Math.random } = {}) {
   const out = room(rate, 0.12),
@@ -246,22 +211,5 @@ export function cork(rate, { rng = Math.random } = {}) {
   ring(out, rate, [[395 * v, 1, 0.03], [690 * v, 0.5, 0.022], [1240 * v, 0.25, 0.012]], { rng }); // prettier-ignore
   puff(out, rate, { secs: 0.012, low: 500, high: 3200, loud: 0.6, rng });
   puff(out, rate, { at: 0.012, secs: 0.05, low: 1800, high: 6000, loud: 0.16, rng });
-  return finish(out, rate, 0.8);
-}
-// The tape gives, the cords shiver.
-export function netting(rate, { rng = Math.random } = {}) {
-  const out = room(rate, 0.4);
-  puff(out, rate, { secs: 0.09, low: 120, high: 900, loud: 1.2, rng });
-  for (let i = 0; i < 5; i++)
-    puff(out, rate, {
-      at: 0.02 + i * 0.035 + rng() * 0.012,
-      secs: 0.05,
-      low: 900,
-      high: 3400,
-      loud: 0.3 * 0.72 ** i,
-      attack: 0.004,
-      rng,
-    });
-  ring(out, rate, [[92, 0.4, 0.14], [147, 0.22, 0.1]], { attack: 0.004, rng }); // prettier-ignore
   return finish(out, rate, 0.8);
 }
