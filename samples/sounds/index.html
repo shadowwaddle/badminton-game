@@ -14,6 +14,7 @@
 <p>Tap to listen. Music plays until another piece is chosen.</p>
 <script type="module">
   import { sfx, unlock, setHall } from '/src/audio.js';
+  import { ready, crowdBed } from '/src/audio.js';
   import { score, sting, ahead } from '/src/score.js';
   const LISTS = {
     Music: { 'Front page': 'menu', Afternoon: 'day', Night: 'night', Friends: 'warm', Tense: 'tense', 'Way home': 'road', Stop: null },
@@ -24,6 +25,20 @@
       Clear: () => sfx.hit(120, 1, 'Clear', 0, false), 'Big smash': () => sfx.hit(320, 1, 'Smash', 0, false), 'Your point': () => sfx.chime('you', 0), 'Their point': () => sfx.chime('them', 0), 'Match point': () => sfx.beat(), 'Match won': () => sfx.chime('match', 0),
     },
   };
+  // the same moments, in front of nobody, a few parents, a full local hall and an arena
+  const HALLS = { 'Crowd: practice in the gym (silent)': 0, 'Crowd: a few parents': 0.18, 'Crowd: a busy local match': 0.5, 'Crowd: a big arena': 0.9 };
+  for (const [title, crowd] of Object.entries(HALLS)) {
+    const at = f => async () => (await ready(), setHall({ crowd, importance: crowd > 0.6 ? 2 : 0, kind: 'national' }), f());
+    LISTS[title] = {
+      Point: at(() => sfx.crowd('point', 0.5)), 'Great point': at(() => sfx.crowd('point', 1)), Mistake: at(() => sfx.crowd('error', 0.5, false)),
+      'Match won': at(() => sfx.crowd('won', 1)), 'Match lost': at(() => sfx.crowd('lost', 1, false)),
+      ...(crowd > 0.6 && {
+        'Big smash': at(() => sfx.crowd('smash', 1)), 'Great save': at(() => sfx.crowd('save', 1)),
+        'Jump, then smash': at(() => (sfx.rise(1), setTimeout(() => (sfx.fall(0.05), sfx.hit(330, 1, 'Smash', 0, false), sfx.crowd('smash', 1)), 750))),
+        'Murmur (4 seconds)': at(() => (crowdBed(0.5), setTimeout(() => crowdBed(0), 4000))),
+      }),
+    };
+  }
   for (const [title, list] of Object.entries(LISTS)) {
     const row = document.createElement('div');
     document.body.append(Object.assign(document.createElement('h2'), { textContent: title }), row);

@@ -5,7 +5,7 @@ import { HITS, RATE, pock } from './strings.js';
 import { swish } from './swish.js';
 import { taiko, clap, block, bowl, footfall } from './instruments.js';
 import { seat as orchestra, score, ahead, playing as tuneOf, prepare } from './score.js';
-import { gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
+import { ARENA, company, gather, gathered, hallNow, reaction, setHall as seat } from './crowd.js';
 
 let ctx, noiseBuf, buses, sends, bed, echo, hits, master, others, slap;
 let takes = [], // real hits, once they are loaded
@@ -413,12 +413,6 @@ function voice(all, name, loud, delay, speed, only) {
     s.start(ctx.currentTime + delay + (side > 0 ? 0.018 : 0));
   }
 }
-const whistle = (v, delay, speed) => {
-  const to = spot(rnd(-4, 4), true, 0.6, 'crowd'),
-    f = 1350 * speed;
-  tone(to, { f, f1: f * 1.3, dur: 0.16, gain: v * 0.1, type: 'sine', delay, attack: 0.03 });
-  tone(to, { f: f * 1.3, f1: f * 0.85, dur: 0.3, gain: v * 0.1, type: 'sine', delay: delay + 0.2, attack: 0.03 });
-};
 // [when, which drum: 1 is the small one]
 const DRUMS = [
   [[0], [0.27], [0.54], [0.675, 1], [0.81]],
@@ -481,30 +475,25 @@ let up = null;
 function rise(v) {
   const all = gathered(),
     t = ctx.currentTime;
-  if (!all) return;
+  if (!all || company(hallNow()) !== 'big') return; // a handful of people do not hold their breath aloud
   if (up) {
     up.gain.setTargetAtTime(v, t, 0.07); // from bent knees into the air: louder
     return;
   }
-  const { crowd, importance } = hallNow(),
-    big = Math.min(1, crowd * 0.85 + importance * 0.12),
+  const big = hallNow().crowd,
     g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.setTargetAtTime(v, t, 0.1);
   g.connect(buses.crowd);
   g.connect(sends.crowd);
   up = { gain: g.gain, on: [] };
-  for (const [size, loud, pan] of [
-    ['few', 1.5 - big * 0.7, rnd(-0.5, 0.5)],
-    ['many', 2.2 * big ** 1.2, -0.6],
-    ['many', 2.2 * big ** 1.2, 0.6],
-  ]) {
+  for (const pan of [-0.6, 0.6]) {
     const s = ctx.createBufferSource(),
       l = ctx.createGain(),
       p = ctx.createStereoPanner();
-    s.buffer = version(`ahh.${size}`, all.calls.ahh[size]);
+    s.buffer = version('ahh', all.calls.ahh.many);
     s.playbackRate.value = rnd(0.94, 1.08);
-    l.gain.value = loud;
+    l.gain.value = 2.2 * big ** 1.2;
     p.pan.value = pan;
     s.connect(l).connect(p).connect(g);
     s.start(t, v > 0.32 ? 0.35 : 0); // straight into the air without bending first: they are late, and catch up
@@ -632,15 +621,14 @@ export const sfx = {
     'shuttle',
   ),
   // The people watching. kind: smash, save, rally, point, error, won, lost (crowd.js). v: how much they feel it. mine: it went your way.
-  crowd: on(1, (kind, v = 0.6, mine = true) => {
+  crowd: on(1, (kind, v = 0.6, mine = true, hall = hallNow()) => {
     const all = gathered(),
       now = ctx.currentTime,
       grand = /won|lost|point|error|kept/.test(kind);
     if (!all || (!grand && now < quiet)) return; // they need a breath between two shouts
     quiet = now + (kind === 'rally' ? 1.6 : 0.8);
-    for (const [name, loud, delay, speed, side] of reaction(kind, Math.max(0, Math.min(1, v)), hallNow(), mine)) {
-      if (name === 'whistle') whistle(loud, delay, speed);
-      else if (name === 'drums') drums(loud, delay);
+    for (const [name, loud, delay, speed, side] of reaction(kind, Math.max(0, Math.min(1, v)), hall, mine)) {
+      if (name === 'drums') drums(loud, delay);
       else if (name === 'stomp') stomp(loud, delay);
       else if (name === 'hush') hushed = now + loud;
       else voice(all, name, loud, delay, speed, side);
@@ -683,9 +671,10 @@ export const sfx = {
   ),
 };
 
-// The murmur between shouts: people talking, over the low rumble of a full hall. Both follow the rally, and fall away when everybody holds their breath.
+// The murmur between shouts, over the low rumble of a full hall. Only a big hall has it. Both follow the rally, and fall away when everybody holds their breath.
 let bedAt = 0;
-export function crowdBed(level) {
+export function crowdBed(level, hall = hallNow()) {
+  if (company(hall) !== 'big') level = 0;
   if (ctx && ctx.currentTime < hushed) level *= 0.12;
   if (!ctx || (!bed && !level) || (bed && Math.abs(level - bedAt) < 0.015 && !(level === 0 && bedAt))) return;
   if (!bed) {
@@ -707,7 +696,7 @@ export function crowdBed(level) {
     bed = { talk: loop(gathered().chat, 'lowpass', 1500, 0.5), rumble: loop(noiseBuf, 'bandpass', 170, 0.5) };
   }
   bedAt = level;
-  const { crowd } = hallNow(),
+  const { crowd } = hall,
     t = ctx.currentTime;
   bed.talk.g.setTargetAtTime(level * (0.3 + crowd * 0.55), t, 0.35);
   bed.talk.f.setTargetAtTime(900 + level * 1500, t, 0.5);

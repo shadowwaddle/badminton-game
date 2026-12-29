@@ -1,4 +1,5 @@
 // Settings, reached from the menu and from the pause screen: how it plays, how it looks, how it sounds, the tips, and keeping the save.
+import { ARENA } from './crowd.js';
 import './settings.css';
 import * as look from './graphics.js';
 import { sfx, unlock, setVolumes } from './audio.js';
@@ -20,7 +21,7 @@ const SOUNDS = [
       'Steps, jumps, landings, the mat',
       () => (sfx.jump(0, false, 0.8), setTimeout(() => sfx.landed(0, false, 0.6), 450)),
     ],
-    ['crowdVol', 'Crowd reactions', 'Shouts, claps, drums', () => sfx.crowd('point', 0.8)],
+    ['crowdVol', 'Crowd reactions', 'Clapping, and cheers in big halls', () => sfx.crowd('point', 0.8, true, ARENA)],
     ['chatVol', 'Crowd chatter', 'The murmur of the hall', () => murmur()],
     ['musicVol', 'Music', 'In the menus', null],
     ['chimeVol', 'Chimes', 'Points and perfect streaks', () => sfx.chime('you', 0)],

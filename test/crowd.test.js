@@ -1,59 +1,74 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reaction, setHall, hallNow, WAYS_OF } from '../src/crowd.js';
+import { readFileSync } from 'node:fs';
+import { reaction, setHall, hallNow, company, WAYS_OF } from '../src/crowd.js';
 import { seeded } from '../tools/simulate.js';
 
-const sum = l => l.reduce((a, [name, loud]) => a + (name === 'hush' ? 0 : loud), 0),
-  names = l => [...new Set(l.map(([n]) => n.split('.')[0]))].sort().join(),
-  // how loud a reaction is on average, over every way there is to have it
-  usual = (kind, v, hall, mine = true) => {
+const KINDS = ['smash', 'kept', 'save', 'rally', 'point', 'error', 'wait', 'won', 'lost'],
+  hall = (crowd, importance = 0) => ({ crowd, importance }),
+  many = (kind, where, v = null, n = 300) => {
     const dice = seeded(3),
       past = {};
-    let all = 0;
-    for (let i = 0; i < 400; i++) all += sum(reaction(kind, v, hall, mine, dice, past));
-    return all / 400;
-  };
-const school = { crowd: 0.18, importance: 0 },
-  world = { crowd: 0.9, importance: 2 };
+    return Array.from({ length: n }, () => reaction(kind, v ?? dice(), where, dice() < 0.5, dice, past));
+  },
+  loud = list => list.flat().reduce((a, [name, x]) => a + (name === 'hush' ? 0 : x), 0) / list.length;
 
-test('a bigger hall and a harder smash are both louder', () => {
-  assert.ok(usual('smash', 1, world) > 1.4 * usual('smash', 1, school));
-  assert.ok(usual('smash', 1, world) > 1.3 * usual('smash', 0.2, world));
-  assert.ok(usual('point', 1, world) > 1.5 * usual('point', 0.2, world));
-  for (let i = 0; i < 200; i++)
-    assert.ok(
-      !reaction('smash', 1, school).some(([n]) => /stomp|drums|sticks/.test(n)),
-      'nobody stomps in a school gym',
-    );
+test('an empty hall is silent, whatever happens', () => {
+  for (const kind of KINDS) assert.deepEqual(many(kind, hall(0)).flat(), [], kind);
 });
-
-test('no two smashes in a row, nor three, get the same answer', () => {
-  for (const kind in WAYS_OF)
-    for (const hall of [school, world]) {
+test('a small local match has hands and nothing else, and only when a rally is over or saved', () => {
+  for (const crowd of [0.12, 0.35, 0.55]) {
+    for (const kind of KINDS)
+      for (const [name] of many(kind, hall(crowd, 0.6)).flat()) assert.match(name, /^claps\.(handful|few)$/, kind);
+    for (const kind of ['smash', 'kept', 'rally', 'wait']) assert.equal(many(kind, hall(crowd)).flat().length, 0, kind);
+    assert.ok(
+      many('point', hall(crowd)).every(l => l.length),
+      'every good point is clapped',
+    );
+  }
+  assert.ok(loud(many('point', hall(0.5))) > loud(many('point', hall(0.12))));
+});
+test('only a big hall calls out, and nobody ever groans at a mistake', () => {
+  const all = KINDS.flatMap(k => many(k, hall(0.9, 2)).flat());
+  for (const what of ['oh.many', 'roar.many', 'gasp.many', 'drums', 'stomp'])
+    assert.ok(
+      all.some(([n]) => n === what),
+      what,
+    );
+  for (const [name] of many('error', hall(0.9, 2)).flat()) assert.match(name, /^claps/);
+  assert.ok(loud(many('point', hall(0.9), 1)) > 1.5 * loud(many('point', hall(0.5), 1)));
+  assert.ok(loud(many('smash', hall(0.9), 1)) > 1.3 * loud(many('smash', hall(0.9), 0.2)));
+});
+test('no reaction comes twice in the same way', () => {
+  for (const [who, kinds] of Object.entries(WAYS_OF))
+    for (const kind in kinds) {
       const dice = seeded(11),
         past = {},
         seen = [];
       for (let i = 0; i < 300; i++) {
-        const parts = reaction(kind, dice(), hall, dice() < 0.5, dice, past);
-        for (const [name, loud, delay, speed] of parts)
-          assert.ok(
-            typeof name === 'string' && loud >= 0 && delay >= 0 && speed > 0.5,
-            `${kind}: ${name} ${loud} ${delay} ${speed}`,
-          );
-        seen.push(past[kind].at(-1));
+        for (const [name, x, delay, speed] of reaction(
+          kind,
+          dice(),
+          hall(who === 'big' ? 0.9 : 0.4),
+          dice() < 0.5,
+          dice,
+          past,
+        ))
+          assert.ok(x >= 0 && delay >= 0 && speed > 0.5, `${kind}: ${name}`);
+        seen.push(past[`${who} ${kind}`].at(-1));
       }
-      for (let i = 2; i < seen.length; i++) assert.ok(seen[i] !== seen[i - 1], `${kind}: ${seen[i]} twice`);
-      assert.ok(new Set(seen).size >= Math.min(4, WAYS_OF[kind].length - 1), `${kind}: only ${[...new Set(seen)]}`);
+      for (let i = 1; i < seen.length; i++) assert.ok(seen[i] !== seen[i - 1], `${who} ${kind}: ${seen[i]} twice`);
     }
-  const dice = seeded(4),
-    past = {},
-    sounds = Array.from({ length: 40 }, () => names(reaction('smash', 0.8, world, true, dice, past)));
-  assert.ok(new Set(sounds).size >= 6, `${[...new Set(sounds)]}`);
 });
-
+test('nothing in the crowd is made from a tone, which would buzz', () => {
+  assert.doesNotMatch(
+    readFileSync(new URL('../src/crowd.js', import.meta.url), 'utf8'),
+    /createOscillator|PeriodicWave/,
+  );
+});
 test('without a match of its own the hall is an ordinary club', () => {
   setHall({ crowd: 0.9, importance: 2, kind: 'world' });
-  assert.equal(hallNow().crowd, 0.9);
+  assert.equal(company(hallNow()), 'big');
   setHall(null);
-  assert.deepEqual(hallNow(), { crowd: 0.4, importance: 0, kind: 'club' });
+  assert.equal(company(hallNow()), 'local');
 });

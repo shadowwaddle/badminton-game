@@ -3,6 +3,7 @@
 import { ducking } from './ai.js';
 import * as THREE from 'three';
 import './juice.css';
+import { ARENA } from './crowd.js';
 import { sfx, unlock, sleep, setHall, crowdBed, music } from './audio.js';
 import { S, $, save } from './state.js';
 import { scene, camera, hall, shuttle, dust } from './stage.js';
@@ -561,6 +562,7 @@ export function update(real, dt, ms) {
   const scenic = S.scene && !S.scene.calm; // a walk on or a prize giving: the hall is alive, and there is no menu tune over it
   crowdBed(
     scenic ? 0.4 : performance.now() < tasting ? 0.5 : !playing || S.paused ? 0 : tense ? 0.05 : 0.14 + heat * 0.6,
+    performance.now() < tasting ? ARENA : undefined,
   );
   if (tense && live && ms > nextBeat) {
     nextBeat = ms + 950;
