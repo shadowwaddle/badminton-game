@@ -544,3 +544,35 @@ test('a shot held early for one at the back: the racket goes up behind the head 
       }
     }
 });
+
+test('to the backhand corner: racket leg across first, no hop, back to the net on the way, and a lunge on the racket leg', () => {
+  const loft = { kind: 'loft', elev: 0.62 },
+    feed = { at: [0.1, 3.4], from: [-0.5, 1.2, -3.2], to: [-1.7, 6.3], style: loft, margin: 0.15, name: 'Clear' };
+  for (const speed of [2.2, 2.5])
+    for (const hand of [1, -1])
+      for (const height of ['short', 'tall']) {
+        const { frames, hit, met } = answer({ ...feed, speed }, 'clear', { hand, height, hold: 0.4 }),
+          racket = hand === 1 ? 1 : 0,
+          who = `${speed} ${hand} ${height}`,
+          along = f =>
+            (f.feet[racket].z - f.feet[1 - racket].z) * 0.8 - (f.feet[racket].x - f.feet[1 - racket].x) * hand * 0.6; // towards that corner
+        assert.equal(hit.stroke, 'high backhand', who);
+        const passes = frames.filter((f, i) => i && f.t < 0 && Math.sign(along(f)) !== Math.sign(along(frames[i - 1])));
+        assert.ok(
+          passes.length >= 2 && along(passes[0]) > 0,
+          `${who}: the racket foot goes first, then they run: ${passes.length}`,
+        );
+        assert.ok(
+          frames.some(f => f.t < -0.3 && f.hips > 1.4),
+          `${who}: hips never turned round on the way`,
+        );
+        // both feet off the floor at once only in the split step
+        assert.ok(
+          !frames.some(f => f.t > -0.85 && f.t < -0.3 && f.feet[0].y > 0.17 && f.feet[1].y > 0.17),
+          `${who}: hopped`,
+        );
+        const struck = frames.reduce((a, b) => (Math.abs(b.t - 0.08) < Math.abs(a.t - 0.08) ? b : a));
+        assert.ok(along(struck) > 0.45, `${who}: racket foot ${along(struck)} ahead at the hit`);
+        assert.ok(met < 0.06, `${who}: ${met} from the shuttle`);
+      }
+});

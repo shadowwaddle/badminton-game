@@ -66,7 +66,8 @@ const STROKES = {
 const ROUND = 0.2,
   TURNED = 0.5;
 // What somebody can have learned, or not yet: Game's `moves`. Without a list a player knows it all, as everywhere outside a career.
-export const MOVES = ['jump', 'load', 'round', 'hold', 'dive', 'rush'];
+// backhand: getting a high one all the way back from there. Whoever has not learned that only has a drop.
+export const MOVES = ['jump', 'load', 'round', 'backhand', 'hold', 'dive', 'rush'];
 const knows = (p, move) => !p.moves || p.moves.includes(move);
 const other = p => 1 - p;
 export const wentIn = (name, p) => /smash|drop/i.test(name) && p.z * p.side > DEEP;
@@ -298,9 +299,13 @@ export class Game {
       // the way to stand under it, a little to the backhand side and not in front of it
       const need = Math.hypot(Math.max(0, -0.3 - right), Math.max(0, (c.pt.z - p.z) * p.side - 0.1));
       const spare = left - ROUND - need / (this.pace(p) * (p.y > 0 ? 1.3 : 0.85));
-      back = !knows(p, 'round') || spare < (p.way ? (p.way.back ? 0.1 : -0.1) : 0); // no dithering
+      // whoever has not learned it goes round all the same, only not at the last moment: a backhand is what is left when there is no time
+      back = spare < (knows(p, 'round') ? 0 : 0.06) + (p.way ? (p.way.back ? 0.16 : -0.16) : 0); // no dithering
     }
-    p.way = { traj: this.traj, back, set: left < TURNED };
+    // they may think again once, not to and fro
+    const again = !!p.way && back !== p.way.back;
+    if (again && p.way.again) back = p.way.back;
+    p.way = { traj: this.traj, back, set: left < TURNED, again: !!p.way?.again || again };
   }
 
   // Which stroke a contact point calls for. `right` is the racket side. at: where the player will be.
@@ -884,7 +889,8 @@ export class Game {
   }
 
   strike(p) {
-    const { key, charge, err, aim, held = 0, turned } = p.pending;
+    const { charge, err, aim, held = 0, turned } = p.pending;
+    let { key } = p.pending;
     p.pending = null;
     const pt = sample(this.traj, this.now),
       d = Math.hypot(pt.x - p.x, pt.z - p.z);
@@ -899,6 +905,7 @@ export class Game {
       behind = clamp((pt.z - p.z) * p.side - 0.2, 0, 1);
     const stroke = p.swing?.stroke ?? this.stroke(p, pt),
       run = this.now < p.lungeUntil ? (p.diving ? 0.9 : 0.5) : Math.max(0, Math.hypot(p.vx, p.vz) - 0.9) / 4.3; // settling steps cost nothing
+    if (stroke === 'high backhand' && !knows(p, 'backhand')) key = 'drop';
     const before = sample(this.traj, this.now - 1 / 60),
       pace = Math.hypot(pt.x - before.x, pt.y - before.y, pt.z - before.z) * 60;
     const rushed = clamp((pace - 9) / 17, 0, 1); // a fast shuttle is hard to control
@@ -914,6 +921,7 @@ export class Game {
       (1 - 0.3 * held) *
       (1 - 0.3 * behind) *
       STROKES[stroke].control *
+      (stroke === 'round the head' && !knows(p, 'round') ? 0.85 : 1) *
       (1 - 0.28 * run) *
       (0.75 + 0.25 * p.stamina);
     // a heavy smash is harder to send back, and a poor jumper is all over the place in the air. Both are 1 for standard players.

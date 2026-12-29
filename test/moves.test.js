@@ -29,12 +29,72 @@ function watch(moves, seed) {
   }
   return { ...seen, over: g.phase === 'over', score: g.score.join(), games: g.games.join() };
 }
-test('without any moves nobody jumps, dives, holds, runs in or goes round the head, and the match still ends', () => {
+test('without any moves nobody jumps, dives, holds or runs in, and the match still ends', () => {
   const s = watch([], 5);
   assert.ok(s.over && s.hits > 30);
-  for (const k of ['jump', 'dive', 'charge', 'held', 'round', 'rush']) assert.equal(s[k], 0, k);
+  for (const k of ['jump', 'dive', 'charge', 'held', 'rush']) assert.equal(s[k], 0, k);
 });
 test('a full list is the same match as no list', () => {
   assert.deepEqual(watch(MOVES, 7), watch(null, 7));
   assert.ok(watch(null, 7).jump > 0);
+});
+
+test('nobody has to learn to take a high one in the middle as a forehand; the backhand is for when there is no time', () => {
+  for (const moves of [[], ['round']]) {
+    const g = new Game({ level: LEVELS.Beginner, cpu: [false, false], rng: () => 0.5, moves: [moves, moves] }),
+      p = g.players[0];
+    const way = (left, away) => {
+      g.phase = 'rally';
+      p.reset(0, 5);
+      p.way = null;
+      g.hitter = 1;
+      g.traj = { pts: [] };
+      g.contact = () => ({ t: g.now + left, pt: { x: -away * p.side, y: 2.4, z: p.z } });
+      g.intend(p);
+      return !!p.way?.back;
+    };
+    assert.equal(way(0.9, 0.2), false);
+    assert.equal(way(0.6, 0.4), false);
+    assert.equal(way(0.9, 0.8), false);
+    assert.equal(way(0.35, 1.5), true);
+  }
+});
+
+test('a high backhand is only a drop for whoever has not learned more', () => {
+  for (const [moves, name] of [
+    [['round'], /drop/i],
+    [['backhand'], /clear/i],
+    [null, /clear/i],
+  ]) {
+    const g = new Game({ level: LEVELS.Club, cpu: [false, false], rng: () => 0.5, moves: [moves, moves] }),
+      p = g.players[0];
+    g.newRally();
+    g.phase = 'rally';
+    g.launch(g.players[1], { x: 0, y: 1.2, z: -3 }, { x: -1.5, z: 6 }, { kind: 'loft', elev: 0.8 }, 1, 'Clear', 0.1, 0);
+    const pt = g.traj.pts.find(q => q.z > 4.5 && q.y < 2.4);
+    p.x = pt.x + 0.5;
+    p.z = pt.z + 0.4;
+    g.now = pt.t;
+    p.swing = { from: g.now - 0.3, at: g.now, pt, stroke: 'high backhand' };
+    p.pending = { at: g.now, key: 'clear', charge: 1, err: 0, aim: { x: 0, y: 0 } };
+    g.strike(p);
+    assert.match(g.last.name, name, `${moves}: ${g.last.name}`);
+    assert.match(g.last.name, /backhand/i);
+  }
+});
+
+test('between round the head and a backhand they change their mind once at most, or the body would twitch', () => {
+  const g = new Game({ level: LEVELS.Club, cpu: [false, false], rng: () => 0.5 }),
+    p = g.players[0],
+    seen = [];
+  g.phase = 'rally';
+  p.reset(0, 4);
+  g.hitter = 1;
+  g.traj = { pts: [] };
+  for (let i = 0; i < 12; i++) {
+    g.contact = () => ({ t: g.now + 0.6, pt: { x: (i % 2 ? -0.2 : -3) * p.side, y: 2.4, z: p.z } });
+    g.intend(p);
+    seen.push(p.way.back);
+  }
+  assert.equal(seen.filter((b, i) => i && b !== seen[i - 1]).length, 1);
 });

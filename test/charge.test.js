@@ -132,18 +132,21 @@ test('the other side sees it: knees bent, on the same court and over the line', 
 });
 
 test('computer players load their legs from County up, and never below', () => {
+  // over several matches: in a single one it may not come up
   const seen = level => {
-    const g = new Game({ level: LEVELS[level], cpu: [true, true], rng: seeded(2) });
     let n = 0;
-    for (let i = 0; i < 120 * 240 && g.phase !== 'over'; i++) {
-      g.step(1 / 120);
-      for (const e of g.events.splice(0)) n += e.type === 'jump' && e.charge > 0.3;
+    for (let seed = 1; seed <= 5; seed++) {
+      const g = new Game({ level: LEVELS[level], cpu: [true, true], rng: seeded(seed) });
+      for (let i = 0; i < 120 * 200 && g.phase !== 'over'; i++) {
+        g.step(1 / 120);
+        for (const e of g.events.splice(0)) n += e.type === 'jump' && e.charge > 0.3;
+      }
     }
     return n;
   };
   assert.equal(seen('Club'), 0);
-  assert.ok(seen('County') > 0);
-  assert.ok(seen('Elite') > 2);
+  assert.ok(seen('County') > 2);
+  assert.ok(seen('Elite') > 8);
 });
 
 test('only a hard smash jars the racket of whoever keeps it out, and it never holds them up', () => {
