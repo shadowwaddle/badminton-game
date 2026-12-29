@@ -6,7 +6,7 @@ import { cleanLook } from './look.js';
 import { HEIGHTS, MIDDLE } from '../heights.js';
 import { STYLES } from './styles.js';
 
-export const VERSION = 3; // raise it whenever the messages change: two different versions do not play each other
+export const VERSION = 4; // raise it whenever the messages change: two different versions do not play each other
 export const PREFIX = `feather-v${VERSION}-`;
 export const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 export const CODE = 5,
@@ -32,7 +32,7 @@ export const cleanName = s =>
 export const SHOTS = ['drop', 'clear', 'smash', 'drive'];
 export const STROKES = ['jump forehand', 'forehand', 'round the head', 'late forehand', 'high backhand', 'backhand'];
 export const STEPS = ['step', 'lunge', 'dive', 'jump'];
-export const SWINGS = ['hit', 'back', 'fore', 'feed', 'miss']; // a shot, the two serves, sending it over between points, air
+export const SWINGS = ['hit', 'back', 'fore', 'feed', 'miss', 'flick']; // a shot, two serves, sending it over between points, air, a flicked serve
 export const EMOTES = ['Nice shot!', 'So close!', 'Good game!', 'Well played!'];
 const RESTS = ['down', 'pick', 'held', 'wind', 'over'];
 const NAMES = [
@@ -213,7 +213,7 @@ export function cleanState(s) {
         at: near(w[1]),
         pt: kind === 'miss' ? null : spot(w.slice(4)),
         ...(kind === 'hit' ? { stroke: one(w[3], STROKES) } : kind === 'feed' ? { feed: true } : {}),
-        ...(kind === 'back' || kind === 'fore' ? { serve: kind } : {}),
+        ...(['back', 'fore', 'flick'].includes(kind) ? { serve: kind } : {}),
       },
       step: m && {
         kind: one(m[0], STEPS),

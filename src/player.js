@@ -380,7 +380,13 @@ export class Character {
           size.hand,
         );
         this.racket.position.copy(h);
-        square(y, q.fwd.clone().cross(y).lengthSq() > 0.02 ? V().crossVectors(q.fwd, y).negate() : right);
+        // the strings face where the pose says, or else where the chest does; with the handle pointing that way they stay as they were
+        const to = V()
+          .crossVectors(q.strings ?? q.fwd, y)
+          .negate();
+        if (to.lengthSq() < 0.02) to.copy(this.across ?? right);
+        (this.across ??= V()).copy(to);
+        square(y, to);
         this.racket.quaternion.setFromRotationMatrix(BACK.makeBasis(X, Y, Z));
       } else {
         if (q.fingers) {

@@ -138,3 +138,24 @@ test('a flood is ignored, repeats count once', () => {
   w.receive(packet(2000));
   assert.equal(w.last, 2000);
 });
+
+test('every kind of serve reaches the other phone', () => {
+  for (const [key, serve] of [
+    ['drop', 'back'],
+    ['drive', 'back'],
+    ['smash', 'flick'],
+    ['clear', 'fore'],
+  ]) {
+    const g = new Game({ level: LEVELS.County, cpu: [false, true], rng: seeded(3) });
+    g.server = 0;
+    g.rally = 1001; // online every rally has a number
+    for (let i = 0; i < 1200 && (g.phase !== 'serve' || g.now - g.phaseAt < 0.5); i++) g.step(1 / 120);
+    const me = g.players[0];
+    g.press(me, key);
+    for (let i = 0; i < 84; i++) g.step(1 / 120);
+    if (g.phase === 'serve') g.release(me);
+    for (let i = 0; i < 6; i++) g.step(1 / 120);
+    assert.equal(me.swing?.serve, serve, key);
+    assert.equal(talk.cleanState(JSON.parse(JSON.stringify(talk.packState(g))))?.swing.serve, serve, key);
+  }
+});

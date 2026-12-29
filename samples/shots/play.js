@@ -50,6 +50,7 @@ export const SHOTS = {
 // Plays one, sixty pictures a second. Times count from the hit. low: let it fall before it is met. wait: how long before the hit they jump.
 function once([feed, key, more = {}], { hand = 1, play = 'allrounder' }, wait) {
   const HOME = { x: 0, z: more.home ?? 3.4 },
+    BASE = { x: 0, z: 3.7 }, // where they go afterwards
     g = new Game({
       level: { ...LEVELS.County, react: 0.15, timing: 0, ...(feed?.speed && { speed: feed.speed }) },
       cpu: [false, false],
@@ -59,6 +60,7 @@ function once([feed, key, more = {}], { hand = 1, play = 'allrounder' }, wait) {
     memo = {},
     frames = [];
   let hit = null,
+    home = false,
     height = 0;
   g.players.forEach(q => (q.hand = 1));
   p.hand = hand;
@@ -105,12 +107,13 @@ function once([feed, key, more = {}], { hand = 1, play = 'allrounder' }, wait) {
       if (p.key && g.phase === 'serve' && g.now - p.keyAt >= 0.6) g.release(p);
     } else {
       const i_ = !hit && g.hitter === 1 ? g.intercept(p) : null,
-        to = hit ? HOME : i_ && target(i_),
+        to = hit ? BASE : i_ && target(i_),
         dx = to ? to.x - p.x : 0,
         dz = to ? to.z - p.z : 0,
         l = Math.hypot(dx, dz);
       input.stick = { x: l > 0.15 ? dx / l : 0, y: l > 0.15 ? -dz / l : 0, mag: l > 0.15 ? Math.min(1, l * 2) : 0 };
-      if (hit && g.now < hit + 0.12) input.stick.mag = 0;
+      if (hit && l < 0.4) home = true; // there: they stand still, and do not rock to and fro over the spot
+      if (hit && (home || g.now < hit + 0.12)) input.stick.mag = 0;
       if (!hit && to) {
         const c = g.contact(p),
           soon = c ? c.t - g.now : to.t - g.now;

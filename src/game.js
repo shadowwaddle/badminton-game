@@ -10,7 +10,7 @@ export const REACH = 1.3,
   DIVE_REACH = 1.95;
 export const PERFECT = 0.05,
   WINDOW = 0.18;
-export const DROP = 0.38; // how long into a high serve the fingers let go
+export const DROP = 0.27; // how long into a high serve the fingers let go
 export const HOLD = 0.3; // longest a set player can keep the racket back past the sweet moment, waiting for the opponent to commit
 // Footwork: shuffle steps from the stick or keys; a swipe or double tap explodes into a jump out, big lunge or dive.
 const STEP = 0.95,
@@ -205,7 +205,7 @@ export class Game {
     } // a breather between points
   }
 
-  // The shuttle before it is served. Low serves are pushed out of the fingers with a backhand; high ones are dropped into an underarm swing.
+  // The shuttle before it is served. Short, flick and drive serves are played out of the fingers with a backhand; high ones are dropped into an underarm swing.
   serveHold() {
     const p = this.players[this.server],
       s = p.side,
@@ -214,7 +214,7 @@ export class Game {
       k = u * u * (3 - 2 * u),
       c = carry(p);
     const to = p.key
-        ? { x: lerp(0.06, 0.34, f), y: lerp(1.06, 1.36, f), z: lerp(0.52, 0.5, f) }
+        ? { x: lerp(0.06, 0.28, f), y: lerp(1.06, 1.3, f), z: lerp(0.52, 0.8, f) }
         : { x: 0.1, y: 1.12, z: 0.44 },
       q = p.key ? clamp((this.now - p.keyAt) / 0.22, 0, 1) : 1,
       w = q * q * (3 - 2 * q);
@@ -889,7 +889,12 @@ export class Game {
     };
     this.serveFlight = true;
     this.phase = 'rally';
-    p.swing = { from: this.now - 0.3, at: this.now, pt: from, serve: p.fore > 0.5 ? 'fore' : 'back' };
+    p.swing = {
+      from: this.now - 0.3,
+      at: this.now,
+      pt: from,
+      serve: p.fore > 0.5 ? 'fore' : key === 'smash' ? 'flick' : 'back',
+    };
     this.launch(p, from, target, kind[2], q, kind[0], key === 'drop' ? 0.09 : 0.2, err);
   }
 
@@ -1057,7 +1062,7 @@ export class Game {
     if (this.phase === 'serve') {
       // the grip follows the kind of serve; a dropped shuttle will not wait
       const p = this.players[this.server],
-        fore = p.key === 'clear' || p.key === 'smash' ? 1 : 0;
+        fore = p.key === 'clear' ? 1 : 0; // a flick looks just like a short one until the last moment
       p.fore += (fore - p.fore) * (1 - Math.exp(-22 * dt));
       if (fore && this.now - p.keyAt > 0.86) this.release(p);
     }

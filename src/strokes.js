@@ -215,67 +215,40 @@ const BANK = {
       [0.6, -0.6, -0.2],
     ],
   },
-  // ---- round the head: bent well over to the left, arm wrapped behind it
-  round: {
-    ...over,
-    coil: -0.8,
-    through: 0.75,
-    tilt: -0.3,
-    load: [
-      [0.12, 0.27, -0.2],
-      [-0.62, 0.3, -0.72],
-      [0.8, 0.5, -0.3],
-    ],
-    lag: [
-      [0.02, 0.38, -0.05],
-      [-0.4, -0.62, -0.68],
-      [0.6, 0.9, 0.2],
-    ],
-    out: [
-      [-0.12, 0.2, 0.5],
-      [0.1, -0.2, 0.97],
-      [0.6, 0.6, 0],
-    ],
-    end: [
-      [0.1, -0.36, 0.42],
-      [0.5, -0.78, 0.3],
-      [0.7, 0.1, 0.2],
-    ],
-  },
-  // ---- taken behind the body: no time and no balance for a big one. Upright, quiet shoulders, a short stroke that ends in front and stays there
+  // ---- taken behind the body: the same stroke again with less of everything, and it ends in front
   late: {
     ...over,
-    fall: null,
-    pre: null,
-    coil: -1.1,
-    through: -0.6,
-    arch: 0.2,
-    bow: 0.05,
+    coil: -0.95,
+    through: -0.1,
+    after: 0.25,
+    arch: 0.4,
+    bow: 0.15,
     tilt: 0.04,
-    near: 0.65,
-    stay: 0.1,
-    slow: 1.9,
+    slow: 1.6,
+    near: 0.9,
     load: [
-      [0.3, 0.1, -0.2],
-      [0.15, 0.8, -0.55],
-      [0.7, -0.2, -0.6],
+      [0.32, 0.12, -0.16],
+      [0.14, 0.72, -0.66],
+      [0.7, 0, -0.5],
     ],
     lag: [
-      [0.31, 0.2, -0.13],
-      [0.12, 0.6, -0.75],
-      [0.6, 0.2, -0.5],
+      [0.31, 0.22, -0.1],
+      [0.08, 0.5, -0.86],
+      [0.6, 0.5, 0.1],
     ],
     out: [
-      [0.2, 0.36, 0.34],
-      [-0.05, 0.8, 0.6],
-      [0.6, -0.3, 0],
+      [0.14, 0.36, 0.4],
+      [-0.12, 0.45, 0.88],
+      [0.7, 0, 0],
     ],
     end: [
-      [0.07, 0.13, 0.5],
-      [-0.2, 0.62, 0.76],
-      [0.6, -0.5, 0.1],
+      [0.07, 0.2, 0.48],
+      [-0.2, 0.42, 0.88],
+      [0.7, -0.2, 0.1],
     ],
-    hold: 0.2,
+    pre: null,
+    fall: null,
+    hold: 0.1,
   },
   // ---- high backhand: back to the net, elbow first, the racket head never far from the hand's own path; the arm stops and all of it stands still
   highback: {
@@ -285,7 +258,7 @@ const BANK = {
     bow: 0,
     tilt: 0,
     crouch: 0.03,
-    near: 0.35,
+    near: 0.7,
     stay: 0.2,
     slow: 1.05,
     after: 0.7,
@@ -772,6 +745,10 @@ const BANK = {
   },
 };
 
+// Round the head is the very same stroke as over the racket shoulder. What gets them round it is the body, bent over to the other side, and the feet
+// (character.js).
+for (const kind of ['smash', 'clear', 'drop']) BANK[`round.${kind}`] = { ...BANK[`over.${kind}`], tilt: -0.27 };
+
 // Ways of playing. small: how much of the wind-up they use (1 is the book). early: how soon they get the racket back, against the book.
 // float: they wait with everything wound up, longer. hold: how long they admire it. sit: how low. air: free arm out wide or tucked in. sway: how much
 // the shoulders do. own: strokes they simply play their own way. twist: a second finish they use now and then.
@@ -1129,11 +1106,10 @@ export function entry(stroke, shot, high, held) {
   if (held)
     return `${held}.${stroke.includes('backhand') ? 'back' : 'fore'}.${shot === 'drop' || shot === 'clear' ? shot : 'drive'}`;
   if (stroke === 'high backhand') return shot === 'drop' ? 'highback.drop' : 'highback';
-  if (stroke === 'round the head') return 'round';
   if (stroke === 'late forehand') return 'late';
   const kind = shot === 'drop' ? 'drop' : shot === 'clear' ? 'clear' : null;
   if (stroke === 'backhand') return `back.${kind ?? 'drive'}`;
-  if (high) return `over.${kind ?? 'smash'}`;
+  if (high) return `${stroke === 'round the head' ? 'round' : 'over'}.${kind ?? 'smash'}`;
   return `fore.${kind ?? 'drive'}`;
 }
 const made = {};
@@ -1145,7 +1121,8 @@ export function strokeOf(name, play = 'allrounder', turn = 0, big = 0, late = fa
     key = `${name}|${play}|${v}|${full}|${late}`;
   if (made[key]) return made[key];
   const how = manner(play),
-    b = { stay: 0, near: 0, slow: 1, ...BANK[name], ...how.own[name] },
+    own = how.own[name.replace('round.', 'over.')],
+    b = { stay: 0, near: 0, slow: 1, ...BANK[name], ...own },
     vary = [0, 0.05, -0.05, 0.09][v];
   if (full) {
     // the same racket out in front, and then all of the usual lift
@@ -1173,7 +1150,7 @@ export function strokeOf(name, play = 'allrounder', turn = 0, big = 0, late = fa
   s.load = b.load.map((x, i) => toward(b.prep[i], x, how.small));
   // Not wound up as far, the racket has less of a way to trail. What is held out in front has no way at all.
   s.pre = b.near > 0.8 ? b.lag : (b.pre ?? b.lag.map((x, i) => toward(x, b.out[i], 0.45)));
-  if (how.own[name]?.lag) s.pre = b.lag.map((x, i) => toward(x, b.out[i], 0.35));
+  if (own?.lag) s.pre = b.lag.map((x, i) => toward(x, b.out[i], 0.35));
   if (how.small < 1) s.lag = b.lag.map((x, i) => toward(b.lag[i], b.load[i], (1 - how.small) * 0.35));
   s.end = [toward(b.end[0], b.out[0], vary * 2), toward(b.end[1], b.out[1], vary * 3), b.end[2]];
   for (const k of ['prep', 'load', 'lag', 'pre', 'out', 'end', 'fall']) if (s[k]) s[k] = place(s[k]);

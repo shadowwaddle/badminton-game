@@ -1,6 +1,7 @@
 // The players. Every joint is worked out in world space each frame, so replays just store joints.
 import * as THREE from 'three';
 import { DROP } from './game.js';
+import { sample } from './physics.js';
 import { entry, strokeOf, manner, WHEN } from './strokes.js';
 import { fit, grip, elbow, WRIST } from './arm.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -15,8 +16,10 @@ export const LATE = 0.034; // seconds: strings and shuttle are drawn meeting thi
 const HEAD = 0.55, // hand to middle of the strings
   CLOSE = 0.65, // how far the feet go to a smash or a drive: up to here in one hop,
   FAR = 1.2, // and from here on over the backhand side with the legs crossed
-  ROOM = 1.27, // from body to shuttle at the net, along the floor
   PLANT = 0.24, // seconds: the last step into a high backhand
+  SWAP = 0.34, // the scissor jump under a shuttle taken round the head
+  OUT = 0.555, // shoulder to hand with the arm nearly straight, as it is when they hit
+  COCK = 1.25, // the most the racket stands off the line of the arm as it meets the shuttle
   HOP = 0.3, // the turning hop, from the front of the court to the back
   LEG = 0.5; // thigh and shin: long, as anime draws them
 
@@ -351,7 +354,9 @@ function pose(p, game, m, dt) {
     Math.hypot(high1.x - p.x, high1.z - p.z) < (was1 ? 1.3 : 0.9);
   const loaded = m.loaded;
   // Which stroke is coming, so the body can prepare for it: as soon as it is clear where the shuttle will be met, not only once the swing is asked for.
-  const next = rally && game.hitter !== p.index && !sw ? game.contact(p) : null,
+  const meets_ = rally && game.hitter !== p.index && !sw ? game.contact(p) : null,
+    // Under a high one they mean to hit it up there, also while the nearest point they could reach from where they stand happens to be a low one.
+    next = loaded && meets_ && meets_.pt.y < 1.75 && meets_.t - now > 0.1 && high1.t > now ? null : meets_,
     left = next ? next.t - now : 9,
     // Held long before that: they make ready for where they are going to meet it, not for the shot they played last.
     plan = !next && !sw && rally && (p.key || loaded) && game.hitter !== p.index ? game.intercept(p) : null,
@@ -368,17 +373,17 @@ function pose(p, game, m, dt) {
     if (!m.stroke || now - m.maybeAt > 0.06 || now < m.maybeAt) m.stroke = name; // no dithering between two
   }
   if (sw && !sw.stroke) m.stroke = 'forehand';
-  // Net play is the shuttle met close to the net (nearer still for a high one), and late is a low one met behind them or deep in the back court. Both
-  // hold on a little past their edge, so nobody changes their mind twice.
-  if (goal) {
-    const far = goal.z * s;
-    m.net = far < (m.net ? 2.8 : 2.5) && (goal.y < 1.75 || far < (m.net ? 2.2 : 2));
-    if (!sw) m.late = (goal.z - then.z) * s > (m.late ? 0.05 : 0.15) || far > (m.late ? 4.3 : 4.5);
-  }
   // Somebody has hit it hard at them: they stay low and square to the net, and all they do with the racket is hold it in the way.
   if (game.traj !== m.seen) {
     m.seen = game.traj;
     if (game.hitter !== p.index) m.fast = rally && /mash|kill|drive|push/i.test(game.last?.name ?? '');
+  }
+  // Net play is the shuttle met close to the net (nearer still for a high one), and late is a low one met behind them or deep in the back court. Both
+  // hold on a little past their edge, so nobody changes their mind twice. A smash is blocked, not tapped, unless they are right on top of the net.
+  if (goal) {
+    const far = goal.z * s;
+    m.net = far < (m.net ? 2.8 : 2.5) - (m.fast ? 0.6 : 0) && (goal.y < 1.75 || far < (m.net ? 2.2 : 2));
+    if (!sw) m.late = (goal.z - then.z) * s > (m.late ? 0.05 : 0.15) || far > (m.late ? 4.3 : 4.5);
   }
   const guarding = rally && m.fast && p.z * s > 2.1 && p.z * s < 5.2,
     mine = game.hitter === p.index;
@@ -498,7 +503,7 @@ function pose(p, game, m, dt) {
       if (flat(m.feet[1].pos).sub(flat(m.feet[0].pos)).dot(fwd0) > -0.1) {
         m.pivotAt = now;
         m.pivotBig = deep > 1 && depth < 4.9 ? 1 : 0.5;
-        m.pivotFrom = m.feet.map(f => flat(f.pos).sub(V(p.x, 0, p.z)));
+        m.pivotFrom = m.feet.map(f => flat(f.pos).sub(m.stood ?? V(p.x, 0, p.z)));
       }
     }
   }
@@ -513,7 +518,7 @@ function pose(p, game, m, dt) {
     ) {
       m.pivotAt = now;
       m.pivotBig = 0.5;
-      m.pivotFrom = m.feet.map(f => flat(f.pos).sub(V(p.x, 0, p.z)));
+      m.pivotFrom = m.feet.map(f => flat(f.pos).sub(m.stood ?? V(p.x, 0, p.z)));
     }
   }
   // To a high one on the backhand that they cannot get round: no hop. They turn that way at once, the racket leg steps across, the feet run on past
@@ -649,6 +654,13 @@ function pose(p, game, m, dt) {
       thrust ? 12 : 9,
     ),
     dive = ease1('dive', diving ? 1 : 0, diving ? 10 : 6);
+  // Round the head they jump off the racket leg as they hit, and change legs in the air.
+  const round = stroke === 'round the head' && rally && !air && !thrust && !!m.feet;
+  if (round && !(now - m.swapAt < 0.6 && now >= m.swapAt) && ((p.key && left < 0.06) || (sw && t >= 0 && t < 0.03))) {
+    m.swapAt = now;
+    m.feet.forEach(f => f.from.copy(f.pos));
+  }
+  const swap = !air && !thrust && now >= m.swapAt && now < m.swapAt + SWAP ? (now - m.swapAt) / SWAP : 1;
   m.sway = (m.sway ?? V()).lerp(vel, damp(9, dt)); // the body leans into a move and out of a stop
   const split = hopT > 0 && hopT < 0.13 ? Math.sin((hopT / 0.13) * Math.PI) : 0,
     set = hopT > 0.03 && hopT < 0.4 ? 1 : 0, // off the floor as they strike, down again an eighth of a second later
@@ -665,18 +677,38 @@ function pose(p, game, m, dt) {
     .divideScalar(Math.max(dt, 1e-3))
     .clampLength(0, 45);
   m.was = vel.clone();
-  m.push = (m.push ?? V()).lerp(push, damp(11, dt));
-  // At the net they stop short of the shuttle: a long arm and a racket take room, and nobody taps it from on top of it.
-  // Not nearly as much in defence, just enough to have it in front of them.
-  let short = 0;
-  if (block && spot && !diving && (setting || (sw && t < 0.3)))
-    short = within(0.68 - ((then ?? p).z - spot.z) * s, 0, 0.24);
-  if (net && spot && !diving && (setting || (sw && t < 0.45))) {
-    const o = then ?? p;
-    short = within(ROOM - Math.hypot(Math.max(0, Math.abs(spot.x - o.x) - 0.2), (o.z - spot.z) * s), 0, 0.6);
+  m.pushed = (m.pushed ?? V()).lerp(push, damp(20, dt));
+  m.push = (m.push ?? V()).lerp(m.pushed, damp(16, dt)); // in two steps: a body takes a moment to start leaning, too
+  // Nobody hits from on top of the shuttle: a long arm and a racket take room, and the arm is nearly straight as they meet it (about 145 degrees, the same
+  // as in the recorded strokes). Where the match has them standing closer than that, the body gives way.
+  const room = V();
+  if (spot && !high && !diving && !served && (setting || (sw && t < (net ? 0.45 : 0.3)))) {
+    const o = then ?? p,
+      k = Math.sin(act.through),
+      far = net ? 1.06 : block ? 1.04 : 0.99,
+      down = spot.y - (1.36 - low),
+      wide = Math.sqrt(Math.max(0.25, far * far - down * down)),
+      gap = V(spot.x - o.x, 0, spot.z - o.z)
+        .addScaledVector(right0, -0.2 * Math.cos(act.through))
+        .addScaledVector(fwd0, -0.2 * k - 0.05),
+      side = stroke === 'backhand' ? -1 : 1,
+      // where it should be, seen from the shoulder: in front at the net, in front and to the side for a drive, well out to the side for a block
+      best = gap
+        .clone()
+        .normalize()
+        .addScaledVector(right0, side * (net ? 0.15 : block ? (side > 0 ? 1.5 : 0.9) : 0.6))
+        .addScaledVector(fwd0, net ? 1 : block ? 0.45 : 0.6)
+        .setLength(Math.max(wide, gap.length())),
+      most = net ? 0.65 : 0.6;
+    room
+      .copy(gap)
+      .sub(best)
+      .multiplyScalar(ease((wide + 0.15 - gap.length()) / 0.15))
+      .clampLength(0, most);
   }
-  m.short = (m.short ?? 0) + (short - (m.short ?? 0)) * damp(short > (m.short ?? 0) ? (block ? 13 : 9) : 4, dt);
-  const root = m.root.clone().addScaledVector(fwd0, -m.short),
+  m.room ??= V();
+  m.room.lerp(room, damp(room.lengthSq() >= m.room.lengthSq() ? (block ? 18 : 11) : 4, dt));
+  const root = (m.stood = m.root.clone().add(m.room)),
     hip = root
       .clone()
       .addScaledVector(
@@ -687,6 +719,7 @@ function pose(p, game, m, dt) {
           p.y +
           split * 0.19 +
           hop * 0.17 +
+          Math.sin(swap * Math.PI) * 0.08 +
           idle +
           (m.bounce ?? 0) +
           ease1('weight', moving && !air ? 1 : 0, 14) * ((m.rise ?? 0) - Math.min(0.07, m.push.length() * 0.0035)),
@@ -714,7 +747,15 @@ function pose(p, game, m, dt) {
     )
     .addScaledVector(m.sway, dash ? 0.045 : 0.026);
   lean.addScaledVector(m.push, air ? 0 : 0.0075 * lerp(1, 0.45, ease1('upright', sw && t < 0.45 ? 1 : 0, 14))); // the back stays straight in a stroke, and just after it
-  lean.addScaledVector(right0, ease1('tilt', setting || (sw && t < 0.35) ? act.tilt : 0, 12));
+  // Under one they take round the head they stand nearly upright, and bend over to it only as they hit.
+  lean.addScaledVector(
+    right0,
+    ease1(
+      'tilt',
+      sw && t < 0.35 ? act.tilt : setting ? act.tilt * (round && !(p.key && left < 0.13) ? 0.3 : 1) : 0,
+      12,
+    ),
+  );
   lean.addScaledVector(fwd0, mood * (won ? -0.03 : 0.13) + (moving ? 0 : puff * puff * 0.12));
   if (load > 0.01) lean.addScaledVector(fwd0, load * 0.1);
   if (lunging) (m.into ??= V()).set(p.lungeDir.x, 0, p.lungeDir.z);
@@ -881,7 +922,8 @@ function pose(p, game, m, dt) {
             f.from,
             V(end.x, 0, end.z)
               .addScaledVector(right0, i ? 0.36 : -0.36)
-              .addScaledVector(fwd0, (i ? 0.05 : -0.05) - m.short),
+              .addScaledVector(fwd0, i ? 0.05 : -0.05)
+              .add(m.room),
             k,
           );
         f.t = 1;
@@ -900,7 +942,7 @@ function pose(p, game, m, dt) {
           .lerpVectors(
             A.from,
             V(end.x, 0, end.z)
-              .addScaledVector(fwd0, -m.short)
+              .add(m.room)
               .addScaledVector(dirD, jab ? 0.46 : m.plant ? 0.6 : 0.62)
               .addScaledVector(hipRight, (lead ? 1 : -1) * (cross ? 0.1 : 0.06)),
             ease(u),
@@ -931,6 +973,21 @@ function pose(p, game, m, dt) {
         B.pos.addScaledVector(hipRight, (lead ? -1 : 1) * (least - out) * damp(16, dt));
       if (pull.length() > 0.7) B.pos.copy(root).addScaledVector(pull.normalize(), 0.7);
       feet = m.feet.map(q => q.pos.clone().setY(0.07 + Math.sin(u * Math.PI) * (q === A ? 0.1 : m.plant ? 0.04 : 0)));
+    } else if (swap < 1 && m.feet) {
+      // the scissors: off the racket leg, round in the air, down on the other one out to the side and behind, and the racket leg is already on its way home
+      const e = ease(swap);
+      feet = m.feet.map((f, i) => {
+        f.pos.lerpVectors(
+          f.from,
+          flat(root)
+            .addScaledVector(right0, i ? 0.1 : -0.36)
+            .addScaledVector(fwd0, i ? 0.32 : -0.3),
+          e,
+        );
+        f.t = 1;
+        return f.pos.clone().setY(0.07 + Math.sin(swap * Math.PI) * (i ? 0.24 : 0.15));
+      });
+      m.hopped = true;
     } else if (spin < 1 && m.feet) {
       // the feet swing round each other in the air, the racket foot high and wide
       const e = ease(spin * 1.1),
@@ -1026,6 +1083,7 @@ function pose(p, game, m, dt) {
     let a = Math.max(0, Math.min(1.05, (trail - 0.12) * 2.6));
     if (air) a = 0.85;
     else if (spin < 1) a = 0.7 * hop;
+    else if (swap < 1) a = 0.6 * Math.sin(swap * Math.PI);
     else if (split > 0) a = 0.45 * split;
     else if (q && q.t < 1)
       a =
@@ -1115,20 +1173,55 @@ function pose(p, game, m, dt) {
   const wary = ease0('wary', guarding && !mine && !sw && (lunging || depth < 4.8) ? 1 : 0, 20);
   if (wary > 0.01) pose0 = blend(pose0 ?? ready, [net0(0, -0.2, 0.42), net0(-0.2, 0.55, 0.8).normalize()], wary);
   const put = ([h, d, e]) => [at(...h), D(...d), D(...e)];
-  // Which way the racket points as it meets something that far from the shoulder: the way it was held, if the arm still has room to bend.
-  // In defence it lies across rather than let the hand slip back beside the body.
+  // Which way the strings have to push the shuttle: from the way it comes in to the way it goes out. A block faces the net, a net shot nearly the ceiling.
+  if (rally && !served) {
+    const shot = sw ? shotOf(game.last?.name ?? '') : net ? 'drop' : 'drive', // until they hit it nothing shows which one it is going to be
+      soft = shot === 'drop',
+      tape = net && spot ? within((spot.y - 1.3) / 0.2, 0, 1) : 0; // up at the tape there is nothing to lift: the racket stands up behind it
+    if (!sw && next && next.t > now) {
+      const a = sample(game.traj, next.t - 0.02),
+        b = sample(game.traj, next.t);
+      m.coming = V(0, (b.y - a.y) * 50, (b.z - a.z) * 50);
+    }
+    const out = V()
+      .addScaledVector(fwd0, soft ? lerp(3, 12, tape) : 14)
+      .addScaledVector(up, shot === 'clear' ? 15 : soft ? 3 : shot === 'smash' ? -3 : 1.5);
+    if (!sw || !m.square || t < 0.1) {
+      out
+        .sub(m.coming ?? V())
+        .normalize()
+        .addScaledVector(up, 0.12);
+      m.square = (m.square ?? out.clone()).lerp(out, damp(sw ? (net ? 12 : 50) : 30, dt)).normalize();
+    }
+  } else m.square = m.coming = null;
+  // The handle never points at where it is going to push: then only the edge of the frame would be left to hit it with.
+  const across = d => {
+    if (!m.square) return d;
+    const along = d.dot(m.square),
+      most = net ? 0.68 : 0.45;
+    if (Math.abs(along) <= most) return d;
+    // it goes out to the side they hit it on
+    const flat_ = d.addScaledVector(
+      right0,
+      (back ? -1 : 1) * (net ? 0.6 * (Math.abs(along) - most) : 0.9 * ease((Math.abs(along) - most) / 0.25)),
+    );
+    flat_.addScaledVector(m.square, -flat_.dot(m.square));
+    if (flat_.lengthSq() < 0.01) flat_.copy(right0).multiplyScalar(back ? -1 : 1);
+    return flat_.setLength(Math.sqrt(1 - most * most)).addScaledVector(m.square, most * Math.sign(along));
+  };
+  // Which way the racket points as it meets something that far from the shoulder. The arm goes out nearly straight and the wrist does the rest: the closer it
+  // is, the more the racket stands off the line of the arm, to the side it was held on.
   const toward = (to, d) => {
-    const dir = to.clone().normalize();
-    dir.lerp(d, within((1.1 - to.length()) * 3, 0, 0.8)).normalize();
-    if (!block) return dir;
-    const f = dir.dot(fwd0),
-      most = within((to.dot(fwd0) - 0.1) / HEAD, -0.5, 0.95);
-    return f <= most
-      ? dir
-      : dir
-          .addScaledVector(fwd0, -f)
-          .setLength(Math.sqrt(1 - most * most))
-          .addScaledVector(fwd0, most);
+    const u = to.clone().normalize(),
+      far = to.length(),
+      off = d.clone();
+    if (block) off.addScaledVector(fwd0, -0.7 * off.dot(fwd0)); // it lies across rather than let the hand slip back beside the body
+    off.addScaledVector(u, -off.dot(u));
+    if (off.lengthSq() < 0.02) off.copy(up).addScaledVector(u, -up.dot(u));
+    const bent = Math.cos(COCK) * HEAD,
+      hand = Math.min(OUT, Math.max(0.12, -bent + Math.sqrt(Math.max(0, bent * bent - HEAD * HEAD + far * far)))),
+      cos = (far * far + HEAD * HEAD - hand * hand) / (2 * far * HEAD);
+    return across(cos >= 1 ? u : u.multiplyScalar(cos).addScaledVector(off.normalize(), Math.sqrt(1 - cos * cos)));
   };
   // The same position, with the strings waiting just short of where the shuttle will be met. While it is still far off they wait up at the tape.
   const waits = e => {
@@ -1152,22 +1245,29 @@ function pose(p, game, m, dt) {
   };
   // Serves. Low: racket held up across the front, a short push out of the fingers. High: up behind, down past the hip, and through.
   // Low: the head hangs below the hand, elbow up. High: the hand comes through by the hip with the head trailing out in front.
-  const serveDir = kind => (kind === 'fore' ? net0(-0.15, -0.16, 0.96) : net0(-0.72, -0.68, 0.02)).normalize();
+  const serveDir = kind => (kind === 'fore' ? net0(-0.1, -0.5, 0.86) : net0(-0.72, -0.68, 0.02)).normalize();
   // Where the elbow is all the while. Low: lifted out to the side, in front, and it hardly stirs. High: back and down by the ribs, then forward under
   // the hand as it goes up across the chest.
+  const under_ = V().addScaledVector(fwd0, 1).addScaledVector(up, 0.25); // a long arm down past the hip, and the head swinging on in front of the hand
   const serveElbow = kind => (kind === 'fore' ? D(0.62, -0.55, -0.55) : net0(0.85, 0.12, 0.3).normalize());
   const serveFollow =
     served === 'fore'
       ? [
           [0.1, at(0.02, -0.06, 0.52), D(-0.12, 0.5, 0.86), D(0.65, -0.75, 0)],
-          [0.3, at(-0.24, 0.24, 0.32), D(-0.6, 0.72, -0.3), D(0.5, -0.45, 0.6)],
+          [0.3, at(-0.26, 0.24, 0.3), D(-0.62, 0.4, -0.68), D(0.45, 0.1, 0.8)],
         ]
-      : served
+      : served === 'flick' // the hand hardly goes further than in a short one: the wrist and the fingers snap the head up and over
         ? [
-            [0.11, net0(0.1, -0.02, 0.5), net0(-0.34, -0.34, 0.85).normalize(), net0(0.85, 0, 0.3).normalize()],
-            [0.3, net0(0.06, -0.08, 0.52), net0(-0.3, 0.12, 0.92).normalize(), net0(0.8, -0.3, 0.2).normalize()],
+            [0.05, net0(0.06, 0, 0.5), net0(-0.3, 0.3, 0.9).normalize(), net0(0.85, 0, 0.3).normalize()],
+            [0.12, net0(0.08, 0.1, 0.5), net0(-0.05, 0.95, 0.3).normalize(), net0(0.85, -0.15, 0.3).normalize()],
+            [0.3, net0(0.1, 0.06, 0.48), net0(0, 0.97, 0.22).normalize(), net0(0.8, -0.35, 0.2).normalize()],
           ]
-        : null;
+        : served
+          ? [
+              [0.11, net0(0.1, -0.02, 0.5), net0(-0.34, -0.34, 0.85).normalize(), net0(0.85, 0, 0.3).normalize()],
+              [0.3, net0(0.06, -0.08, 0.52), net0(-0.3, 0.12, 0.92).normalize(), net0(0.8, -0.3, 0.2).normalize()],
+            ]
+          : null;
   if (wind >= 0) {
     const s0 = V(sh.x, sh.y, sh.z),
       backP = (b => [
@@ -1180,7 +1280,7 @@ function pose(p, game, m, dt) {
       ])(serveDir('back'));
     const top = [at(0.42, -0.12, -0.17), D(0.3, 0.8, -0.45)],
       under = [at(0.3, -0.5, -0.06), D(0.12, -0.75, -0.6)],
-      d = serveDir('fore'),
+      d = toward(s0.clone().sub(R), under_),
       meet = [
         s0
           .clone()
@@ -1191,9 +1291,9 @@ function pose(p, game, m, dt) {
     const foreP =
       wind < DROP
         ? blend(pose0, top, wind / 0.3)
-        : wind < DROP + 0.1
-          ? blend(top, under, (wind - DROP) / 0.1)
-          : blend(under, meet, Math.min(1, (wind - DROP - 0.1) / 0.09));
+        : wind < DROP + 0.17
+          ? blend(top, under, (wind - DROP) / 0.17)
+          : blend(under, meet, Math.min(1, (wind - DROP - 0.17) / 0.16));
     const rest = pose0,
       elbowHung = D(0.7, -0.8, -0.2),
       up_ = wind / 0.26; // brought up from where it hung, not there at once
@@ -1208,12 +1308,15 @@ function pose(p, game, m, dt) {
       .addScaledVector(up, -0.8)
       .addScaledVector(fwd, back ? 0.4 : -0.2),
     mixed = (a, b, u) => [...blend(a, b, u), mix(a[2] ?? elbow0, b[2] ?? elbow0, ease(u)).normalize()];
-  // Something low and close is met with the hand out in front of them and the racket down or across, not with the hand pulled back into the shoulder.
-  const close = to => {
-    const hand = back ? at(-0.1, -0.2, 0.4) : at(0.24, -0.26, 0.32),
-      d = to.clone().normalize();
-    return d.lerp(to.clone().sub(hand).normalize(), within((1.12 - to.length()) / 0.3, 0, 1)).normalize();
-  };
+  // A drive or a lift: the racket head is above the hand for what comes at the chest, out to the side at the hips, and below it further down.
+  const close = to =>
+    toward(
+      to,
+      V()
+        .addScaledVector(up, within((to.y + 0.42) / 0.25, -1, 1))
+        .addScaledVector(right0, back ? -0.35 : 0.35)
+        .addScaledVector(fwd0, 0.2),
+    );
   let pose = pose0 ?? ready,
     exact = 0,
     snap = rally || wind >= 0 ? (settling ? 10 : 30) : 13; // no hurry between points, or straight after a stroke
@@ -1253,7 +1356,7 @@ function pose(p, game, m, dt) {
   };
   if (sw) {
     if (served) {
-      const dir = serveDir(served);
+      const dir = served === 'fore' ? toward(pt.clone().sub(R), under_) : serveDir(served);
       pose = sweep(
         [
           [0.005, pt.clone().addScaledVector(dir, -HEAD).sub(R), dir, serveElbow(served)],
@@ -1357,6 +1460,11 @@ function pose(p, game, m, dt) {
     kept[i] = e.map(v => v / 0.29);
     return [place(e), place(h)];
   };
+  // The strings turn to the shuttle in time for it, and back afterwards.
+  const facing =
+      !high && m.square ? (sw ? 1 - ease((t - 0.14) / 0.3) : setting ? ease(1 - (left - 0.1) / 0.25) : 0) : 0,
+    face_ = fwd.clone();
+  if (facing > 0) face_.lerp(m.square.clone().multiplyScalar(m.square.dot(fwd) < -0.3 ? -1 : 1), facing).normalize();
   const [elbowR, handR] = limb(1, R, m.arm, m.pole, m.dir, pt && !served && exact > 0 ? pt.clone().sub(R) : null);
   const racket = m.dir.clone();
   if (pt && exact > 0) racket.lerp(pt.clone().sub(handR).normalize(), exact).normalize(); // strings meet the shuttle
@@ -1387,11 +1495,15 @@ function pose(p, game, m, dt) {
         : sw && !served && t < 0.36 && !lunging
           ? high && !back
             ? at(-0.1, -0.24, 0.2) // pulled in to the ribs as the shoulders come through
-            : at(-0.36 * how.air, (high ? -0.12 : -0.06) - 1.1 * within(t - 0.06, 0, 0.28), back ? -0.18 : -0.05) // out to the side against the racket, and down
+            : at(
+                -0.36 * how.air,
+                (high ? -0.12 : -0.04) - (held ? 0.5 : 1.1) * within(t - 0.06, 0, 0.28),
+                back ? -0.18 : -0.05,
+              ) // out to the side against the racket, and down
           : m.legs?.guard && thrust && !m.legs.lead
             ? at(-0.34, 0.02, -0.24)
             : setting && held && !lunging
-              ? at(-0.34 * how.air, -0.08, -0.16) // out behind, for balance
+              ? at(-0.46 * how.air, -0.03, -0.22) // stretched out behind, for balance
               : setting && back && !held
                 ? at(-0.2 * how.air, -0.2, high ? 0.3 : 0.26)
                 : mood > 0.3
@@ -1418,12 +1530,13 @@ function pose(p, game, m, dt) {
                                     0.2 + (m.gait ?? 0) * (0.5 + run * 0.35 + sprint * 0.2),
                                   ).addScaledVector(m.sway, -0.02);
   m.free ??= leftTo.clone();
+  m.freeTo = (m.freeTo ?? leftTo.clone()).lerp(leftTo, serving || holds ? 1 : damp(26, dt));
   m.grab = (m.grab ?? 0) + ((serving || holds ? 1 : 0) - (m.grab ?? 0)) * damp(9, dt);
   {
-    const go = leftTo
+    const go = m.freeTo
         .clone()
         .sub(m.free)
-        .multiplyScalar(m.grab > 0.9 ? 1 : damp(16 + (serving || holds ? m.grab * 40 : 0), dt)),
+        .multiplyScalar(m.grab > 0.9 ? 1 : damp(22 + (serving || holds ? m.grab * 40 : 0), dt)),
       far = go.length();
     if (holds && m.grab < 0.9) go.clampLength(0, Math.min(far, (2 + m.grab * 7) * dt)); // reaching down for it, faster and faster
     m.free.add(go);
@@ -1458,6 +1571,7 @@ function pose(p, game, m, dt) {
     elbows: [elbowL, elbowR],
     hands: [handL, handR],
     racket,
+    strings: face_,
     fwd,
     hipFwd,
     toes,
