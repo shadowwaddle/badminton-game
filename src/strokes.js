@@ -1,8 +1,8 @@
 // The stroke bank: how each shot looks, in five ways of playing. Only looks. When the shuttle is met, and where it goes, is the match's business.
 //
 // The order of things follows high-speed film of world-class players (Gowitzke & Waddell). Overhead: turn away, elbow high, racket head falls behind,
-// elbow leads, forearm turns over last. High backhand: the elbow snaps up as the racket head drops, the arm straightens and stops dead, and only
-// the racket carries on. Below the waist the head hangs under the hand; at the waist and above it stays over it.
+// elbow leads, forearm turns over last. Backhand: the elbow leads, the arm straightens and stops dead, and only the racket
+// carries on. Below the waist the head hangs under the hand; at the waist and above it stays over it.
 //
 // A position is [hand, racket, elbow], in the turned body's own directions: right, up, forward. hand: from the racket shoulder, in metres (the arm is
 // 0.59 long). racket: where the head points. elbow: which way the elbow sticks out.
@@ -250,103 +250,90 @@ const BANK = {
     fall: null,
     hold: 0.1,
   },
-  // ---- high backhand: back to the net, elbow first, the racket head never far from the hand's own path; the arm stops and all of it stands still
+  // ---- backhand from the back corner: never overhead. Late, out of a long lunge with the back to the net, the shuttle down at the shoulder: the
+  // measured low backhand, turned right round. The elbow leads, the arm swings out flat past the racket shoulder, back of the hand first.
   highback: {
-    coil: 1.8,
-    through: 1.6,
-    arch: 0.1,
-    bow: 0,
-    tilt: 0,
+    ...low,
+    coil: 2.15,
+    through: 1.85,
+    after: 1.35,
     crouch: 0.03,
-    near: 0.7,
-    stay: 0.2,
-    slow: 1.05,
-    after: 0.7,
     prep: [
-      [-0.05, -0.1, 0.26],
-      [-0.5, 0.84, 0.1],
-      [0.62, -0.62, 0.42],
+      [-0.08, -0.12, 0.33],
+      [-0.55, 0.83, 0.05],
+      [0.68, -0.6, 0.1],
     ],
     load: [
-      [-0.12, -0.06, 0.24],
-      [-0.72, 0.55, 0.05],
-      [0.7, -0.3, 0.55],
+      [-0.2, -0.14, 0.31],
+      [-0.66, 0.68, -0.3],
+      [0.7, -0.6, 0.1],
     ],
     lag: [
-      [-0.04, 0.12, 0.26],
-      [-0.75, -0.45, 0.1],
-      [0.6, 0.6, 0.45],
+      [-0.12, -0.08, 0.37],
+      [-0.75, 0.05, -0.65],
+      [0.85, -0.3, 0.3],
     ],
     pre: [
-      [0.1, 0.36, 0.24],
-      [-0.8, -0.3, -0.35],
-      [0.6, 0.5, 0.5],
+      [0.12, 0, 0.46],
+      [-0.88, -0.2, -0.4],
+      [0.9, -0.25, 0.1],
     ],
     out: [
-      [0.2, 0.51, 0.14],
-      [0.25, 0.95, 0],
-      [0.45, 0, 0.6],
+      [0.42, 0.12, 0.34],
+      [0.4, 0.75, 0.5],
+      [0.6, -0.7, 0.2],
     ],
     end: [
-      [0.28, 0.4, 0.14],
-      [0.62, 0.72, -0.2],
-      [0.5, -0.45, 0.4],
+      [0.46, 0.26, 0.18],
+      [0.66, 0.74, -0.05],
+      [0.5, -0.75, 0.2],
     ],
     fall: [
-      [0.36, -0.3, 0.14],
-      [0.6, -0.55, 0.3],
-      [0.4, -0.7, -0.5],
-    ],
-    hold: 0.05,
-  },
-  // the same arm, but it only leans on the shuttle: the strings stay up and follow it over
-  'highback.drop': {
-    coil: 1.8,
-    through: 1.6,
-    arch: 0.1,
-    bow: 0,
-    tilt: 0,
-    crouch: 0.03,
-    near: 0.35,
-    stay: 0.2,
-    slow: 1.5,
-    after: 0.7,
-    prep: [
-      [-0.05, -0.1, 0.26],
-      [-0.5, 0.84, 0.1],
-      [0.62, -0.62, 0.42],
-    ],
-    load: [
-      [-0.12, -0.06, 0.24],
-      [-0.72, 0.55, 0.05],
-      [0.7, -0.3, 0.55],
-    ],
-    lag: [
-      [-0.04, 0.12, 0.26],
-      [-0.75, -0.45, 0.1],
-      [0.6, 0.6, 0.45],
-    ],
-    pre: [
-      [0.1, 0.36, 0.24],
-      [-0.8, -0.3, -0.35],
-      [0.6, 0.5, 0.5],
-    ],
-    out: [
-      [0.15, 0.42, 0.3],
-      [0.02, 0.8, 0.6],
-      [0.5, 0, 0.6],
-    ],
-    end: [
-      [0.18, 0.24, 0.42],
-      [0.1, 0.62, 0.78],
-      [0.6, -0.45, 0.3],
-    ],
-    fall: [
-      [0.24, -0.2, 0.38],
-      [0.05, 0.6, 0.8],
+      [0.3, -0.26, 0.3],
+      [0.3, 0.6, 0.72],
       [0.6, -0.7, -0.2],
     ],
     hold: 0.12,
+  },
+  // the same swing, checked: the strings lean on it, follow it a little way and stay up
+  'highback.drop': {
+    ...low,
+    coil: 2.15,
+    through: 1.85,
+    after: 1.55,
+    crouch: 0.03,
+    slow: 1.35,
+    prep: [
+      [-0.08, -0.12, 0.33],
+      [-0.55, 0.83, 0.05],
+      [0.68, -0.6, 0.1],
+    ],
+    load: [
+      [-0.2, -0.14, 0.31],
+      [-0.66, 0.68, -0.3],
+      [0.7, -0.6, 0.1],
+    ],
+    lag: [
+      [-0.12, -0.08, 0.37],
+      [-0.75, 0.05, -0.65],
+      [0.85, -0.3, 0.3],
+    ],
+    pre: [
+      [0.12, 0, 0.46],
+      [-0.88, -0.2, -0.4],
+      [0.9, -0.25, 0.1],
+    ],
+    out: [
+      [0.38, 0.06, 0.4],
+      [0.25, 0.6, 0.75],
+      [0.6, -0.7, 0.2],
+    ],
+    end: [
+      [0.44, 0.04, 0.34],
+      [0.55, 0.62, 0.55],
+      [0.55, -0.75, 0.2],
+    ],
+    hold: 0.2,
   },
   // ---- at the net. The big lift is not here: see `strokeOf`
   'net.fore.drop': {
@@ -797,11 +784,12 @@ const PLAY = {
         ],
       },
       highback: {
-        through: 1.45,
+        through: 1.9,
+        after: 1.5,
         end: [
-          [0.24, 0.43, 0.22],
-          [0.72, 0.62, -0.2],
-          [0.5, -0.45, 0.4],
+          [0.48, 0.22, 0.14],
+          [0.72, 0.68, -0.12],
+          [0.5, -0.6, 0.3],
         ],
       },
       'back.drive': {
@@ -847,9 +835,9 @@ const PLAY = {
       },
       highback: {
         end: [
-          [0.13, 0.48, 0.25],
-          [0.35, 0.92, 0],
-          [0.5, -0.45, 0.4],
+          [0.44, 0.1, 0.32],
+          [0.45, 0.88, 0.15],
+          [0.5, -0.8, 0.2],
         ],
       },
       'back.drive': {
@@ -956,9 +944,9 @@ const PLAY = {
       },
       highback: {
         end: [
-          [0.14, 0.45, 0.3],
+          [0.45, 0.18, 0.28],
           [0.6, 0.65, 0.35],
-          [0.5, -0.45, 0.4],
+          [0.5, -0.75, 0.2],
         ],
       },
       // the strings are wiped across it, and that is all that moves
@@ -1066,9 +1054,9 @@ const PLAY = {
       highback: {
         tilt: 0.04,
         end: [
-          [0.22, 0.45, 0.2],
-          [0.62, 0.78, -0.1],
-          [0.5, -0.45, 0.4],
+          [0.44, 0.2, 0.26],
+          [0.56, 0.74, 0.2],
+          [0.5, -0.7, 0.3],
         ],
       },
       'back.drop': {

@@ -4,6 +4,7 @@ import { LEVELS } from '/src/ai.js';
 import { makePose, shown } from '/src/character.js';
 
 const high = (x, z = 6.3) => ({ from: [-x * 0.4, 1.0, -3.4], to: [x, z], style: { kind: 'loft', elev: 0.9 }, name: 'Clear', margin: 0.15 }),
+  beaten = x => ({ from: [x * -0.3, 1.2, -3.2], to: [x, 6.3], style: { kind: 'loft', elev: 0.45 }, name: 'Lift', margin: 0.15, speed: 2.4 }), // fast into the corner while they are still at the net: no time to get round it
   smash = x => ({ from: [-0.4 * Math.sign(x), 2.6, -3.9], to: [x, 4.7], style: { kind: 'smash', speed: 62, deepest: 6 }, name: 'Smash', margin: 0.06, speed: 4.2 }),
   drive = x => ({ from: [x * 0.5, 1.7, -4.4], to: [x, 6.4], style: { kind: 'flat' }, name: 'Drive', margin: 0.05, speed: 4 }),
   push = x => ({ from: [x * 0.4, 1.3, -2.4], to: [x, 6], style: { kind: 'flat' }, name: 'Net', margin: 0.05, speed: 4 }),
@@ -18,8 +19,8 @@ export const SHOTS = {
     'Round the head clear': [high(-1.0), 'clear', { back: false, short: 0.55 }],
     'Round the head drop': [high(-1.0), 'drop', { back: false, short: 0.55 }],
     'Round the head smash': [high(-0.9, 5.6), 'smash', { back: false, short: 0.55 }],
-    'Backhand clear': [high(-1.5), 'clear', { back: true }],
-    'Backhand drop': [high(-1.5), 'drop', { back: true }],
+    'Backhand clear': [beaten(-1.9), 'clear', { home: 1.9 }],
+    'Backhand drop': [beaten(-1.9), 'drop', { home: 1.9 }],
     'Late forehand': [{ from: [0.6, 1.2, -3.2], to: [1.5, 6.3], style: { kind: 'loft', elev: 0.62 }, name: 'Clear', margin: 0.15, speed: 2.4 }, 'clear', { late: true }],
   },
   'From the middle': {

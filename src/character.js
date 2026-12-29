@@ -391,7 +391,8 @@ function pose(p, game, m, dt) {
   const stroke = m.stroke ?? 'forehand',
     block = !!m.block && !m.net && !!(next || sw?.stroke),
     net = !!m.net && !sw?.serve,
-    high = !net && stroke !== 'backhand' && (stroke !== 'forehand' || (goal ?? sh).y > 1.75),
+    beaten = stroke === 'high backhand', // in the backhand corner, late: a drive the other way round, from a lunge with the back to the net
+    high = !net && !beaten && stroke !== 'backhand' && (stroke !== 'forehand' || (goal ?? sh).y > 1.75),
     back = stroke === 'backhand' || stroke === 'high backhand';
   if (p.pending?.key) m.shot = p.pending.key;
   else if (p.key) m.shot = p.key;
@@ -448,7 +449,7 @@ function pose(p, game, m, dt) {
         p.play,
         ((m.count ?? 0) * 0.618) % 1,
         sw ? ease(((sw.at - sw.from) / 0.45 - 0.75) / 0.25) : 0, // only a swing held nearly all the way makes a big lift
-        !!m.late && !net && !high,
+        !!m.late && !net && !high && !beaten,
       ),
     before = how_(high ? 'smash' : m.round ? 'drive' : 'clear'),
     act = !sw
@@ -459,7 +460,7 @@ function pose(p, game, m, dt) {
           ? how_('drop')
           : { ...how_(m.shot), load: before.load, lag: before.lag, pre: before.pre };
   const held = act.near > 0.8, // the racket waits in front for it
-    steady = act.slow > 1.5 || stroke === 'high backhand', // no hurry in the shoulders
+    steady = act.slow > 1.5 || beaten, // no hurry in the shoulders
     setting = !sw && rally && (!!p.key || loaded || left < (net || block ? 0.95 : 0.62 * how.early)); // racket on its way back, or at the net on its way out
   const ease0 = (key, to, rate) => (m[key] = (m[key] ?? to) + (to - (m[key] ?? to)) * damp(rate, dt));
   if (sw) m.soft = true; // back to ready without a jerk
@@ -521,8 +522,8 @@ function pose(p, game, m, dt) {
       m.pivotFrom = m.feet.map(f => flat(f.pos).sub(m.stood ?? V(p.x, 0, p.z)));
     }
   }
-  // To a high one on the backhand that they cannot get round: no hop. They turn that way at once, the racket leg steps across, the feet run on past
-  // each other, and it ends in a lunge on the racket leg with the back to the net.
+  // To a high one on the backhand that they cannot get round: no hop. They turn that way at once, the racket leg steps across, the feet shuffle on
+  // after each other in quick small steps, and it ends in a lunge on the racket leg with the back to the net.
   const rear =
       rally &&
       !mine &&
@@ -631,7 +632,9 @@ function pose(p, game, m, dt) {
               ? 0.17
               : 0.25
             : m.plant
-              ? 0.19
+              ? sw && t > 0.1
+                ? 0.2
+                : 0.3
               : air
                 ? 0.03
                 : (setting || (sw && t < 0.3)) && !high
@@ -685,19 +688,19 @@ function pose(p, game, m, dt) {
   if (spot && !high && !diving && !served && (setting || (sw && t < (net ? 0.45 : 0.3)))) {
     const o = then ?? p,
       k = Math.sin(act.through),
-      far = net ? 1.06 : block ? 1.04 : 0.99,
+      far = net ? 1.06 : block ? 1.04 : beaten ? 1.1 : 0.99,
       down = spot.y - (1.36 - low),
       wide = Math.sqrt(Math.max(0.25, far * far - down * down)),
       gap = V(spot.x - o.x, 0, spot.z - o.z)
         .addScaledVector(right0, -0.2 * Math.cos(act.through))
         .addScaledVector(fwd0, -0.2 * k - 0.05),
-      side = stroke === 'backhand' ? -1 : 1,
+      side = back ? -1 : 1,
       // where it should be, seen from the shoulder: in front at the net, in front and to the side for a drive, well out to the side for a block
       best = gap
         .clone()
         .normalize()
-        .addScaledVector(right0, side * (net ? 0.15 : block ? (side > 0 ? 1.5 : 0.9) : 0.6))
-        .addScaledVector(fwd0, net ? 1 : block ? 0.45 : 0.6)
+        .addScaledVector(right0, side * (net ? 0.15 : block ? (side > 0 ? 1.5 : 0.9) : beaten ? 1.2 : 0.6))
+        .addScaledVector(fwd0, net ? 1 : block ? 0.45 : beaten ? 0 : 0.6)
         .setLength(Math.max(wide, gap.length())),
       most = net ? 0.65 : 0.6;
     room
@@ -863,9 +866,21 @@ function pose(p, game, m, dt) {
     );
   }
   if (crossing > 0.01)
-    homes.forEach((h, i) => h.lerp(root.clone().addScaledVector(hipRight, i ? 0.09 : -0.09), crossing));
+    homes.forEach((h, i) =>
+      h.lerp(
+        root
+          .clone()
+          .addScaledVector(m.heading ?? fwd0, i ? 0.2 : -0.2)
+          .addScaledVector(hipRight, i ? 0.08 : -0.08),
+        crossing,
+      ),
+    ); // the racket leg leads and the other one closes up to it
   // Low shots away from the body: the racket foot steps out to them, even without a lunge.
-  m.step = ease0('step', !high && !thrust && !serving && !served && (setting || (sw && t < 0.3)) ? 1 : 0, 12);
+  m.step = ease0(
+    'step',
+    !high && !beaten && !thrust && !serving && !served && (setting || (sw && t < 0.3)) ? 1 : 0,
+    12,
+  );
   if (m.step > 0.02) {
     const to = sw?.pt ?? next?.pt;
     if (to) {
@@ -1014,6 +1029,9 @@ function pose(p, game, m, dt) {
         m.hopped = false;
         m.bounceV = -1.5;
       }
+      // to a low one on the backhand they shuffle as well: step and close, the free foot first, and only the last step is a long one
+      const aside =
+        rally && !mine && !net && m.stroke === 'backhand' && p.vx * s < -0.4 && Math.abs(p.vx) > Math.abs(p.vz) * 0.7;
       // to the side of a smash they go step and close, the foot on that side leading: the legs never pass each other
       feet = placeFeet(
         m,
@@ -1021,20 +1039,22 @@ function pose(p, game, m, dt) {
         homes,
         vel,
         moving,
-        Math.max(run, crossing * 0.6),
-        backs
+        run,
+        backs || crosses
           ? 1
           : easing
             ? 0
-            : loaded && Math.abs(p.vz) > 0.3
-              ? p.vz * s > 0
-                ? 1
-                : 0
-              : guarding && !mine && Math.abs(p.vx) > Math.abs(p.vz) * 0.8
-                ? p.vx * s > 0
+            : aside
+              ? 0
+              : loaded && Math.abs(p.vz) > 0.3
+                ? p.vz * s > 0
                   ? 1
                   : 0
-                : null,
+                : guarding && !mine && Math.abs(p.vx) > Math.abs(p.vz) * 0.8
+                  ? p.vx * s > 0
+                    ? 1
+                    : 0
+                  : null,
         relaxed,
         sprint,
         m.across,
@@ -1198,7 +1218,7 @@ function pose(p, game, m, dt) {
   const across = d => {
     if (!m.square) return d;
     const along = d.dot(m.square),
-      most = net ? 0.68 : 0.45;
+      most = net ? 0.68 : beaten ? 0.55 : 0.45;
     if (Math.abs(along) <= most) return d;
     // it goes out to the side they hit it on
     const flat_ = d.addScaledVector(

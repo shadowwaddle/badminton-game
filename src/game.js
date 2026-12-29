@@ -122,7 +122,7 @@ class Player {
     this.wentIn = false; // the last shot was a smash or drop from the back
     this.rushFor = null; // the short reply they run in for
     this.sprint = 0;
-    this.way = null; // on the backhand side: { back: a backhand, or round the head }
+    this.way = null; // on the backhand side: { back: a backhand, or round the head; late: beaten to that corner }
     this.lungeUntil = 0;
     this.lungeDir = null;
     this.diving = false;
@@ -293,24 +293,39 @@ export class Game {
     if (this.phase !== 'rally' || !this.traj || this.hitter === p.index) return void (p.way = null);
     if (p.way?.traj !== this.traj) p.way = null;
     if (p.way?.set || p.pending) return;
+    // always asked about the high one: whoever turns out to be quick enough after all goes round it
+    const was = p.way;
+    if (was?.late) p.way = { ...was, late: false };
     const c = this.contact(p) ?? this.intercept(p);
+    p.way = was;
     if (!c) return;
     const left = c.t - this.now,
       side = p.side * p.hand,
       right = (c.pt.x - p.x) * side; // from where they stand now, not from where they hope to be
     if (right > -0.1 && !p.way) return;
-    let back = true;
+    // beaten to the back corner: a long lunge with the back to the net, and the shuttle has come down to the shoulder
+    let late = !!p.way?.late || (c.pt.z * p.side > 5 && (c.pt.z - p.z) * p.side > 0.5),
+      back = true;
     if (c.pt.y > 1.75) {
       // the way to stand under it, a little to the backhand side and not in front of it
       const need = Math.hypot(Math.max(0, -0.3 - right), Math.max(0, (c.pt.z - p.z) * p.side - 0.1));
       const spare = left - ROUND - need / (this.pace(p) * (p.y > 0 ? 1.3 : 0.85));
       // whoever has not learned it goes round all the same, only not at the last moment: a backhand is what is left when there is no time
       back = spare < (knows(p, 'round') ? 0 : 0.06) + (p.way ? (p.way.back ? 0.16 : -0.16) : 0); // no dithering
+      late = back;
     }
     // they may think again once, not to and fro
     const again = !!p.way && back !== p.way.back;
-    if (again && p.way.again) back = p.way.back;
-    p.way = { traj: this.traj, back, set: left < TURNED, again: !!p.way?.again || again };
+    if (again && p.way.again) {
+      back = p.way.back;
+      late = p.way.late;
+    }
+    p.way = { traj: this.traj, back, late: back && late, set: left < TURNED, again: !!p.way?.again || again };
+  }
+
+  // Beaten to the backhand corner. Nobody stands there and reaches up: it is let down to the shoulder and hit from a lunge, out to the side.
+  beaten(p) {
+    return !!p.way?.late && p.way.traj === this.traj;
   }
 
   // Which stroke a contact point calls for. `right` is the racket side. at: where the player will be.
@@ -320,8 +335,9 @@ export class Game {
       air = at.y > 0.05;
     const way = p.way && p.way.traj === this.traj ? p.way : null,
       turned = way?.back;
+    if (this.beaten(p) && right < 0.2 && pt.y > 0.9 && pt.z * p.side > 4) return 'high backhand';
     if (pt.y < 1.75) return right < (turned ? 0.2 : -0.05) ? 'backhand' : 'forehand';
-    if (turned && right < 0.2) return 'high backhand';
+    if (turned && right < 0.2 && (behind > -0.2 || right < -0.95)) return 'high backhand';
     if (right < -0.12)
       return behind > (way ? 0.5 : 0.22) || right < (way ? -0.95 : -0.65) ? 'high backhand' : 'round the head';
     return behind > 0.25 ? 'late forehand' : air ? 'jump forehand' : 'forehand';
@@ -331,7 +347,8 @@ export class Game {
   contact(p) {
     if (!this.traj || this.phase !== 'rally' || this.hitter === p.index) return null;
     const reach = this.reach(p),
-      back = p.way?.traj === this.traj && p.way.back;
+      back = p.way?.traj === this.traj && p.way.back,
+      beaten = this.beaten(p);
     let best = null,
       bestCost = Infinity;
     const pts = this.traj.pts,
@@ -341,14 +358,16 @@ export class Game {
       if (q.t > this.now + 1) break; // nobody commits to a swing further ahead than this
       if (q.z * p.side < 0.02 || q.y < 0.1) continue;
       const f = this.ahead(p, q.t - this.now);
-      if (q.y > 2.85 * p.can.arm + f.y) continue;
+      if (q.y > (beaten ? 2 : 2.85) * p.can.arm + f.y) continue;
       const px = f.x,
         pz = f.z;
       const d = Math.hypot(q.x - px, q.z - pz);
       if (d > reach) continue;
       const lat = (q.x - px) * p.side * p.hand,
-        off = back ? lat + 0.4 : q.y > 1.75 ? lat - 0.1 : Math.abs(lat) - 0.45; // overhead in line, low shots out to either side
-      const cost = Math.hypot(off, q.z - pz + p.side * 0.45) + Math.abs(q.y - 2.5 * p.can.arm - f.y) * 0.55;
+        off = beaten ? lat + 0.7 : back ? lat + 0.4 : q.y > 1.75 ? lat - 0.1 : Math.abs(lat) - 0.45; // overhead in line, low shots out to either side
+      const cost =
+        Math.hypot(off, q.z - pz + p.side * (beaten ? 0.1 : 0.45)) +
+        Math.abs(q.y - (beaten ? 1.55 : 2.5) * p.can.arm - f.y) * 0.55;
       if (cost < bestCost) {
         bestCost = cost;
         best = { t: q.t, pt: q, d };
@@ -397,16 +416,17 @@ export class Game {
   intercept(p, dash = false) {
     if (!this.traj || this.hitter === p.index) return null;
     const arm = p.side * p.hand,
-      turned = p.way?.traj === this.traj && p.way.back;
+      turned = p.way?.traj === this.traj && p.way.back,
+      beaten = this.beaten(p);
     let best = null,
       bestScore = -Infinity;
     const first = Math.max(0, Math.floor((this.now - this.traj.pts[0].t) * 120));
     for (let i = first; i < this.traj.pts.length; i += 3) {
       const q = this.traj.pts[i];
-      if (q.t < this.now || q.z * p.side < 0.05 || q.y > 2.5 * p.can.arm || q.y < 0.25) continue;
+      if (q.t < this.now || q.z * p.side < 0.05 || q.y > (beaten ? 1.75 : 2.5) * p.can.arm || q.y < 0.25) continue;
       const left = (q.x - p.x) * arm < (turned ? 0.1 : -0.3); // go round the head or take a backhand on that side rather than run past it
-      const x = q.x + arm * (q.y > 1.75 ? (left ? (turned ? 0.5 : 0.22) : -0.2) : left ? 0.5 : -0.4),
-        z = p.side * clamp(q.z * p.side + 0.45, 0.45, 7.4);
+      const x = q.x + arm * (beaten ? 0.75 : q.y > 1.75 ? (left ? (turned ? 0.5 : 0.22) : -0.2) : left ? 0.5 : -0.4),
+        z = p.side * clamp(q.z * p.side + (beaten ? 0.05 : 0.45), 0.45, 7.4);
       const far = Math.hypot(x - p.x, z - p.z),
         back = far > 0.01 ? clamp(((z - p.z) * p.side) / far, 0, 1) : 0;
       const late =
@@ -472,7 +492,7 @@ export class Game {
       if (this.hitter !== p.index) this.emit('whiff', { player: p.index });
       return;
     }
-    const at = err < 0 ? Math.max(this.now, c.t + err * 0.5) : this.now;
+    const at = err < 0 ? Math.max(this.now, c.t + (this.beaten(p) ? 0 : err * 0.5)) : this.now; // in the backhand corner it is always let down first
     p.pending = { at, key, charge, err, aim: { ...p.aim } };
     const pt = sample(this.traj, at);
     p.swing = { from: p.keyAt, at, pt, stroke: this.stroke(p, pt, this.ahead(p, at - this.now)) };
@@ -943,10 +963,10 @@ export class Game {
     const q = Math.min(1, q0 * (p.y > 0 ? p.can.airTouch : 1) * this.sting * this.guard(p));
     if (key === 'smash') p.stamina = Math.max(0, p.stamina - 0.035 * charge * p.can.tire * p.can.swing);
     const depth = Math.abs(pt.z),
-      high = pt.y > 1.9,
+      high = pt.y > 1.9 || (behindBack && pt.y > 1.1), // a backhand from the back corner is a clear or a drop, however far it has come down
       sprung = p.y > 0 ? p.lift : 0;
     let name, z, style, margin;
-    if (key === 'smash' && (high || (depth < 2 && pt.y > 1.62))) {
+    if (key === 'smash' && (pt.y > 1.9 || (depth < 2 && pt.y > 1.62))) {
       const stick = depth >= 2 && charge < 0.5; // a quick, short swing: steeper and shorter, less pace
       name = depth < 2 ? 'Net kill' : stick ? 'Stick smash' : stroke === 'jump forehand' ? 'Jump smash' : 'Smash';
       style = {

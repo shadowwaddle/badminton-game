@@ -360,9 +360,9 @@ test('taken late, and on the high backhand, the stroke is slow and steady and st
         const a = answer(feed, 'clear', { hand, play, hold: 0.4 }),
           s = swing(a, -0.3);
         assert.equal(a.hit.stroke, stroke);
-        // the backhand's arm comes all the way down afterwards, as it does for real, and that is most of its path
+        // the backhand is a whole drive the other way round, from behind the free shoulder to out past the racket one: a longer way
         // before: path 4.5 m, hand 21 to 22 m/s, and shoulders at 8 to 13 radians a second
-        assert.ok(s.path < (stroke === 'high backhand' ? 4 : 3.1), `${play} ${stroke}: racket path ${s.path}`);
+        assert.ok(s.path < (stroke === 'high backhand' ? 4.8 : 3.1), `${play} ${stroke}: racket path ${s.path}`);
         assert.ok(s.hand < 18, `${play} ${stroke}: hand at ${s.hand}`);
         assert.ok(s.turn < 7, `${play} ${stroke}: shoulders at ${s.turn}`);
         assert.ok(a.met < 0.06, `${play} ${stroke}: ${a.met} from the shuttle`);
@@ -550,7 +550,7 @@ test('a shot held early for one at the back: the racket goes up behind the head 
     }
 });
 
-test('to the backhand corner: racket leg across first, no hop, back to the net on the way, and a lunge on the racket leg', () => {
+test('to the backhand corner: racket leg across first, shuffle steps, no hop, back to the net on the way, and a lunge on the racket leg', () => {
   const loft = { kind: 'loft', elev: 0.62 },
     feed = { at: [0.1, 3.4], from: [-0.5, 1.2, -3.2], to: [-1.7, 6.3], style: loft, margin: 0.15, name: 'Clear' };
   for (const speed of [2.2, 2.5])
@@ -562,11 +562,11 @@ test('to the backhand corner: racket leg across first, no hop, back to the net o
           along = f =>
             (f.feet[racket].z - f.feet[1 - racket].z) * 0.8 - (f.feet[racket].x - f.feet[1 - racket].x) * hand * 0.6; // towards that corner
         assert.equal(hit.stroke, 'high backhand', who);
-        const passes = frames.filter((f, i) => i && f.t < 0 && Math.sign(along(f)) !== Math.sign(along(frames[i - 1])));
-        assert.ok(
-          passes.length >= 2 && along(passes[0]) > 0,
-          `${who}: the racket foot goes first, then they run: ${passes.length}`,
-        );
+        assert.ok(hit.pt.y > 0.9 && hit.pt.y < 2, `${who}: hit at ${hit.pt.y}, not at the shoulder`);
+        // step and close: once the racket foot is in front it stays there, all the way to the lunge
+        const first = frames.findIndex(f => f.t > -1 && along(f) > 0.05),
+          after = frames.slice(first).filter(f => f.t < 0);
+        assert.ok(first > 0 && after.every(f => along(f) > -0.06), `${who}: the feet pass each other`);
         assert.ok(
           frames.some(f => f.t < -0.3 && f.hips > 1.4),
           `${who}: hips never turned round on the way`,

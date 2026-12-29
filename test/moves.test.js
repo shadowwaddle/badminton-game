@@ -137,3 +137,26 @@ test('a backhand clear that is only just learned is shorter and wilder, and some
   }
   assert.ok(all > 5 && left / all > 0.8, `${left} of ${all}`);
 });
+
+test('a backhand from the back corner is only for whoever is beaten to it: in time they go round the head', () => {
+  const way = z => {
+    const g = new Game({ level: LEVELS.County, cpu: [false, false], rng: () => 0.5 }),
+      p = g.players[0];
+    g.phase = 'rally';
+    g.launch(
+      g.players[1],
+      { x: 0.5, y: 1.2, z: -3.2 },
+      { x: -1.7, z: 6.3 },
+      { kind: 'loft', elev: 0.6 },
+      1,
+      'Lift',
+      0.15,
+      0,
+    );
+    p.reset(z > 4 ? -1 : 0.4, z);
+    g.step(1 / 120);
+    return p.way;
+  };
+  assert.ok(way(1.8)?.late, 'caught at the net');
+  assert.ok(!way(5)?.back, 'there already');
+});
