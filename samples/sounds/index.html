@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feather: sounds</title>
+<style>
+  body { margin: 0; padding: 1.5rem max(1.2rem, env(safe-area-inset-left)); background: #0a0f1b; color: #f3eee0; font: 1rem/1.4 system-ui, sans-serif; }
+  h1 { font-weight: 500; font-size: 1.4rem; margin: 0 0 0.3rem; }
+  h2 { font-weight: 500; font-size: 1rem; color: #a9cfe8; margin: 1.4rem 0 0.5rem; }
+  p { margin: 0; color: #a7b3c6; }
+  div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  button { min-height: 46px; padding: 0 1rem; border: 0; border-left: 3px solid #a9cfe8; background: #17213a; color: inherit; font: inherit; }
+</style>
+<h1>Sounds and music</h1>
+<p>Tap to listen. Music plays until another piece is chosen.</p>
+<script type="module">
+  import { sfx, unlock, setHall } from '/src/audio.js';
+  import { score, sting, ahead } from '/src/score.js';
+  const LISTS = {
+    Music: { 'Front page': 'menu', Afternoon: 'day', Night: 'night', Friends: 'warm', Tense: 'tense', 'Way home': 'road', Stop: null },
+    Moments: { 'Match begins': 'curtain', Won: 'won', Lost: 'lost', 'A clue': 'clue', 'A joke': 'dry', 'A new day': 'day', 'A choice': 'pick' },
+    Court: {
+      Step: () => sfx.step(0.5, 0, false), 'Split step': () => sfx.split(0, false), 'Push off': () => sfx.push(0, false, 1), Lunge: () => sfx.plant(0, false, true),
+      Jump: () => sfx.jump(0, false, 0.8), Landing: () => sfx.landed(0, false, 0.8), Dive: () => sfx.slide(0, false), 'Shuttle lands': () => sfx.land(0), Net: () => sfx.net(),
+      Clear: () => sfx.hit(120, 1, 'Clear', 0, false), 'Big smash': () => sfx.hit(320, 1, 'Smash', 0, false), 'Your point': () => sfx.chime('you', 0), 'Their point': () => sfx.chime('them', 0), 'Match point': () => sfx.beat(), 'Match won': () => sfx.chime('match', 0),
+    },
+  };
+  for (const [title, list] of Object.entries(LISTS)) {
+    const row = document.createElement('div');
+    document.body.append(Object.assign(document.createElement('h2'), { textContent: title }), row);
+    for (const [name, what] of Object.entries(list))
+      row.append(Object.assign(document.createElement('button'), { textContent: name, onclick: () => (unlock(), title === 'Music' ? score(what, what === 'menu' ? 1 : 2.4) : title === 'Moments' ? sting(what, 2) : what()) }));
+  }
+  setInterval(ahead, 300);
+  setHall({ crowd: 0, importance: 0, kind: 'club' });
+</script>

@@ -33,7 +33,7 @@ void main() {
 }`;
 // three's own loop over all lights, but the shadow is kept apart: its edge is made clean first
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= (', 'open_ *= (');
-const FRAGMENT = `${POOL} varying vec3 vC, vP; varying vec2 vU, vAt; varying float vK; uniform sampler2D uPaint, uPrint; uniform float uSide, uChin, uLid, uGaze; uniform vec3 uSkin;
+const FRAGMENT = `${POOL} varying vec3 vC, vP; varying vec2 vU, vAt; varying float vK; uniform sampler2D uPaint, uPrint; uniform float uSide, uChin, uLid, uGaze; uniform vec3 uSkin, uEdge; uniform float uDrama;
 #include <common>
 #include <bsdfs>
 #include <fog_pars_fragment>
@@ -84,8 +84,9 @@ void main() {
   float there = pool(vAt); key *= there; full *= max(there, .02); sky *= mix(.12, 1., there); // away from the lamp only an edge is left of them
   vec3 lit = (full * .92 + sky) * RECIPROCAL_PI, cool = kind == 0 ? vec3(.66, .55, .62) : vec3(.4, .44, .58);
   if (kind == 0) cool = mix(cool, vec3(.8, .7, .74), mask_); if (kind == 0) cool *= mix(1., .7, smoothstep(.12, .5, -inverseTransformDirection(normal, viewMatrix).y)); // deeper under the chin, which is what draws the jaw
+  cool *= mix(1., kind == 0 ? .68 : .6, uDrama);
   float on = dot(key, vec3(1.)) / max(dot(full, vec3(1.)), 1e-4); if (kind == 1) on = 1.; if (kind == 2) on = mix(on, 1., .4);
-  vec3 shade = mix(lit * cool, sky * RECIPROCAL_PI, .35), o = c * mix(shade, lit, on), sun = normalize(way + vec3(0., .001, 0.));
+  vec3 shade = mix(lit * cool, sky * RECIPROCAL_PI, .35 - .1 * uDrama), o = c * mix(shade, lit, on), sun = normalize(way + vec3(0., .001, 0.));
   if (kind == 0) o += c * lit * vec3(.2, .02, 0.) * smoothstep(0., .5, on) * smoothstep(1., .5, on); // blood shows where light turns to shade
   if (kind == 4) { // one soft line of shine across the hair
     vec3 up = normalize(sun + eye * 1.2); float s = dot(normal, up) + .035 * sin(vP.x * 260. + vP.z * 190.) + .05 * noise(vP * vec3(120., 14., 120.)); o += (c * .7 + .01) * lit * smoothstep(.93, .955, s) * smoothstep(1.03, .985, s) * mix(.1, .6, on);
@@ -93,7 +94,7 @@ void main() {
   if (kind == 5) o += (c + .06) * lit * .5 * smoothstep(.93, .95, dot(normal, normalize(sun + eye))) * on;
   if (kind != 1 && kind != 2) { // light from behind: a thin line along the edges that face it
     float edge = 1. - max(dot(normal, eye), 0.); vec3 behind = normalize(vec3(-sign(sun.x + .001) * .8, .45, -.4));
-    o += (c * 1.2 + .03) * lit * vec3(.62, .8, .9) * smoothstep(.74, .79, edge) * smoothstep(.25, .45, dot(normal, behind)) * .55; }
+    o += (c * 1.2 + .03) * lit * mix(vec3(.62, .8, .9) * .55, uEdge * 1.5, uDrama) * smoothstep(.74 - .1 * uDrama, .79 - .09 * uDrama, edge) * smoothstep(.25, .45, dot(normal, behind)); }
   gl_FragColor = vec4(o, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -123,6 +124,8 @@ export function drawn({ paint = null, print = null, side = 1, chin = 1.5, skin =
     uSide: { value: side },
     uChin: { value: chin },
     uPool: HALL.uPool,
+    uDrama: HALL.uDrama,
+    uEdge: HALL.uEdge,
     uLid: { value: 0 }, // 1: the eyes are shut
     uGaze: { value: 0 }, // the eyes to one side
     uSkin: { value: new THREE.Color().setHex(skin, THREE.LinearSRGBColorSpace) },

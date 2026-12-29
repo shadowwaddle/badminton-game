@@ -28,6 +28,8 @@ export const HALL = {
   uAt: u(new THREE.Matrix4()),
   uBack: u(new THREE.Matrix4()),
   uPool: u(new THREE.Vector4(0, 0, 1, 0)), // when most lamps are off: where the light still falls (x, z), how far it reaches, and how dark it is around it
+  uDrama: u(0), // 1 in a film scene: deeper shade on people, and a strong line of light behind them
+  uEdge: u(C(0x9ecce6)), // the colour of that line
   uShine: u(new THREE.Vector4(0, 0, 0, 0)), // how much of it is seen from above, how much at a low angle, how sharp it is, and how quickly it fades with height
 };
 

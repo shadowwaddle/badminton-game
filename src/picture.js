@@ -31,6 +31,21 @@ export class Picture {
         toneMapped: false,
       }),
     );
+    // The same picture out of focus, back on the screen: a little darker towards the edges, and with no hard line left in it.
+    this.print = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        uniforms: { t: { value: null }, dim: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform float dim; void main() { vec2 p = vUv * 2. - 1.; vec3 c = texture2D(t, vUv).rgb * dim * (1. - .42 * smoothstep(.35, 1.5, length(p * vec2(1., .8))));
+          gl_FragColor = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .006, 1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.near = null; // for a film scene: { has: which children of the scene are sharp, soft: how far out of focus the others are, 0 to 1, dim }
     this.surface('satin');
   }
   // Bright-light storage in half the memory where the device can draw to it, which is quicker; otherwise the next best.
@@ -153,6 +168,53 @@ export class Picture {
     this.r.render(this.scene, camera);
     for (const [o, seen, n] of was) ((o.visible = seen), o.isInstancedMesh && (o.count = n));
   }
+  // Like a long lens: the hall is drawn small and soft, and the people sharp in front of it. That is less work than drawing it all sharp.
+  lens(camera) {
+    const { r, scene, near, size } = this,
+      high = Math.min(size.y, Math.round(620 - 240 * near.soft)),
+      wide = Math.round((high * size.x) / size.y);
+    this.far ??= [true, false].map(
+      depthBuffer => new THREE.WebGLRenderTarget(4, 4, { ...this.store, depthBuffer, samples: 0 }),
+    );
+    if (this.far[0].height !== high || this.far[0].width !== wide) this.far.forEach(t => t.setSize(wide, high));
+    const all = scene.children.filter(o => o.visible && !o.isLight),
+      show = front => all.forEach(o => (o.visible = near.has(o) === front)),
+      q = this.blur.material.uniforms,
+      [a, b] = this.far;
+    // the people are not in this one, but their shadows are, from the picture before
+    r.shadowMap.autoUpdate = false;
+    show(false);
+    this.pen(high, camera);
+    r.setRenderTarget(a);
+    r.render(scene, camera);
+    for (const k of [1, 2.1, 3.4]) {
+      const s = 0.35 + 1.05 * near.soft;
+      for (const [from, to, x, y] of [
+        [a, b, (k * s) / wide, 0],
+        [b, a, 0, (k * s) / high],
+      ]) {
+        q.t.value = from.texture;
+        q.d.value.set(x, y);
+        r.setRenderTarget(to);
+        this.blur.render(r);
+      }
+    }
+    r.setRenderTarget(null);
+    this.print.material.uniforms.t.value = a.texture;
+    this.print.material.uniforms.dim.value = near.dim ?? 1;
+    this.print.render(r);
+    const { background } = scene;
+    show(true);
+    scene.background = null;
+    r.autoClear = false;
+    r.clearDepth();
+    r.shadowMap.autoUpdate = true;
+    this.pen(size.y || 820, camera);
+    r.render(scene, camera);
+    r.autoClear = true;
+    scene.background = background;
+    all.forEach(o => (o.visible = true));
+  }
   render(camera) {
     if (!this.warmed) this.warm(camera);
     const { r, scene } = this;
@@ -168,6 +230,7 @@ export class Picture {
       HALL.uPass.value = 0;
       r.shadowMap.autoUpdate = false;
     }
+    if (this.near) return this.lens(camera);
     this.pen(this.size.y || 820, camera);
     r.setRenderTarget(null);
     r.render(scene, camera);

@@ -54,3 +54,9 @@ A shot leaves one brushstroke, broad and coral for a smash, and nothing is ever 
 The two bodies are too big for the repository. To make them again: `LITE=2 MH_DATA=<folder> python3 people/make/people.py moving you nico`.
 
 `menus/fit.html`: pictures of three ways to make the front page and the hall behind it belong together.
+
+## `sounds/`: everything you can hear
+
+`http://localhost:5173/samples/sounds/`
+
+A button for every piece of music, every short signal and the sounds of the court, to listen to them one at a time.

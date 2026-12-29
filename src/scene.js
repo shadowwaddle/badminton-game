@@ -146,7 +146,8 @@ export function buildHall(scene) {
     asked, // the last place asked for
     share = 1,
     wild = 0,
-    aim = 0;
+    aim = 0,
+    own = null; // tones of a scene, instead of the ones of this place
   const wants = { shadows: 'soft', crowd: 'full', glow: 'on', floor: 'satin' },
     from = {},
     to = {};
@@ -163,7 +164,7 @@ export function buildHall(scene) {
     scene.environmentIntensity = 0.5 - 0.25 * wild;
   }
   function tones() {
-    const mood = asked?.night ? EVENING : T.mood;
+    const mood = own ?? (asked?.night ? EVENING : T.mood);
     for (const k in mood.calm) ((from[k] = C(mood.calm[k])), (to[k] = C(mood.wild[k])));
   }
   function build(kind) {
@@ -224,6 +225,18 @@ export function buildHall(scene) {
       }
       share = where?.crowd ?? THEMES[kind].crowd;
       apply();
+    },
+    // Light of its own for a scene: { key, far, pane, lamp, lit, shade } as in themes.js. No argument: as always.
+    tone(of = null) {
+      own = of && { calm: of, wild: of };
+      tones();
+      light();
+    },
+    // Where the light comes from, and nothing else about it.
+    from(way, at = 0) {
+      FX.from = way;
+      key.position.copy(way).multiplyScalar(14);
+      aimShadow(key, at);
     },
     // Only some lamps on: { x, z, r: how far their light reaches, dark: 0 to 1, from: where it comes from, at: where people stand }. No argument: as always.
     lamp({ x = 0, z = 0, r = 30, dark = 0, from = null, at = 0 } = {}) {
