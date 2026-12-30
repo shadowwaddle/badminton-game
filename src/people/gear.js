@@ -29,15 +29,14 @@ export class Shape {
           t = unit(sub(b, a)),
           x = unit(cross(t, up)),
           y = cross(x, t),
-          R = typeof r === 'function' ? r(i / (m - 1)) : r,
-          col = typeof c === 'function' ? c(i / (m - 1), i) : c;
+          R = typeof r === 'function' ? r(i / (m - 1)) : r;
         return Array.from({ length: sides }, (_, j) => {
           const w = (j / sides) * Math.PI * 2,
             n = [0, 1, 2].map(k => x[k] * Math.cos(w) + y[k] * Math.sin(w) * flat);
           return this.point(
             p.map((v, k) => v + n[k] * R),
             unit([0, 1, 2].map(k => x[k] * Math.cos(w) * flat + y[k] * Math.sin(w))),
-            col,
+            typeof c === 'function' ? c(i / (m - 1), i, w) : c,
             kind,
           );
         });
@@ -51,22 +50,23 @@ export class Shape {
       }
     return this;
   }
-  // A turned shape round the y axis: [radius, height, colour of the band that starts here], from the bottom up.
+  // A turned shape round the y axis: [radius, height, colour and stuff of the band that starts here], from the bottom up.
   turned(rings, sides = 10) {
-    let col;
+    let col, kind;
     const at = [];
     for (let i = 0; i < rings.length - 1; i++) {
-      const [r0, y0, c] = rings[i],
+      const [r0, y0, c, k] = rings[i],
         [r1, y1] = rings[i + 1],
         s = unit([y1 - y0, r0 - r1, 0]);
       col = c ?? col;
+      if (c !== undefined) kind = k;
       for (const [r, y] of [
         [r0, y0],
         [r1, y1],
       ])
         for (let j = 0; j < sides; j++) {
           const a = (j / sides) * Math.PI * 2;
-          this.point([Math.sin(a) * r, y, Math.cos(a) * r], [Math.sin(a) * s[0], s[1], Math.cos(a) * s[0]], col);
+          this.point([Math.sin(a) * r, y, Math.cos(a) * r], [Math.sin(a) * s[0], s[1], Math.cos(a) * s[0]], col, kind);
         }
       at.push(this.p.length / 3 - sides * 2);
     }
@@ -76,7 +76,7 @@ export class Shape {
         this.f.push(o + j, o + k, o + sides + j, o + k, o + sides + k, o + sides + j);
       }
     // closed below
-    const m = this.point([0, rings[0][1], 0], [0, -1, 0], rings[0][2]);
+    const m = this.point([0, rings[0][1], 0], [0, -1, 0], rings[0][2], rings[0][3]);
     for (let j = 0; j < sides; j++) this.f.push(m, at[0] + ((j + 1) % sides), at[0] + j);
     return this;
   }
@@ -99,55 +99,77 @@ export class Shape {
 export const HEAD = 0.55; // hand to middle of the strings
 const WIDE = 0.119 * 0.84,
   TALL = 0.119 * 1.07;
-// The rim, once round from the bottom: oval, or with fuller corners like most rackets today. Just as wide and as tall either way.
+// The rim, once round from the bottom: oval, with fuller corners like most rackets today, or a drop. Just as wide and as tall in every shape.
 export function rim(k, w) {
   const q = k.racketHead === 'square' ? 0.76 : 1,
     s = Math.sin(w),
-    c = Math.cos(w);
-  return [Math.sign(s) * Math.abs(s) ** q * WIDE, -Math.sign(c) * Math.abs(c) ** (c > 0 ? 1 : q) * TALL];
+    c = Math.cos(w),
+    drop = k.racketHead === 'drop' ? (1 - 0.17 * c) / 1.0143 : 1;
+  return [Math.sign(s) * Math.abs(s) ** q * WIDE * drop, -Math.sign(c) * Math.abs(c) ** (c > 0 ? 1 : q) * TALL];
 }
+const darker = (n, k) => [16, 8, 0].reduce((o, s) => o | (Math.round(((n >> s) & 255) * k) << s), 0),
+  blend = (a, b, t) =>
+    [16, 8, 0].reduce((o, s) => o | (Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s), 0),
+  step = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+// How far the second colour has taken over. w: the way round the rim from the bottom; r: round the rim itself, 0 on the outside; i: the place in the list
 const PAINTED = {
-  two: w => Math.cos(w) < 0.45,
-  plain: () => true,
-  bands: w => Math.abs(Math.cos(w * 3)) > 0.35,
-  half: w => Math.sin(w) > 0,
+  two: w => (Math.cos(w) < 0.45 ? 0 : 1),
+  plain: () => 0,
+  bands: w => (Math.abs(Math.cos(w * 3)) > 0.35 ? 0 : 1),
+  half: w => (Math.sin(w) > 0 ? 0 : 1),
+  temper: (w, r) => step(-0.3, 0.3, Math.cos(r) - 0.72 - 0.3 * Math.sin(w * 11) * Math.cos(w * 5)), // the wave along the edge of a blade
+  fade: w => step(0.75, -0.85, Math.cos(w)),
+  tip: w => (Math.cos(w) < -0.82 ? 1 : 0),
+  rings: w => (Math.abs(Math.sin(w * 2)) < 0.09 ? 1 : 0),
+  flecks: (w, r, i) => ((Math.sin(i * 12.9898 + Math.round(r) * 78.233) * 43758.5453) % 1 > 0.62 ? 1 : 0),
 };
-const darker = (n, k) => [16, 8, 0].reduce((o, s) => o | (Math.round(((n >> s) & 255) * k) << s), 0);
-// The racket along y, the hand at the middle: same size and same grip as ever.
+export const METAL = { gold: 0xd9b25c, silver: 0xd5dbe2, copper: 0xc07a52, black: 0x2b2f38 };
+// The racket along y, the hand at the middle: same size and same grip as ever. A cap, a wound handle with a collar, and a long thin line from there on.
 export function racketShape(k) {
-  const dark = 0x1f222b,
-    steel = 0xdfe4e8,
-    [a, b] = k.racket ?? [k.shirt, k.trim ?? 0xf4f1ea],
+  const [a, b] = k.racket ?? [k.shirt, k.trim ?? 0xf4f1ea],
     tape = k.grip ?? 0x343946,
-    wrap = [];
-  for (let i = 0; i < 9; i++)
-    wrap.push(
-      [0.0162, -0.075 + i * 0.022, darker(tape, 0.6)],
-      [0.0172, -0.071 + i * 0.022],
-      [0.0172, -0.0565 + i * 0.022, tape],
-    ); // grip tape
-  const s = new Shape().turned([
-      [0.0125, -0.087, dark],
-      [0.0195, -0.082, a],
-      [0.0185, -0.0745, dark],
-      ...wrap,
-      [0.0165, 0.121, a],
-      [0.0105, 0.148],
-      [0.0052, 0.17, steel],
-      [0.0045, 0.38, b],
-      [0.0085, 0.405, b],
-      [0.0085, 0.43],
-    ]),
-    N = 36;
+    metal = METAL[k.racketMetal] ?? METAL.gold,
+    M = KIND.steel,
+    paint = KIND[k.racketFinish] ?? KIND.lacquer,
+    dark = blend(darker(a, 0.3), 0x14161d, 0.45),
+    wound = k.racketWrap === 'cord' ? KIND.cord : k.racketWrap === 'leather' ? KIND.matte : KIND.tape,
+    s = new Shape().turned(
+      [
+        [0.0125, -0.088, metal, M],
+        [0.0188, -0.0855],
+        [0.0198, -0.081],
+        [0.0188, -0.0765, dark, paint],
+        [0.0182, -0.0725, tape, wound],
+        [0.0166, -0.058],
+        [0.0164, 0.03],
+        [0.0174, 0.116, metal, M],
+        [0.0178, 0.1185],
+        [0.0174, 0.1235, dark, paint],
+        [0.0128, 0.14],
+        [0.0084, 0.159, metal, M],
+        [0.0078, 0.1665, dark, paint],
+        [0.0041, 0.178],
+        [0.0037, 0.3, k.racketStyle === 'plain' ? dark : b, paint],
+        [0.0037, 0.306, dark, paint],
+        [0.0037, 0.396, metal, M],
+        [0.0056, 0.4],
+        [0.006, 0.4075, a, paint],
+        [0.0084, 0.429],
+        [0.0074, 0.433],
+      ],
+      10,
+    ),
+    N = 48,
+    how = PAINTED[k.racketStyle] ?? PAINTED.two;
   s.tube(
     Array.from({ length: N }, (_, i) => {
       const w = (i / N) * Math.PI * 2,
         [x, y] = rim(k, w);
       return [x, HEAD + y, 0];
     }),
-    0.0072,
-    (_, i) => ((PAINTED[k.racketStyle] ?? PAINTED.two)((i / N) * Math.PI * 2) ? a : b),
-    { close: true, sides: 5, flat: 0.8 },
+    0.0059,
+    (_, i, r) => blend(a, b, how((i / N) * Math.PI * 2, r, i)),
+    { close: true, sides: 7, flat: 0.95, kind: paint },
   );
   return s;
 }

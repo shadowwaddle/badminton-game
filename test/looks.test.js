@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { PARTS, PLAIN, OUTFITS, dressed, tidyLook, randomLook } from '../src/looks.js';
+import { PARTS, PLAIN, RACKETS, OUTFITS, dressed, tidyLook, randomLook } from '../src/looks.js';
 import { unpack } from '../src/people/file.js';
 import { list, shapeOf, faceOf } from '../src/people/figure.js';
 import { paintSkin, hasSleeve } from '../src/people/paint.js';
@@ -282,7 +282,23 @@ test('people are quick to download', () => {
 });
 
 test('the racket is whole', () => {
-  const s = racketShape(dressed(PLAIN));
-  assert.ok(s.f.length > 300 && s.f.every(i => i * 3 < s.p.length));
-  assert.ok([...s.p, ...s.n].every(Number.isFinite));
+  const all = [PLAIN, ...Object.values(RACKETS).map(r => ({ ...PLAIN, ...r.wear }))];
+  for (const part of ['racketHead', 'racketStyle', 'racketFinish', 'racketMetal', 'racketWrap'])
+    for (const v of Object.keys(PARTS[part].of)) all.push({ ...PLAIN, [part]: v });
+  for (const l of all) {
+    const s = racketShape(dressed(tidyLook(l)));
+    assert.ok(s.f.length > 300 && s.f.every(i => i * 3 < s.p.length));
+    assert.ok([...s.p, ...s.n, ...s.tone].every(Number.isFinite));
+    // whatever it looks like, it is as long and as wide as every other one
+    const y = s.p.filter((_, i) => i % 3 === 1),
+      x = s.p.filter((_, i) => i % 3 === 0);
+    assert.ok(Math.abs(Math.max(...y) - 0.683) < 0.004 && Math.abs(Math.max(...x) - 0.1058) < 0.004);
+  }
+});
+
+test('a ready-made racket can be worn as it is', () => {
+  for (const [id, { wear }] of Object.entries(RACKETS)) {
+    const l = tidyLook({ ...PLAIN, ...wear });
+    for (const k of Object.keys(wear)) assert.equal(l[k], wear[k], `${id}: ${k}`);
+  }
 });

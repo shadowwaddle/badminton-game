@@ -16,6 +16,7 @@ export const S = {
   quickAt: -9,
   scene: null, // a short scene in the hall that draws in place of the match: {frame(ms, seconds), calm: drawn at the pace of a menu}
   stage: null, // a career match on screen, for the sound: {crowd: 0 to 1, importance: 0, 1 or 2, kind: of hall}
+  story: false, // the career is on: its matches end by themselves, and nothing is filmed
   focus: null, // {body}: the camera looks at the player from the front, close or whole
 };
 export const save = load(localStorage);

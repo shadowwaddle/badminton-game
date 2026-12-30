@@ -61,7 +61,7 @@ offer.onclick = () => {
   open(rallies.last);
 };
 export function offered(clip) {
-  if (!clip || !able() || S.game.live) return; // an online match does not stop
+  if (!clip || !able() || S.game.live || S.story) return; // an online match does not stop, and a career goes on
   offer.hidden = false;
   gone = performance.now() + 5000;
 }

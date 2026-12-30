@@ -5,17 +5,20 @@ import { tidyLook } from './looks.js';
 import * as career from './career/index.js';
 
 const MARK = 'FEATHER1.',
-  LONGEST = 40000; // a finished career is about 4,400 letters
+  LONGEST = 90000; // the last week of a career is about 12,000 letters
 // catches a letter lost or changed on the way
 const sum = bytes => bytes.reduce((h, b) => Math.imul(h ^ b, 16777619) >>> 0, 2166136261);
 
-export const worth = save => !!(save?.me || save?.career || save?.past?.length);
+export const worth = save => !!(save?.me || save?.story || save?.career || save?.past?.length);
 
 // Your player, careers and settings. Not what belongs to this device: the picture quality and the editor.
-export function makeCode({ version, settings, tutor, me, career, past }) {
-  const body = deflateSync(new TextEncoder().encode(JSON.stringify({ version, settings, tutor, me, career, past })), {
-      level: 9,
-    }),
+export function makeCode({ version, settings, tutor, me, career, story, past }) {
+  const body = deflateSync(
+      new TextEncoder().encode(JSON.stringify({ version, settings, tutor, me, career, story, past })),
+      {
+        level: 9,
+      },
+    ),
     all = new Uint8Array(body.length + 4);
   all.set(body);
   new DataView(all.buffer).setUint32(body.length, sum(body));
@@ -34,6 +37,25 @@ function clean(v) {
   );
 }
 const named = (v, from) => ({ ...v, name: String(from.name ?? 'You').slice(0, 12) }); // names are escaped where they are shown
+
+// The career in a code: what could not be opened is refused here, and not in the middle of it.
+function told({ w, i, easy, day, where, part, fixed }) {
+  const whole = (n, from, to) => Number.isInteger(n) && n >= from && n <= to;
+  if (w?.v !== 3 || !whole(w.ch, 0, 5) || !whole(w.week, 1, 6) || !whole(i, 0, 9)) throw Error('not a career');
+  for (const k of ['stats', 'bond', 'clues', 'truth', 'fate', 'knack'])
+    if (!w[k] || typeof w[k] !== 'object') throw Error(`no ${k}`);
+  for (const k of ['list', 'record', 'moves']) if (!Array.isArray(w[k])) throw Error(`no ${k}`);
+  if (day && !Array.isArray(day.done)) throw Error('no day');
+  return {
+    w,
+    i,
+    easy: !!easy,
+    day,
+    where: String(where).slice(0, 80),
+    part: part ? String(part).slice(0, 60) : null,
+    fixed,
+  };
+}
 
 // {save} or {error}, in words for the player. The code may have other text around it, and line breaks in it.
 export function readCode(text) {
@@ -64,6 +86,7 @@ export function readCode(text) {
         tutor: save.tutor ?? 'skipped',
         me: null,
         career: null,
+        story: save.story ? told(save.story) : null,
         past: save.past,
       };
     if (save.me) out.me = { ...named(save.me, data.me), look: tidyLook(save.me.look) };
@@ -80,6 +103,8 @@ export function readCode(text) {
 // One line that tells two saves apart.
 export function describe(save) {
   if (!worth(save)) return 'nothing yet';
+  if (save.story)
+    return `${save.me?.name || 'You'}, career at ${save.story.where}, ${save.story.w.record.length} matches`;
   const c = save.career;
   if (!c)
     return `${save.me?.name || 'You'}, ${save.past?.length ? `${save.past.length} past ${save.past.length > 1 ? 'careers' : 'career'}` : 'no career yet'}`;

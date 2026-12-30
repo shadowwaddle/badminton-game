@@ -16,7 +16,7 @@ const VIEWS = {
     body: [3.3, 1.12, 0.93, 42, 0, 0],
     face: [1.6, 1.68, 1.6, 24, 0, 0],
     shoes: [1.6, 0.8, 0.14, 34, 0, 0.06],
-    racket: [1.9, 1.05, 0.62, 36, 0.24, 0.42], // round the racket, which hangs beside them and in front
+    racket: [1.42, 1.04, 0.6, 36, 0.24, 0.42], // round the racket, which hangs beside them and in front
   },
   seen = { v: null, turn: 0, at: 0 };
 export function moveCamera(sh, dt, cut) {

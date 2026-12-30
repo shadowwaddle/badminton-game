@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { HALL, POOL } from '../surface.js';
 
-export const KIND = { skin: 0, eye: 1, ink: 2, cloth: 3, hair: 4, hard: 5, print: 6 };
+// The last ones are for rackets: how the paint is finished, and what is wound round the handle.
+export const KIND = { skin: 0, eye: 1, ink: 2, cloth: 3, hair: 4, hard: 5, print: 6, matte: 7, lacquer: 8, steel: 9, pearl: 10, wood: 11, cord: 12, tape: 13 }; // prettier-ignore
 const VERTEX = `attribute vec4 tone; varying vec3 vViewPosition, vC, vP; varying vec2 vU, vAt; varying float vK;
 #include <common>
 #include <fog_pars_vertex>
@@ -75,6 +76,13 @@ void main() {
     c = mix(c, vec3(1.), smoothstep(.095 + w, .095 - w, length(p - vec2(-.18 * uSide, .1))));
     if (uLid > .01) { c = mix(c, vec3(.03, .015, .02), smoothstep(shut - .16, shut - .12, lid)); c = mix(c, linear_(uSkin) * .9, smoothstep(shut - .01, shut + .03, lid)); }
   }
+  if (kind == 11) c *= .8 + .4 * noise(vP * vec3(420., 26., 420.)); // the grain runs along it
+  if (kind == 12) { // flat cord crossed over the handle, as on a sword: what lies under it shows in small diamonds
+    float turn = atan(vP.x, vP.z) * .6366, up = vP.y * 46., w = fwidth(vP.y) * 46. + .03; vec2 d = abs(fract(vec2(up + turn, up - turn)) - .5);
+    float gap = smoothstep(.27 + w, .27 - w, max(d.x, d.y)), edge = smoothstep(.36 + w, .3, max(d.x, d.y));
+    vec3 under = dot(c, vec3(.3, .6, .1)) > .3 ? c * .16 : vec3(.62, .56, .45); under *= .84 + .32 * noise(vP * 900.);
+    c = mix(c * (1. - .4 * edge), under, gap); }
+  if (kind == 13) { float a = fract(vP.y * 45. + atan(vP.x, vP.z) * .15915); c *= mix(.55, 1., smoothstep(0., .1 + fwidth(vP.y) * 45., min(a, 1. - a) * 2.)); } // tape, wound upwards
   Drawn material; ReflectedLight reflectedLight;
   ${LIGHTS}
   vec3 sky = getAmbientLightIrradiance(ambientLightColor);
@@ -92,6 +100,13 @@ void main() {
     vec3 up = normalize(sun + eye * 1.2); float s = dot(normal, up) + .035 * sin(vP.x * 260. + vP.z * 190.) + .05 * noise(vP * vec3(120., 14., 120.)); o += (c * .7 + .01) * lit * smoothstep(.93, .955, s) * smoothstep(1.03, .985, s) * mix(.1, .6, on);
     o *= .92 + .16 * noise(vP * vec3(150., 18., 150.)); }
   if (kind == 5) o += (c + .06) * lit * .5 * smoothstep(.93, .95, dot(normal, normalize(sun + eye))) * on;
+  if (kind > 6 && kind < 12) { // how the racket shines
+    vec3 back = inverseTransformDirection(reflect(-eye, normal), viewMatrix); float ndh = dot(normal, normalize(sun + eye)), turned = 1. - max(dot(normal, eye), 0.);
+    if (kind == 7 || kind == 11) o += (c * .5 + .02) * lit * smoothstep(.78, .98, ndh) * mix(.2, .5, on);
+    else if (kind == 8) o += lit * ((c * .3 + .85) * smoothstep(.945, .965, ndh) * mix(.35, 1., on) + (c * .7 + .16) * smoothstep(.22, .34, back.y) * smoothstep(.78, .64, back.y) + (c * .4 + .16) * turned * turned);
+    else if (kind == 9) { float sky_ = smoothstep(-.12, .1, back.y) * mix(1., .62, smoothstep(.45, .6, back.y)) + smoothstep(.82, .9, back.y) * .5; o = c * lit * mix(.22, 1.3, sky_) * mix(.7, 1., on) + lit * smoothstep(.95, .97, ndh) * .7 * on; }
+    else { vec3 hue = .5 + .5 * cos(6.2832 * (turned * .9 + back.y * .3 + vec3(0., .33, .67))); o = mix(o, o * (.55 + hue), .6) + lit * (hue * .1 + .3 * smoothstep(.94, .97, ndh)); }
+  }
   if (kind != 1 && kind != 2) { // light from behind: a thin line along the edges that face it
     float edge = 1. - max(dot(normal, eye), 0.); vec3 behind = normalize(vec3(-sign(sun.x + .001) * .8, .45, -.4));
     o += (c * 1.2 + .03) * lit * mix(vec3(.62, .8, .9) * .55, uEdge * 1.5, uDrama) * smoothstep(.74 - .1 * uDrama, .79 - .09 * uDrama, edge) * smoothstep(.25, .45, dot(normal, behind)); }

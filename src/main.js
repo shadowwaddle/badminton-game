@@ -43,7 +43,7 @@ import { KEEP } from './rallies.js';
 import { rallies, offered, tick as clipTick, drop as dropClip, able as filming } from './clip.js';
 import { openMaker, me, setMe } from './maker.js';
 import { randomLook, dressed } from './looks.js';
-import { initCareer } from './career/ui/index.js';
+import { beforeCareer } from './safe.js';
 import { initTutorial } from './tutorial/ui.js';
 
 const opts = save.settings;
@@ -100,7 +100,49 @@ $('meBtn').onclick = () => {
   };
   openMaker(me() ?? { name: '' }, { done: m => (setMe(m), back()), cancel: back });
 };
-const career = initCareer({ enter, menu: () => toMenu() });
+// The career, loaded the first time it is asked for. Its matches end by themselves, and leaving one keeps the score.
+let story = null,
+  told = null; // done when it is back at the menu
+const career = {
+  get active() {
+    return S.story;
+  },
+  again() {},
+  event() {},
+  quit() {
+    story.leave();
+    return told;
+  },
+};
+const saved = () => {
+  const s = save.story;
+  $('careerBtn').lastChild.textContent = s?.where
+    ? `${s.where}${s.part ? `. ${s.part}` : ''}`
+    : 'A whole life in badminton';
+};
+saved();
+function tell() {
+  cover({}, async () => {
+    try {
+      story ??= await import('./story/week.js');
+    } catch {
+      $('careerBtn').lastChild.textContent = 'It could not be loaded';
+      return void setTimeout(saved, 2500);
+    }
+    $('menu').hidden = true;
+    told = story
+      .start({ $, enter, toMenu })
+      .catch(e => console.error(e.stack ?? e)) // up to here everything is saved
+      .then(() => {
+        dress(0);
+        toMenu();
+      });
+  });
+}
+$('careerBtn').onclick = () => {
+  unlock();
+  beforeCareer(tell);
+};
 const tutorial = initTutorial({
   enter,
   menu: () => toMenu(),
@@ -186,7 +228,7 @@ function toMenu() {
   front('home');
   $('menu').hidden = false;
   $('hud').hidden = true;
-  career.leave();
+  saved();
   online?.leave();
   tutorial.leave();
   evening();
@@ -273,6 +315,7 @@ addEventListener('keydown', e => {
   if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
   if (e.repeat || e.metaKey || e.ctrlKey) return;
   if (S.game.phase === 'over') {
+    if (S.story) return;
     if (e.code === 'Enter') again();
     if (e.code === 'Escape') quit();
     return;
@@ -532,9 +575,10 @@ function frame(ms) {
   feet.rotation.y += ((me.stance === 'long' ? 0 : Math.PI / 2) - feet.rotation.y) * glide;
   camera.updateMatrixWorld();
   ring(sh);
-  $('choices').hidden = !(S.mode === 'play' && (S.paused || S.menu || S.game.phase === 'over'));
+  $('choices').hidden = !(S.mode === 'play' && (S.paused || S.menu || (S.game.phase === 'over' && !S.story)));
   text($('again'), S.game.phase === 'over' ? 'Play again' : 'Carry on');
-  $('clipBest').hidden = !(S.game.phase === 'over' && rallies.best && filming());
+  text($('quit'), S.story ? 'Save and leave' : 'Menu');
+  $('clipBest').hidden = !(S.game.phase === 'over' && !S.story && rallies.best && filming());
   if (S.mode === 'play') {
     for (const i of [0, 1]) {
       const el = $('s' + i),
@@ -566,16 +610,9 @@ function frame(ms) {
       hint(
         `<small class="tip">${send ? (touchy ? 'Tap the right side to send it over' : 'Press a shot to send it over') : 'Pick up the shuttle'}</small>`,
       );
-    else if (!S.callUntil && !S.paused && S.game.phase === 'serve' && S.game.server === 0 && !me.key)
-      hint(
-        touchy
-          ? '<small class="tip">Your serve: hold the right side, let go on green.<br>Short drag: short. Up: high. Down: flick.</small>'
-          : '<small class="tip">Your serve: hold ↓ short, ↑ high, → flick or ← drive</small>',
-      );
     else if (!S.callUntil && !S.paused) text($('call'), '');
     if (ms > S.meterUntil) $('card').className = '';
   }
-  career.frame();
   online?.frame();
   tutorial.frame();
   clipTick();

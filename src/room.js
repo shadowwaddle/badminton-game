@@ -742,6 +742,7 @@ export function seated(scene, all, light = {}) {
 export function buildCrowd(scene) {
   const fixed = [],
     seats = [],
+    last = [], // seats that stay free, but for the biggest evenings
     sit = (list, x, y, z, ry, stand = 0, kit) =>
       list.push([x, y, z, ry + (kit ? 0 : (rnd() - 0.5) * 0.5), stand, kit ?? SHIRTS[(rnd() * SHIRTS.length) | 0]]);
   for (const s of T.stands)
@@ -749,9 +750,9 @@ export function buildCrowd(scene) {
       for (let a = s.a + 0.4; a < s.b - 0.2; a += 0.62) {
         const side = s.side === 'left' || s.side === 'right';
         if (s.seat && side && Math.abs(((a + 13) % 6.6) - 5.9) <= 0.42) continue;
-        if (rnd() < 0.2) continue;
+        const free = rnd() < 0.2;
         const [x, z, ry] = rowAt(s, r, a + (s.seat ? 0 : (rnd() - 0.5) * 0.2));
-        sit(seats, x, s.rise * (r + 1) - (s.seat ? 0.08 : 0.46), z, ry);
+        sit(free ? last : seats, x, s.rise * (r + 1) - (s.seat ? 0.08 : 0.46), z, ry);
       }
   // officials in navy
   if (T.judges) for (const [x, z, ry] of CHAIRS) sit(fixed, x, 0, z, ry, 0, 0x28465c);
@@ -766,11 +767,12 @@ export function buildCrowd(scene) {
       sit(fixed, x, 0, z, ry, 1); // knocking up next door
   // Whoever comes first sits anywhere, so a hall that is half empty is empty all over.
   const order = seats.map((s, i) => [(i * 0.61803) % 1, s]).sort((a, b) => a[0] - b[0]),
-    all = [...fixed, ...order.map(o => o[1])];
+    all = [...fixed, ...order.map(o => o[1]), ...last];
   const { g, joy, meshes } = seated(scene, all);
-  // Fill only this share of the seats. Officials and players next door always stay; below 0 there is nobody at all.
+  // Fill only this share of the seats. Officials and players next door always stay; below 0 there is nobody at all, above 1 not one seat is free.
   const fill = share =>
-    (g.instanceCount = share < 0 ? 0 : fixed.length + Math.round(seats.length * Math.min(1, share)));
+    (g.instanceCount =
+      share < 0 ? 0 : fixed.length + Math.round(seats.length * Math.min(1, share)) + (share > 1 ? last.length : 0));
   fill(1);
   return { joy, fill, meshes };
 }

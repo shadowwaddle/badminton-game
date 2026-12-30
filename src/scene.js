@@ -187,7 +187,7 @@ export function buildHall(scene) {
     apply();
   }
   function apply() {
-    crowd.fill(share * (wants.crowd === 'few' ? 0.45 : 1));
+    crowd.fill(share > 1 ? share : share * (wants.crowd === 'few' ? 0.45 : 1));
     room.glow.visible = wants.glow !== 'off';
     HALL.uShine.value.set(...FLOORS[wants.floor].shine);
     const [w, h, soft] = { simple: [512, 768, 1], soft: [1152, 1664, 1.5], sharp: [2048, 3072, 1.2] }[wants.shadows];
@@ -388,66 +388,107 @@ export class Dust {
 const POINTS = 44; // of the brushstroke
 export class ShuttleView {
   constructor(scene) {
-    const petals = []; // sixteen feathers with gaps between them, held by two rings of thread
+    // Goose feathers and cork, in the proportions of a real one: sixteen quills in a ring, tied twice, each vane lying over the next.
+    const pos = [],
+      col = [],
+      nor = [],
+      faces = [],
+      put = (p, n, c) => (pos.push(...p), nor.push(...n), col.push(...c), pos.length / 3 - 1),
+      open = z => 0.0105 + (0.0225 * (-z - 0.002)) / 0.064; // how wide the ring of quills is, this far behind the cork
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2,
-        w = 0.155,
-        P = (r, y, b) => [Math.cos(b) * r, Math.sin(b) * r, y],
-        tri = [
-          ...P(0.022, -0.015, a - w),
-          ...P(0.022, -0.015, a + w),
-          ...P(0.066, -0.125, a + w),
-          ...P(0.022, -0.015, a - w),
-          ...P(0.066, -0.125, a + w),
-          ...P(0.066, -0.125, a - w),
-          ...P(0.066, -0.125, a - w),
-          ...P(0.066, -0.125, a + w),
-          ...P(0.07, -0.15, a),
-        ];
-      const f = new THREE.BufferGeometry();
-      f.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
-      f.computeVertexNormals();
-      petals.push(tint(f, i % 2 ? 0xffffff : 0xdce4e6));
+        on = (z, w, out) => {
+          const r = open(z) + out,
+            b = a + w / r;
+          return [Math.cos(b) * r, Math.sin(b) * r, z];
+        },
+        n = [Math.cos(a), Math.sin(a), 0.33],
+        rows = [];
+      // the vane: narrow where it begins, round at the end, one side over its neighbour and the other under it
+      for (const [t, wide] of [
+        [0, 0.0012],
+        [0.1, 0.0042],
+        [0.3, 0.0058],
+        [0.62, 0.0068],
+        [0.85, 0.0066],
+        [0.95, 0.0048],
+        [1, 0.0016],
+      ]) {
+        const z = -0.0235 - t * 0.0425,
+          c = 0.8 + 0.2 * Math.min(1, t * 1.6);
+        rows.push([-1, 0, 1].map(s => put(on(z, s * wide, s * 0.0011 + (s ? 0 : 0.0006)), [n[0] - s * Math.sin(a) * 0.5, n[1] + s * Math.cos(a) * 0.5, n[2]], [c * (s < 0 ? 0.86 : 1), c * (s < 0 ? 0.88 : 1), c * (s < 0 ? 0.92 : 0.99)]))); // prettier-ignore
+      }
+      for (let r = 1; r < rows.length; r++)
+        for (const s of [0, 1])
+          faces.push(rows[r - 1][s], rows[r][s], rows[r - 1][s + 1], rows[r - 1][s + 1], rows[r][s], rows[r][s + 1]);
+      // the quill
+      const q = [0, 1].map(e =>
+        [-1, 1].map(s => put(on(e ? -0.062 : 0.001, s * (e ? 0.0003 : 0.00075), 0.0013), n, [0.93, 0.85, 0.68])),
+      );
+      faces.push(q[0][0], q[1][0], q[0][1], q[0][1], q[1][0], q[1][1]);
     }
-    for (const [r, y] of [
-      [0.036, -0.05],
-      [0.047, -0.077],
-    ])
-      petals.push(tint(new THREE.TorusGeometry(r, 0.0018, 5, 20), 0x9fb0b6).translate(0, 0, y));
-    const cork = turned(
-      [
-        [0.0, -0.036, 0xfff6e4],
-        [0.022, -0.03],
-        [0.031, -0.008],
-        [0.032, 0.012, 0xe8694c],
-        [0.029, 0.02],
-        [0.02, 0.03, 0xfff6e4],
-      ],
-      14,
-    ).rotateX(-Math.PI / 2);
+    const feathers = new THREE.BufferGeometry();
+    feathers.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    feathers.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    feathers.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    feathers.setIndex(faces);
+    const parts = [feathers.toNonIndexed()];
+    for (const z of [-0.0125, -0.0205])
+      // the two threads
+      parts.push(tint(new THREE.TorusGeometry(open(z) + 0.0006, 0.00055, 5, 24), 0xc9b98f).translate(0, 0, z));
+    parts.push(
+      turned(
+        [
+          [0.0004, -0.0245, 0xf7f1e2],
+          [0.0058, -0.0236],
+          [0.0099, -0.0208],
+          [0.0124, -0.0162],
+          [0.0131, -0.011],
+          [0.0131, -0.0042, 0x8a2036],
+          [0.0133, -0.0036],
+          [0.0133, -0.0008, 0xd9b25c],
+          [0.0129, 0.0002, 0xe9dfc8],
+          [0.0004, 0.0008],
+        ],
+        18,
+      ).rotateX(-Math.PI / 2),
+    );
+    // Light from above that goes a little through the feathers. Never dark, wherever it flies.
+    const bright = o => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, ...o }),
+      plume = bright({ vertexColors: true });
+    plume.onBeforeCompile = p => {
+      p.vertexShader = p.vertexShader
+        .replace('void main() {', 'varying float vLight;\nvoid main() {')
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvLight = .8 + .2 * normalize(mat3(modelMatrix) * normal).y + .06 * normalize(normalMatrix * normal).x;',
+        );
+      p.fragmentShader = p.fragmentShader
+        .replace('void main() {', 'varying float vLight;\nvoid main() {')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vLight;');
+    };
     // Drawn last, so that no brushstroke, dust or flash is ever over it: only a person or the tape can hide it.
-    const bright = o => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, ...o });
-    this.g = new THREE.Mesh(merge([...petals, cork]), bright({ vertexColors: true }));
-    this.g.scale.setScalar(1.8); // a touch bigger than life so it can be followed
+    this.g = new THREE.Mesh(merge(parts), plume);
     this.g.renderOrder = 10; // and it is not in the floor's mirror image: there is only one shuttle to look at
-    // a dark line round it, so that it stands out from a pale wall as well as from a dark one
+    // a thin dark line round it, so that it stands out from a pale wall as well as from a dark one
     const line = new THREE.Mesh(
       turned(
         [
-          [0.001, -0.045, 0x16303d],
-          [0.033, -0.034],
-          [0.04, -0.006],
-          [0.032, 0.02],
-          [0.075, 0.13],
-          [0.07, 0.156],
-          [0.001, 0.14],
+          [0.0004, -0.0264, 0x16303d],
+          [0.0108, -0.0224],
+          [0.0147, -0.012],
+          [0.0143, 0.001],
+          [0.0345, 0.0655],
+          [0.031, 0.0678],
+          [0.0004, 0.058],
         ],
-        16,
+        20,
       ).rotateX(-Math.PI / 2),
       bright({ color: 0x16303d, side: THREE.BackSide, depthWrite: false }),
     );
     line.renderOrder = 9;
     this.g.add(line);
+    this.turn = 0; // it spins as it flies
     scene.add(this.g);
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.11, 24),
@@ -486,9 +527,13 @@ export class ShuttleView {
   update(p, dt, camera, kmh = 0) {
     const v = new THREE.Vector3(p.x, p.y, p.z),
       prev = this.past[0];
-    if (prev && prev.distanceToSquared(v) > 1e-5) this.g.lookAt(v.clone().multiplyScalar(2).sub(prev));
-    else if (!prev) this.g.rotation.set(Math.PI / 2, 0, 0);
+    if (prev && prev.distanceToSquared(v) > 1e-5) {
+      this.g.lookAt(v.clone().multiplyScalar(2).sub(prev));
+      this.g.rotateZ((this.turn += Math.min(0.9, Math.sqrt(prev.distanceTo(v)) * 0.8)));
+    } else if (!prev) this.g.rotation.set(Math.PI / 2, 0, 0);
     this.g.position.copy(v);
+    // Bigger than life so that it can be followed, and a little more so on the far side of the net.
+    this.g.scale.setScalar(2.45 * Math.min(1.35, Math.max(0.6, camera.position.distanceTo(v) / 9) ** 0.45));
     v.age = 0;
     for (const o of this.past) o.age += dt;
     this.past.unshift(v);

@@ -44,7 +44,8 @@ const fresh = () => ({
   quality: null,
   me: null, // your own character for quick matches: {name, look, play}
   tutor: null, // the tutorial: null until it was 'done' or 'skipped'
-  career: null,
+  career: null, // the career of before 2026-12-29, kept as it was left
+  story: null, // the career: src/story/week.js
   past: [], // careers that are over, for the trophy room: trophies.js
   lab: null, // the editor's own career
 });
@@ -95,7 +96,7 @@ export const blank = now => ({ ...fresh(), settings: now.settings });
 export function swap(store, now, data) {
   const old = JSON.stringify(now);
   try {
-    if (now.me || now.career || now.past?.length) store.setItem(BEFORE, old);
+    if (now.me || now.career || now.story || now.past?.length) store.setItem(BEFORE, old);
     store.setItem(
       KEY,
       JSON.stringify({

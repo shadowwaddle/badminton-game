@@ -3,8 +3,9 @@ import { S, $, save, keep } from './state.js';
 import { dress } from './stage.js';
 import { Game } from './game.js';
 import { LEVELS } from './ai.js';
-import { PARTS, PALETTES, OUTFITS, PLAIN, BARE, colourOf, tidyLook, randomLook, dressed } from './looks.js';
+import { PARTS, PALETTES, OUTFITS, RACKETS, PLAIN, BARE, colourOf, tidyLook, randomLook, dressed } from './looks.js';
 import { portrait } from './portrait.js';
+import { METAL } from './people/gear.js';
 import { STATS, STANDARD } from './stats.js';
 import { ORDER, sizeOf, heightOf, reachOf, guardOf, said } from './heights.js';
 import './maker.css';
@@ -16,7 +17,7 @@ const TABS = {
     Outfit: ['outfit', 'top', 'shirt', 'second', 'pattern', 'number'],
     Legs: ['bottom', 'shorts', 'socks', 'sock', 'wrist', 'cuff'],
     Shoes: ['shoeCut', 'shoeStyle', 'shoe', 'flash', 'tread', 'lace'],
-    Racket: ['racketHead', 'racketStyle', 'frame', 'frame2', 'grip', 'strings'],
+    Racket: ['readymade', 'racketFinish', 'racketStyle', 'frame', 'frame2', 'racketMetal', 'racketWrap', 'grip', 'racketHead', 'strings', 'stringMark'], // prettier-ignore
   },
   VIEW = { Face: 'face', Hair: 'face', Shoes: 'shoes', Racket: 'racket' },
   // where they are turned to when a tab is opened, until a finger decides otherwise
@@ -59,6 +60,11 @@ const INK = 'stroke="#10242f" stroke-width=".9" stroke-linejoin="round"',
   };
 Object.assign(TOPS, { polo: TOPS.tee, jacket: TOPS.long });
 Object.assign(LEGS, { tiered: LEGS.skirt, layered: LEGS.mini, leggings: LEGS.pants });
+// A racket as a small drawing, lying across.
+function blade(id, { frame, frame2, grip, racketMetal, racketStyle }) {
+  const [a, b, g, m] = [frame, racketStyle === 'plain' ? frame : frame2, grip, METAL[racketMetal]].map(hex);
+  return `<svg class="blade" viewBox="0 0 78 30" aria-hidden="true"><defs><linearGradient id="bl-${id}"><stop offset=".35" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><ellipse cx="60" cy="15" rx="15" ry="11.5" fill="#f3f7fa18" stroke="#10242f" stroke-width="4"/><ellipse cx="60" cy="15" rx="15" ry="11.5" fill="none" stroke="url(#bl-${id})" stroke-width="2.6"/><path d="M24 15H45" stroke="#10242f" stroke-width="2.8"/><path d="M24 15H45" stroke="${a}" stroke-width="1.6"/><path d="M3 15H23" stroke="#10242f" stroke-width="7.4"/><path d="M3 15H22" stroke="${g}" stroke-width="6"/><path d="M22 11.6V18.4M2.6 11.4V18.6M43.6 13V17" stroke="${m}" stroke-width="2"/></svg>`;
+}
 function drawing(id, { top, bottom, pattern, shirt, second, shorts }) {
   const cut = TOPS[top] ?? TOPS.tee,
     legs = LEGS[bottom] ?? LEGS.shorts,
@@ -116,6 +122,17 @@ function row(id) {
         .map(
           ([v, { label, wear }]) =>
             `<button class="${Object.keys(wear).every(k => wear[k] === look[k]) ? 'on' : ''}" data-fit="${v}">${drawing(v, wear)}${label}</button>`,
+        )
+        .join(''),
+      'mk-fits',
+    );
+  if (id === 'readymade')
+    return part(
+      'Ready made',
+      Object.entries(RACKETS)
+        .map(
+          ([v, { label, wear }]) =>
+            `<button class="${Object.keys(wear).every(k => wear[k] === colourOf(look, k)) ? 'on' : ''}" data-racket="${v}">${blade(v, wear)}${label}</button>`,
         )
         .join(''),
       'mk-fits',
@@ -271,6 +288,7 @@ function build() {
     if (d.tab) return ((tab = d.tab), (el.querySelector('.mk-list').scrollTop = 0), draw());
     if (d.do === 'random') look = { ...randomLook(), ...(opts.fixed && { height: look.height }) };
     else if (d.fit) look = tidyLook({ ...look, ...OUTFITS[d.fit].wear });
+    else if (d.racket) look = tidyLook({ ...look, ...RACKETS[d.racket].wear });
     else if (d.w !== undefined) {
       look = { ...look, woman: !!d.w };
       if (look.woman) look.beard = 'none';

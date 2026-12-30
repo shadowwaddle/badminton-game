@@ -14,6 +14,8 @@ export const CLOTH = [
   0x2f62b0, 0x27a0c4, 0x2a8a62, 0x8fbf3a, 0xf0b429, 0xe8742c, 0xd23b34, 0xd9548f, 0x7046b8, 0x20242f, 0x7d8698,
   0xf3eee0, 0xf7b9cf, 0xbba8ea, 0xa9dcf0, 0xaee4c8, 0xfbe3a0, 0xf6ab8e, 0x7e1f3c, 0x1d2c60,
 ];
+// a racket can be of wood or metal as well
+export const FRAMES = [...CLOTH, 0x9a5a34, 0xc79a63, 0x5a3626, 0xc9a24a, 0x0f1116];
 export const bright = n => ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
 // parts that are picked by name, with the words shown for them
 export const PARTS = {
@@ -186,8 +188,31 @@ export const PARTS = {
     of: { stripes: 'Stripes', single: 'One stripe', toe: 'Toe cap', heel: 'Heel', bold: 'Bold', plain: 'Plain' },
   },
   // the racket: only how it looks, never how it plays
-  racketHead: { label: 'Head', of: { oval: 'Oval', square: 'Square' } },
-  racketStyle: { label: 'Design', of: { two: 'Two-tone', plain: 'One colour', bands: 'Bands', half: 'Half and half' } },
+  racketHead: { label: 'Head', of: { oval: 'Oval', square: 'Square', drop: 'Drop' } },
+  racketStyle: {
+    label: 'Design',
+    of: {
+      two: 'Two-tone',
+      plain: 'One colour',
+      temper: 'Temper line',
+      fade: 'Fade',
+      tip: 'Tip',
+      rings: 'Rings',
+      flecks: 'Flecks',
+      bands: 'Bands',
+      half: 'Half and half',
+    },
+  },
+  racketFinish: {
+    label: 'Finish',
+    of: { lacquer: 'Lacquer', matte: 'Matte', steel: 'Steel', pearl: 'Pearl', wood: 'Wood' },
+  },
+  racketMetal: { label: 'Fittings', of: { gold: 'Gold', silver: 'Silver', copper: 'Copper', black: 'Black' } },
+  racketWrap: { label: 'Handle', of: { tape: 'Tape', leather: 'Leather', cord: 'Crossed cord' } },
+  stringMark: {
+    label: 'Mark on the strings',
+    of: { none: 'None', moon: 'Moon', feather: 'Feather', wave: 'Wave', blossom: 'Blossom', crane: 'Wings' },
+  },
   wrist: {
     label: 'Wrists',
     of: {
@@ -232,9 +257,9 @@ export const PALETTES = {
   flash: { label: 'Shoe accent', of: CLOTH },
   tread: { label: 'Sole', of: CLOTH },
   lace: { label: 'Laces', of: CLOTH },
-  frame: { label: 'Frame', of: CLOTH },
-  frame2: { label: 'Second', of: CLOTH },
-  grip: { label: 'Grip', of: CLOTH },
+  frame: { label: 'Frame', of: FRAMES },
+  frame2: { label: 'Second', of: FRAMES },
+  grip: { label: 'Grip', of: FRAMES },
   strings: { label: 'Strings', of: CLOTH },
   cuff: { label: 'Colour', of: CLOTH },
   band: { label: 'Colour', of: CLOTH },
@@ -274,8 +299,12 @@ export const PLAIN = {
   socks: 'crew',
   shoeCut: 'low',
   shoeStyle: 'stripes',
-  racketHead: 'oval',
+  racketHead: 'square',
   racketStyle: 'two',
+  racketFinish: 'lacquer',
+  racketMetal: 'gold',
+  racketWrap: 'tape',
+  stringMark: 'none',
   wrist: 'one',
   pattern: 'plain',
   skin: SKINS[2],
@@ -313,7 +342,12 @@ const [
   PEACH,
   WINE,
   NAVY,
-] = CLOTH;
+  CEDAR,
+  HONEY,
+  WALNUT,
+  BRASS,
+  JET,
+] = FRAMES;
 const kit = (top, bottom, pattern, [shirt, second, shorts, sock, shoe, cuff], socks = 'crew', wrist = 'one') => ({
   top,
   bottom,
@@ -394,6 +428,32 @@ export const OUTFITS = {
     wear: kit('tee', 'tiered', 'stripes', [BUTTER, CREAM, BUTTER, CREAM, GOLD, GOLD], 'ankle', 'bangles'),
   },
 };
+// Rackets that are ready made, each in one tap as well.
+const blade = (racketStyle, racketFinish, racketMetal, racketWrap, stringMark, [frame, frame2, grip, strings]) => ({
+  racketStyle,
+  racketFinish,
+  racketMetal,
+  racketWrap,
+  stringMark,
+  frame,
+  frame2,
+  grip,
+  strings,
+  racketHead: racketFinish === 'wood' ? 'oval' : 'square',
+});
+export const RACKETS = {
+  night: { label: 'Night blade', wear: blade('temper', 'lacquer', 'gold', 'tape', 'none', [JET, CREAM, JET, CREAM]) }, // prettier-ignore
+  moon: { label: 'Moonlight', wear: blade('temper', 'steel', 'silver', 'tape', 'moon', [GREY, CREAM, NAVY, ICE]) },
+  crane: { label: 'Crane', wear: blade('tip', 'lacquer', 'gold', 'tape', 'crane', [CREAM, RED, WINE, CREAM]) },
+  plum: { label: 'Plum', wear: blade('flecks', 'lacquer', 'gold', 'tape', 'blossom', [WINE, BLUSH, BLACK, CREAM]) },
+  sea: { label: 'Deep sea', wear: blade('fade', 'pearl', 'silver', 'tape', 'wave', [NAVY, AQUA, NAVY, ICE]) },
+  jade: { label: 'Jade', wear: blade('rings', 'lacquer', 'gold', 'tape', 'none', [GREEN, BUTTER, CREAM, CREAM]) },
+  dust: { label: 'Gold dust', wear: blade('flecks', 'matte', 'gold', 'tape', 'none', [JET, BRASS, JET, BUTTER]) },
+  shell: { label: 'Shell', wear: blade('fade', 'pearl', 'gold', 'tape', 'feather', [CREAM, BLUSH, CREAM, CREAM]) },
+  cedar: { label: 'Cedar', wear: blade('rings', 'wood', 'copper', 'leather', 'none', [CEDAR, WALNUT, WALNUT, BUTTER]) },
+  ash: { label: 'Ash', wear: blade('plain', 'wood', 'copper', 'tape', 'none', [HONEY, HONEY, JET, CREAM]) },
+  shadow: { label: 'Shadow', wear: blade('plain', 'matte', 'black', 'leather', 'none', [BLACK, BLACK, BLACK, GREY]) },
+};
 // What was worn before there was a choice: a skirt or shorts, by the body.
 const whole = look => ({ ...PLAIN, bottom: look?.woman === true ? 'skirt' : 'shorts', ...look });
 // A look that is certain to be whole and allowed, whatever came in: an old save, or another phone.
@@ -425,6 +485,7 @@ export function randomLook(rng = Math.random) {
   if (rng() < 0.3) raw.pattern = pick(Object.keys(PARTS.pattern.of));
   for (const k in MATCH) if (rng() < 0.75) delete raw[k]; // mostly in the colours of the kit
   raw.band = pick([raw.second, raw.shirt, raw.cuff]);
+  if (rng() < 0.7) Object.assign(raw, pick(Object.values(RACKETS)).wear);
   return tidyLook(raw);
 }
 const shade = (n, k) =>

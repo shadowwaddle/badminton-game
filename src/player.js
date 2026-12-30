@@ -24,36 +24,87 @@ const SHOULDER = { slim: 0.93, athletic: 0.98, strong: 1.05 },
     tuck: 0.16, // the pelvis upright under the back, not tipped forward
   });
 
-const strings = new Map(); // by colour
+// A mark painted on the strings, the way clubs do it: drawn in a square of 100, the tip of the racket at the top.
+const MARKS = {
+  moon: g => (g.arc(50, 50, 22, 0.35, 5.35), g.arc(57.5, 44.5, 16.5, 5.05, 0.67, true)),
+  feather: g => {
+    g.moveTo(35, 76);
+    g.quadraticCurveTo(30, 40, 66, 22);
+    g.quadraticCurveTo(70, 55, 41, 66);
+    g.lineTo(36, 78);
+  },
+  wave: g => {
+    for (const y of [36, 50, 64]) {
+      g.moveTo(26, y);
+      g.bezierCurveTo(36, y - 13, 42, y + 11, 52, y);
+      g.bezierCurveTo(60, y - 10, 66, y + 9, 75, y - 2);
+      g.lineTo(75, y + 3);
+      g.bezierCurveTo(66, y + 15, 60, y - 4, 52, y + 6);
+      g.bezierCurveTo(42, y + 17, 36, y - 7, 26, y + 5);
+    }
+  },
+  blossom: g => {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2,
+        at = (r, w) => [50 + Math.cos(a + w) * r, 50 + Math.sin(a + w) * r];
+      g.moveTo(...at(5, 0));
+      g.quadraticCurveTo(...at(22, -0.75), ...at(25, -0.14));
+      g.lineTo(...at(21, 0));
+      g.lineTo(...at(25, 0.14));
+      g.quadraticCurveTo(...at(22, 0.75), ...at(5, 0));
+    }
+  },
+  crane: g => {
+    g.moveTo(50, 72);
+    g.quadraticCurveTo(45, 50, 22, 32);
+    g.quadraticCurveTo(44, 34, 50, 50);
+    g.quadraticCurveTo(56, 34, 78, 32);
+    g.quadraticCurveTo(55, 50, 50, 72);
+  },
+};
+const strings = new Map(); // by colour and mark
 function racket(k, paint) {
   const m = new THREE.Mesh(solid(racketShape(k)), paint);
   m.castShadow = true;
-  const colour = k.strings ?? 0xf3eee0;
-  if (!strings.has(colour)) {
+  const colour = k.strings ?? 0xf3eee0,
+    mark = MARKS[k.stringMark],
+    key = `${colour} ${mark ? `${k.stringMark} ${k.racket?.[1]}` : ''}`;
+  if (!strings.has(key)) {
     const e = document.createElement('canvas');
-    e.width = e.height = 256;
+    e.width = e.height = 512;
     const g = e.getContext('2d');
     const [r, gr, b] = [colour >> 16, (colour >> 8) & 255, colour & 255];
     g.fillStyle = `rgb(${r} ${gr} ${b} / 0.07)`;
-    g.fillRect(0, 0, 256, 256);
+    g.fillRect(0, 0, 512, 512);
     g.fillStyle = `rgb(${r} ${gr} ${b} / 0.8)`;
-    for (let i = 6; i < 256; i += 12.8) {
-      g.fillRect(i, 0, 1.9, 256);
-      g.fillRect(0, i, 256, 1.9);
+    for (let i = 11; i < 512; i += 23.3) {
+      g.fillRect(i, 0, 3.4, 512);
+      g.fillRect(0, i, 512, 3.4);
+    }
+    if (mark) {
+      const own = `#${(k.racket?.[1] ?? colour).toString(16).padStart(6, '0')}`;
+      g.scale(5.12, 5.12);
+      g.beginPath();
+      mark(g);
+      g.fillStyle = `${own}66`;
+      g.fill();
+      g.globalCompositeOperation = 'source-atop'; // the paint is on the strings, hardly between them
+      g.fillStyle = own;
+      g.fill();
     }
     const map = new THREE.CanvasTexture(e);
     map.anisotropy = 4;
     map.colorSpace = THREE.SRGBColorSpace;
     const paint = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false });
     paint.userData.shared = true;
-    strings.set(colour, paint);
+    strings.set(key, paint);
   }
   const { p, u, f } = stringShape(k),
     sheet = new THREE.BufferGeometry();
   sheet.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   sheet.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
   sheet.setIndex(f);
-  m.add(new THREE.Mesh(sheet, strings.get(colour)));
+  m.add(new THREE.Mesh(sheet, strings.get(key)));
   const ink = new THREE.Mesh(m.geometry, OUTLINE);
   ink.userData.ink = true;
   m.add(ink);

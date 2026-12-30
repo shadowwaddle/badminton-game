@@ -42,13 +42,14 @@ async function copy(code) {
     return ok;
   }
 }
+const played = () => save.story?.w.record.length ?? save.career?.played ?? 0;
 const marked = () => {
-  save.backed = { at: Date.now(), played: save.career?.played ?? 0 };
+  save.backed = { at: Date.now(), played: played() };
   keep();
 };
 function last() {
   if (!save.backed) return 'You have not made a backup yet.';
-  const n = (save.career?.played ?? 0) - save.backed.played;
+  const n = played() - save.backed.played;
   return `Last backup: ${new Date(save.backed.at).toLocaleDateString()}${n > 0 ? `, ${n} ${n === 1 ? 'match' : 'matches'} ago` : ''}.`;
 }
 const steps = () =>
@@ -75,7 +76,7 @@ export function savePage(el) {
       <h3>Back up</h3>
       ${
         worth(save)
-          ? `<p>A code holds your player, career, trophies and settings. Keep it somewhere else, like your notes. ${last()}</p>
+          ? `<p>A code holds your player, career and settings. Keep it somewhere else, like your notes. ${last()}</p>
              <div class="sf-row">${btn('copy', 'Copy my code', 'main')}${navigator.share ? btn('send', 'Send it to myself') : ''}</div>`
           : '<p>Nothing to back up yet. Make a player or start a career first.</p>'
       }
@@ -100,7 +101,7 @@ export function savePage(el) {
               sure
                 ? `<p>This clears <b>${esc(describe(save))}</b>. You make a new player and start from scratch.</p>
                    <div class="sf-row">${btn('keep', 'Keep playing')}${btn('reset', 'Yes, reset', 'main')}</div>`
-                : `<p>Clear your player, career and trophy room, and start from scratch. Sound and controls stay as they are.</p>
+                : `<p>Clear your player and career, and start from scratch. Sound and controls stay as they are.</p>
                    <div class="sf-row">${btn('reset', 'Reset game')}</div>`
             }`
           : ''
@@ -188,7 +189,7 @@ async function install() {
 // ---- before a career starts: once, on phones, unless it is already played from an icon
 export function beforeCareer(go) {
   protect();
-  if (save.career || save.homeAsked || installed || !touchy) return go();
+  if (save.story || save.homeAsked || installed || !touchy) return go();
   const el = document.createElement('div');
   el.id = 'safe';
   el.className = 'over';

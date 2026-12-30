@@ -160,6 +160,10 @@
 .mk-fits svg {
   height: 3.9rem;
 }
+.mk-fits .blade {
+  width: 4.7rem;
+  height: 1.9rem;
+}
 .mk-count {
   display: flex;
   align-items: center;
