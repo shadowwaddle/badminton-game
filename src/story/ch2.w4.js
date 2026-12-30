@@ -4,6 +4,8 @@ import {
   say,
   tell,
   day,
+  hold,
+  move,
   inCar,
   ahead,
   board,
@@ -11,7 +13,6 @@ import {
   sound,
   sfx,
   pick,
-  quick,
   rest,
   clock,
   paper,
@@ -21,22 +22,7 @@ import {
 import { play, learn, like, note, clue, knows, reckon, did } from './year.js';
 import { evening } from './ch2.free.js';
 import { spot, CAM } from './places.names.js';
-import {
-  scene,
-  to,
-  pair,
-  beats,
-  notices,
-  score,
-  hush,
-  remark,
-  closer,
-  Cap,
-  word,
-  BOTH,
-  KITCHEN,
-  F,
-} from './ch2.kit.js';
+import { scene, to, pair, beats, notices, score, spoken, hush, word, KITCHEN, F } from './ch2.kit.js';
 
 const now = () => F().place === 'now';
 // ---- Monday: it touches the floor
@@ -79,7 +65,7 @@ async function changing() {
   await scene(
     'locker',
     {
-      priya: spot('locker', 'right', { do: 'lap', look: 'sen' }),
+      priya: spot('locker', 'right', { do: 'lap', look: 'sen', away: true }),
       sen: now()
         ? spot('locker', 'left', { do: 'lap', look: 'priya' })
         : spot('locker', 'me', { do: 'pockets', look: 'priya' }),
@@ -110,6 +96,7 @@ async function changing() {
       'priya',
     );
   } else {
+    hold('peas', [0.47, 0.67, -0.2, -0.35, 1.45]);
     await tell(
       'You have only come for your bottle. She is sitting on the bench with her trouser leg rolled up and a bag of frozen peas on her left knee. She puts her jacket over it. She is too late.',
       CAM.locker.wide,
@@ -124,10 +111,21 @@ async function changing() {
       'priya',
     );
   }
+  // three years ago he saw it for the first time
+  if (w.knee)
+    await say(
+      'priya',
+      {
+        tell: 'When we were fourteen you wanted to run to Coach with it. I was so angry. You did not do it, in the end.',
+        quiet: 'When we were fourteen you promised me not to tell anybody. It was only in the mornings then.',
+        ice: 'You brought me peas, the first time. We were fourteen. You did not say one word. I have bought peas ever since.',
+      }[w.knee],
+      'priya',
+    );
   const v = await pick(
     [
-      ['"You have to tell Coach."', 'She will not like that.', 'now'],
-      ['"Monday at nine."', 'It is only a week.', 'after'],
+      ['"You have to tell Coach."', 'She will not like that. She may stop telling you things.', 'now'],
+      ['"Monday at nine."', 'It is only a week. She has to play twice in it.', 'after'],
     ],
     ['sen', 'priya'],
   );
@@ -231,7 +229,7 @@ export async function wednesday() {
     {
       femi: { x: 0.5, z: -9.5, do: 'cheer', racket: true, look: 'sen' },
       sen: { x: -0.7, z: -9.6, do: 'worn', look: 'femi' },
-      luca: { x: 2, z: -10.4, do: 'cheer', look: 'femi' },
+      luca: { x: 0, z: -11.2, do: 'cheer', look: 'femi' },
       bea: { x: -2.2, z: -10.4, do: 'cheer', look: 'femi' },
     },
     { crowd: 0.6 },
@@ -277,6 +275,16 @@ export async function friday() {
     'All of the names are right. She is wide awake tonight. She takes her glasses off, and looks from one of you to the other.',
     'coach',
   );
+  if (w.graph)
+    await tell(
+      {
+        coach:
+          "On the wall behind her hangs Daniel's graph. She has gone on with it herself, every month, with a ruler. She does not cheat.",
+        me: "In your bag there is still a piece of paper, folded, with Coach's wrong names on it. You have shown it to nobody. It would be out of date by now.",
+        stop: 'Daniel has stopped counting her wrong names. He told you so in January. He also told you the number.',
+      }[w.graph],
+      w.graph === 'me' ? 'sen' : 'coach',
+    );
   await say('coach', 'Is there something that I ought to know?', 'coach');
   await tell('Behind you Priya has stopped breathing.', ['sen', 'coach']);
   const v = await pick(
@@ -350,7 +358,7 @@ export async function saturday() {
         [-0.4, 1.5, -6.2, 0.4, 1.2, -11, 38],
       );
       await tell(
-        `${Cap(word(s[0]))}-${word(s[1])}. You drink. Over the edge of the bottle you see Priya, behind the boards. She jumps, and lands on both feet, and puts her hand on the wall.`,
+        `${spoken(s)}. You drink. Over the edge of the bottle you see Priya, behind the boards. She jumps, and lands on both feet, and puts her hand on the wall.`,
       );
       await tell('She jumps again. This time she lands on the right one.');
       to('priya', 'sen', { do: 'hold' });
@@ -375,6 +383,7 @@ export async function saturday() {
       : 'Tell yours in the car park that you were good. Tell them that I said so.',
     'sam',
   );
+  move('sam', { do: 'hold' });
   await tell(
     r.won
       ? 'Luca loses his. Zofia wins hers, and does not smile. Femi has two points for it, and hits them both into the net, and says sorry to all of you, one after the other.'
@@ -393,7 +402,7 @@ async function knee(mine) {
       priya: spot('corridor', 'nico', { do: 'lap', look: [0.75, 0.2, -0.4] }),
       sen: spot('corridor', 'standme', { do: 'pockets', look: 'priya', turn: 1.3 }),
     },
-    { score: 'tense' },
+    { score: 'tense', banner: ['STATE', 'SEMI-FINAL'] },
     CAM.corridor.wide,
   );
   clock.start(4);
@@ -444,10 +453,20 @@ async function knee(mine) {
   );
   await say('coach', 'She is walking oddly. Is she all right?', 'coach');
   await tell('She is not asking Priya. She is asking you.', ['sen', 'coach']);
-  const v = await quick(
+  await tell(
+    w.asked2
+      ? 'Yesterday you could still say: ask Priya. Today Priya is looking at you.'
+      : 'Yesterday it was "No, Coach", and there was a night in between. Today there is a pen.',
+    'sen',
+  );
+  const v = await pick(
     [
-      ['"No."', 'The tie, the season, the place. And her.', 'spoke'],
-      ['"She is fine."', 'It is what she has asked you for.', 'silent'],
+      [
+        '"No. Her knee slides."',
+        'Then she does not play, and Riverside is out. She has asked you not to. She may never forgive you.',
+        'spoke',
+      ],
+      ['"She is fine."', 'Then she plays. It is what she has asked you for. You have seen that knee.', 'silent'],
     ],
     ['sen', 'priya'],
   );
@@ -455,7 +474,7 @@ async function knee(mine) {
   F().knee = v === 'spoke' ? 'spoke' : 'silent';
   reckon('2knee', v === 'spoke' ? 'now' : 'never');
   if (v === 'spoke') await spoke(mine);
-  else await silent(mine, v === null);
+  else await silent(mine);
 }
 async function spoke(mine) {
   await say('sen', 'No.', 'sen');
@@ -487,6 +506,13 @@ async function spoke(mine) {
     'priya',
   );
   await say('sen', 'It would have gone.');
+  await say(
+    'priya',
+    w.knewknee === 'after'
+      ? 'You said it yourself. "Monday at nine." That was OUR plan, and it was two days away.'
+      : 'You told me to go to Coach. I said no. It was my no, and you have taken it away from me.',
+    'priya',
+  );
   await say('priya', 'It is mine. It is mine to break.', 'priya');
   await say(
     'priya',
@@ -506,13 +532,13 @@ async function spoke(mine) {
   await scene(
     'hall',
     {
-      femi: { x: 0.6, z: -9.6, do: 'kneel', look: [0.4, 0.1, -9] },
+      femi: { x: 0.6, z: -9.6, do: 'knees', look: [0.4, 0.1, -9] },
       sen: { x: -0.8, z: -9.7, do: 'pockets', look: 'femi' },
     },
     { ...HALL, crowd: 0.05, night: true, score: null },
     ['sen', 'femi'],
   );
-  await tell('Later the arena is empty. Femi is on his knees in the middle of it, with his hand flat on the floor.');
+  await tell('Later the arena is empty. Femi is on his knees in the middle of it, and looks at the floor.');
   await say('femi', 'Was it bad, bro?', 'femi');
   await say('sen', 'It slid.');
   await say('femi', 'Then okay.', 'femi');
@@ -525,12 +551,7 @@ async function spoke(mine) {
     `Two all. "Is she all right?" You said: "No." Quayside three, Riverside two. Priya: "It is mine to break."`,
   );
 }
-async function silent(mine, late) {
-  if (late)
-    await tell(
-      'The clock is at nothing. All of them are looking at you. And then you hear somebody say it, in a quite normal voice, and it is you.',
-      'sen',
-    );
+async function silent(mine) {
   await say('sen', 'She is fine.', 'sen');
   await tell('Coach nods. The man writes down a name. It was as easy as that.', 'coach');
   await tell(
@@ -569,7 +590,7 @@ async function silent(mine, late) {
   await scene(
     'hall',
     {
-      priya: { x: 0.9, z: -8.6, do: 'kneel', look: 'sen' },
+      priya: { x: 0.9, z: -8.6, do: 'knees', look: 'sen' },
       sen: { x: -1.5, z: -10.6, do: 'pockets', look: 'priya' },
       femi: { x: -2.9, z: -10.9, do: 'cheer', look: 'priya' },
       luca: { x: 2.7, z: -10.9, do: 'cheer', look: 'priya' },
@@ -587,14 +608,22 @@ async function silent(mine, late) {
   await scene(
     'hospital',
     {
-      priya: spot('hospital', 'right', { do: 'lap', look: [0.2, 0.6, -0.5] }),
-      sen: spot('hospital', 'left', { do: 'head', look: [-0.3, 0.2, -0.4] }),
+      priya: spot('hospital', 'left', { do: 'lap', look: [0.2, 0.6, -0.5] }),
+      sen: spot('hospital', 'right', { do: 'head', look: [0.3, 0.2, -0.4] }),
     },
-    { night: true, score: null },
+    {
+      night: true,
+      score: null,
+      hold: {
+        splint: [-0.7, 0.27, -0.6, 0],
+        crutches: [-1.18, 0, -1.35, 1.57],
+        flag: [-0.2, 0.02, -0.9, 0.4, -1.57],
+      },
+    },
     CAM.hospital.wide,
   );
   await tell(
-    'A corridor. She has a leg in a splint, and a coat over her shoulders that belongs to her grandmother. She has been sitting there for ten minutes, and has not said anything.',
+    'A corridor. She has a leg in a splint, and two crutches that somebody has set for a taller person. She has been sitting there for ten minutes, and has not said anything.',
   );
   await say(
     'priya',
@@ -608,6 +637,13 @@ async function silent(mine, late) {
     'priya',
   );
   await tell('Behind the door somebody is laughing about something quite different.', CAM.hospital.wide);
+  await say(
+    'priya',
+    w.knewknee === 'now'
+      ? 'On Monday you said that I have to tell Coach. And then she asks YOU, and you say that I am fine.'
+      : 'Monday at nine, you said. It is only a week, you said.',
+    'priya',
+  );
   await say('priya', 'I asked you. I know that I asked you.', 'priya');
   await say('priya', 'You were supposed to say no.', 'priya', { near: 0.9 });
   await hush(1600);
@@ -629,11 +665,17 @@ export async function sunday() {
   if (F().table === 'towel' || w.truth.mum === 'now') await grave();
   else await earth();
 }
+// close to the stone, with the hill behind them
+const G = {
+  two: [0.3, 1.4, 2.3, 0.08, 0.85, -0.9, 36],
+  mum: [-0.1, 1.25, 1.5, -0.4, 0.85, -0.95, 34],
+  coat: [0.95, 1.5, 1.7, 0.6, 1.25, -0.75, 32],
+};
 async function grave() {
   await scene(
     'home',
     { mum: { x: 159.75, z: -1.1, do: 'idle', look: 'coat' }, coat: atTable(0.45, { look: 'mum' }) },
-    { score: null },
+    { day: true, score: null, hold: { sandwich: [160.1, 0.82, 0.45, 0.3] } },
     KITCHEN,
   );
   await tell(
@@ -644,7 +686,7 @@ async function grave() {
   await scene(
     'grave',
     {
-      mum: spot('grave', 'mum', { do: 'kneel', look: [0, 0.4, -1.6], turn: 2.6 }),
+      mum: spot('grave', 'mum', { do: 'knees', look: [0, 0.4, -1.6], turn: 2.6 }),
       coat: spot('grave', 'me', { do: 'pockets', look: [0, 0.4, -1.6], turn: -2.3 }),
       dad: { x: -2.3, z: -4.6, do: 'behind', look: 'mum', turn: 0.4 },
     },
@@ -661,21 +703,23 @@ async function grave() {
   await scene(
     'grave',
     {
-      mum: spot('grave', 'mum', { do: 'kneel', look: [0, 0.4, -1.6], turn: 2.6 }),
+      mum: spot('grave', 'mum', { do: 'knees', look: [0, 0.4, -1.6], turn: 2.6 }),
       coat: spot('grave', 'me', { do: 'pockets', look: [0, 0.4, -1.6], turn: -2.3 }),
     },
     { score: 'grief' },
     CAM.grave.stone,
   );
-  await tell('HARU ITO. Under it there are two dates. The second one is the ninth of March, twenty-eight years ago.');
+  await tell(
+    'HARU ITO. That is your grandmother. Under the name there are two dates. The second one is the ninth of March, twenty-eight years ago.',
+  );
   await scene(
     'grave',
     {
-      mum: spot('grave', 'mum', { do: 'kneel', look: [0, 0.4, -1.6], turn: 1.6 }),
+      mum: spot('grave', 'mum', { do: 'knees', look: [0, 0.4, -1.6], turn: 1.6 }),
       coat: spot('grave', 'me', { do: 'pockets', look: 'mum' }),
     },
     { score: null },
-    ['mum', 'coat'],
+    G.two,
   );
   if (knows('date'))
     await say(
@@ -683,13 +727,13 @@ async function grave() {
       did('2calendar')
         ? 'I saw the ring on the calendar. I did not dare to ask.'
         : 'I read it in an old newspaper. I did not dare to ask.',
-      'coat',
+      G.coat,
     );
-  await say('coat', 'It is the same day. As the final.', 'coat');
-  await tell('She goes on pulling out weeds. There are none left. She pulls out grass.', 'mum');
+  await say('coat', 'It is the same day. As the final.', G.coat);
+  await tell('She goes on pulling out weeds. There are none left. She pulls out grass.', G.mum);
   await hush(2000);
-  await say('mum', 'Twenty minutes.', 'mum');
-  await say('mum', 'I missed her by twenty minutes.', 'mum', { near: 0.9 });
+  await say('mum', 'Twenty minutes.', G.mum);
+  await say('mum', 'I missed her by twenty minutes.', G.mum, { near: 0.9 });
   clue('date', 'It is on the stone. The ninth of March, the day of the final.');
   clue('twenty', 'Mum said it, on her knees, with grass in her hand.');
   F().grave = true;
@@ -699,39 +743,39 @@ async function grave() {
       ['"Who told you?"', 'Somebody must have come into the hall.', 'who'],
       ['(Say nothing.)', 'She has said more than she has ever said.', 'quiet'],
     ],
-    ['mum', 'coat'],
+    G.two,
   );
   w.bygrave = v;
   if (v === 'kneel') {
-    to('coat', 'mum', { do: 'kneel', x: 0.35, z: -0.85 });
+    to('coat', 'mum', { do: 'knees', x: 0.35, z: -0.85 });
     await tell(
       'You kneel down and pull out some grass as well. She shows you which. It is the same hand that once put your thumb flat on the wide side.',
-      ['mum', 'coat'],
+      G.two,
     );
   } else if (v === 'who') {
     await tell(
       'She looks down the hill to the gate. It is only a moment. A man with a cap is standing there, and is reading the opening hours.',
-      'mum',
+      G.mum,
     );
-    await say('mum', 'Somebody who was very late as well.', 'mum');
-  } else
-    await tell('The wind has got under her collar. You could put it straight. You put it straight.', ['mum', 'coat']);
-  await say('mum', 'What about your friend?', 'mum');
+    await say('mum', 'Somebody who was very late as well.', G.mum);
+  } else await tell('The wind has got under her collar. You could put it straight. You put it straight.', G.two);
+  await say('mum', 'What about your friend?', G.mum);
   if (F().knee === 'spoke') {
-    await say('coat', 'She does not talk to me any more. I said it in front of everybody.');
-    await say('mum', 'And the knee?', 'mum');
-    await say('coat', 'It is still there.');
-    await say('mum', 'Then she has something to stand on, while she hates you.', 'mum');
+    await say('coat', 'She does not talk to me any more. I said it in front of everybody.', G.coat);
+    await say('mum', 'And the knee?', G.mum);
+    await say('coat', 'It is still there.', G.coat);
+    await say('mum', 'Then she has something to stand on, while she hates you.', G.mum);
   } else {
-    await say('coat', 'It is broken. I knew it. They asked me, and I said that she was fine.');
-    await tell('Her hands stop.', 'mum');
-    await say('mum', 'You knew it before?', 'mum');
-    await say('coat', 'Yes.');
-    await say('mum', 'Then go to her. Today. Do not wait until you know what to say.', 'mum');
+    await say('coat', 'It is broken. I knew it. They asked me, and I said that she was fine.', G.coat);
+    await tell('Her hands stop.', G.mum);
+    await say('mum', 'You knew it before?', G.mum);
+    await say('coat', 'Yes.', G.coat);
+    await say('mum', 'Then go to her. Today. Do not wait until you know what to say.', G.mum);
   }
+  hold('sandwich', [0.3, 0.1, -1.56, 0.3]);
   await tell(
     'She unwraps one sandwich for you. She puts the second one on the stone. "She never ate anything in the morning either," she says.',
-    CAM.grave.wide,
+    CAM.grave.stone,
   );
   like('mum', 2);
   sound.tune?.(1, 0.12, 1);
@@ -765,8 +809,9 @@ async function earth() {
     {
       mum: { x: 161.15, z: -1.4, do: 'idle', look: [161.4, 1, -2], turn: 2.6 },
       coat: { x: 159.8, z: -1, do: 'pockets', look: 'mum' },
+      dad: { x: 158.75, z: -1.75, do: 'hold', look: 'coat', turn: 0.9 },
     },
-    { score: null },
+    { day: true, score: null, hold: { cap: 'dad' } },
     KITCHEN,
   );
   await tell('She comes home at noon in her good coat, and washes her hands. The water in the sink goes brown.');
@@ -783,7 +828,7 @@ async function earth() {
   const v = await pick(
     [
       ['"What is today?"', 'You know the date. That is not what you are asking.', 1],
-      ['(Give her the towel.)', null, 0],
+      ['(Give her the towel.)', 'She does not have to say it. She will see that you have understood something.', 0],
     ],
     ['coat', 'mum'],
   );

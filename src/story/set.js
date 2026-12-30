@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { S, $ } from '../state.js';
 import { scene, camera, view, chars, under, hall, shuttle, spot, pulse, feet, picture } from '../stage.js';
 import { HALL } from '../surface.js';
-import { Character } from '../player.js';
+import { Character, racket } from '../player.js';
+import { drawn } from '../people/draw.js';
+import { OLD_ONE } from './rackets.js';
 import { Contact } from '../scene.js';
 import { sizeOf } from '../heights.js';
 import { Stand, lively } from '../people/stand.js';
@@ -74,6 +76,7 @@ class Actor {
       this.seed,
     );
     this.eyes = null;
+    this.shut = 0;
     this.up = false;
     this.facing = this.at.turn;
     this.lines = this.own = 0;
@@ -97,7 +100,7 @@ class Actor {
     // told to face another way, they turn; they do not flip
     this.facing += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-dt * 4));
     Object.assign(body.at, { x: at.x / k, z: at.z / k, turn: this.facing, do: at.do, up: this.up });
-    // whoever writes or reads looks at the page, and only up to speak
+    // whoever writes or reads looks at the page, and only up to speak; whoever sleeps looks at nothing
     // an embrace: they step close and past each other, head beside head
     const to = at.do === 'hug' && actors[at.look]?.on && actors[at.look].at.do === 'hug' ? actors[at.look] : null,
       hug = !!to;
@@ -112,16 +115,12 @@ class Actor {
         (body.at.z += ((dz / l) * go) / k + ((dx / l) * side) / k),
         (body.at.turn = Math.atan2(dx, dz)));
     }
-    const page = at.do === 'study' && !this.up && typeof at.look === 'string';
+    const page = at.do === 'sleep' || (at.do === 'study' && !this.up && typeof at.look === 'string');
     const goal = hug
       ? this.head.addScaledVector(V(Math.sin(at.turn), -0.12, Math.cos(at.turn)), 4)
       : page
         ? this.head.addScaledVector(V(Math.sin(at.turn), 0, Math.cos(at.turn)), 0.45).setY(this.head.y - 0.5)
-        : at.look
-          ? actors[at.look]?.on
-            ? actors[at.look].head
-            : V(...[].concat(at.look))
-          : this.head.addScaledVector(V(Math.sin(at.turn), 0, Math.cos(at.turn)), 4);
+        : (looked(at.look) ?? this.head.addScaledVector(V(Math.sin(at.turn), 0, Math.cos(at.turn)), 4));
     goal.divideScalar(k);
     // the eyes jump there, the head follows
     this.eyes = this.eyes ? this.eyes.lerp(goal, 1 - Math.exp(-dt * 4.5)) : goal.clone();
@@ -133,6 +132,10 @@ class Actor {
       d = goal.sub(pose.head),
       a = Math.atan2(d.x, d.z) - Math.atan2(f.x, f.z);
     lively(this.man, t, this.seed, 0.3 * Math.tanh(Math.atan2(Math.sin(a), Math.cos(a)) * 1.2));
+    // asleep: the lids stay down, and open slowly
+    const lid = this.man.body.material.uniforms.uLid;
+    this.shut = at.do === 'sleep' ? 1 : Math.max(0, (this.shut ?? 0) - dt * 2.5);
+    lid.value = Math.max(lid.value, this.shut);
     if (!at.sit) this.patch.update(pose);
   }
 }
@@ -148,6 +151,8 @@ export function speaks(who) {
   }
 }
 export const actor = id => (actors[id] ??= new Actor(id));
+// Where somebody looks: at a place, or at a person who is here. At nobody, if that person has gone.
+const looked = at => (Array.isArray(at) ? V(...at) : actors[at]?.on ? actors[at].head : null);
 // Everybody a few years older: whoever looks different now is made again.
 export function look(ch) {
   const other = grown(ch);
@@ -564,7 +569,8 @@ const BUS = 110,
     { box } = k;
   box(9, 6, 0.1, 0x3b4f6e, 0, 2, -2.4);
   box(9, 0.1, 6, 0x4b3a33, 0, 0, 0);
-  box(1.7, 1.15, 0.05, 0x0e1a33, -0.95, 1.75, -2.33, true); // the window, and the night in it
+  const pane = box(1.7, 1.15, 0.05, 0x0e1a33, -0.95, 1.75, -2.33, true); // the window, and the night in it
+  k.show = ({ day, rain }) => pane.material.color.set(!day ? 0x0e1a33 : rain ? 0x7e8ea0 : 0xa9bccb);
   for (const [w, h, x, y] of [
     [1.84, 0.07, -0.95, 2.36],
     [1.84, 0.07, -0.95, 1.14],
@@ -697,7 +703,12 @@ const broom = new THREE.Group();
   );
 }
 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3d2 })),
-  phone = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.078, 0.012), new THREE.MeshLambertMaterial({ color: 0x10131c }));
+  phone = new THREE.Mesh(
+    new THREE.BoxGeometry(0.15, 0.078, 0.013),
+    [0, 0, 0, 0, 0, 1].map(lit =>
+      lit ? new THREE.MeshBasicMaterial({ color: 0xc4d6ea }) : new THREE.MeshLambertMaterial({ color: 0x76829c }),
+    ),
+  ); // light enough to be seen in a dark room, and lit on the side that is read
 // Nico's: white, his name on it, everything he plays with inside
 const bag = new THREE.Group();
 {
@@ -724,6 +735,7 @@ const bag = new THREE.Group();
   bag.add(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 0.2), [plain, plain, plain, plain, named, named]), strap);
 }
 const offered = new THREE.Group(); // the old racket, in somebody's open hand
+const laid = new THREE.Group(); // two rackets on the floor of a court, side by side
 // a folded piece of paper, a pen, the two shoes in a box
 const thing = (w, h, d, c) =>
   new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c }));
@@ -848,6 +860,7 @@ const THINGS = {
   lamp,
   phone,
   offered,
+  laid,
   bag,
   pen,
   brush,
@@ -971,7 +984,7 @@ export function shot(what, { side = 1, near = 1, over = false } = {}) {
       b = actor(what[1]).aim,
       m = a.clone().add(b).multiplyScalar(0.5),
       d = flat(b.clone().sub(a)),
-      p = V(d.z, 0, -d.x).multiplyScalar(stands && d.x ? -Math.sign(d.x) : side),
+      p = V(d.z, 0, -d.x).multiplyScalar((stands || place !== 'hall') && d.x ? -Math.sign(d.x) : side),
       far = (2.1 + a.distanceTo(b) * 0.75) * near;
     from = m.clone().addScaledVector(p, far).addScaledVector(d, -0.5);
     to = m.clone();
@@ -993,13 +1006,15 @@ export function shot(what, { side = 1, near = 1, over = false } = {}) {
   } else {
     const p = actor(what),
       h = p.aim,
-      l = p.at.look && (actors[p.at.look]?.on ? actors[p.at.look].head : V(...[].concat(p.at.look))),
+      l = looked(p.at.look),
       f = p.at.sit
         ? V(Math.sin(p.at.turn), 0, Math.cos(p.at.turn))
         : l
           ? flat(l.clone().sub(h))
-          : V(Math.sin(p.at.turn), 0, Math.cos(p.at.turn)),
-      a = side * (p.at.sit ? 0.2 : 0.55),
+          : V(Math.sin(p.at.turn), 0, Math.cos(p.at.turn));
+    // a room is open on one side only, and from there it is looked at
+    if (!['hall', 'car', 'bus'].includes(place) && !p.at.sit && Math.abs(f.x) > 0.3) side = -Math.sign(f.x);
+    const a = side * (p.at.sit ? 0.2 : 0.55),
       d = V(f.x * Math.cos(a) + f.z * Math.sin(a), 0, f.z * Math.cos(a) - f.x * Math.sin(a));
     const who = p.at.look && actors[p.at.look],
       gap = who?.on ? flat(who.aim.clone().sub(h)) && who.aim.clone().setY(0).distanceTo(h.clone().setY(0)) : 9;
@@ -1012,7 +1027,7 @@ export function shot(what, { side = 1, near = 1, over = false } = {}) {
     const right = V(-d.z, 0, d.x).negate(),
       room = Math.sign(f.dot(right)) * (p.at.sit ? 0 : 0.17) * near;
     const across_ = who?.on ? flat(who.aim.clone().sub(h)) : f; // over the shoulder of whoever they look at, if they sit so that this shows a face
-    if (over && gap < 2.4 && !who.at.sit && across_.dot(f) > 0.45) {
+    if (over && gap < 2.4 && !who.at.sit && !/^(tired|kneel|knees)$/.test(who.at.do) && across_.dot(f) > 0.45) {
       const b = who.aim,
         across = V(across_.z, 0, -across_.x).multiplyScalar(side);
       from = b.clone().addScaledVector(across_, 1.0).addScaledVector(across, 0.66);
@@ -1056,7 +1071,7 @@ const film = {
       if (o.visible) {
         if (Array.isArray(o.by)) {
           o.position.set(...o.by); // it stands somewhere
-          o.rotation.set(0, o.by[3] ?? 0, 0);
+          o.rotation.set(o.by[4] ?? 0, o.by[3] ?? 0, 0, 'YXZ');
           continue;
         }
         const a = actors[o.by],
@@ -1099,11 +1114,15 @@ const film = {
         if (id === 'cup') o.position.y -= 0.1;
         if (id === 'stub') o.rotation.set(1.1, a.at.turn, 0);
         if (id === 'phone' && a.at.do === 'phone') {
-          o.rotation.set(0, a.at.turn + 1.35, 1.35);
-          o.position.addScaledVector(turn, 0.01).y += 0.02;
+          // in the palm, at the ear, with the screen to the cheek
+          o.rotation.set(0, a.at.turn - 1.75, -1.35);
+          o.position.addScaledVector(side, -0.03).addScaledVector(turn, -0.012).y += 0.045;
           continue;
         }
-        if (id === 'phone') o.position.lerp(a.hands[0], 0.5).y += 0.05;
+        // read with both hands, or held in one
+        if (id === 'phone' && /^(study|film|read|both|lap|head|sleep)$/.test(a.at.do))
+          o.position.lerp(a.hands[0], 0.5).y += 0.05;
+        else if (id === 'phone') o.position.addScaledVector(turn, 0.03).y += 0.03;
       }
     for (const m of (car.visible && car.lights) || (ROOMS.bus.visible && ROOMS.bus.lights) || []) {
       m.go = (m.go + dt * (mood.now === 'drive' ? 0.2 : 0)) % 1;
@@ -1145,7 +1164,8 @@ export async function stage(where, who, more = {}) {
     tone,
   } = more;
   place = where;
-  if (PLACES[where]?.x) (ROOMS[where] ??= build(where, room)).show?.(more);
+  if (PLACES[where]?.x) ROOMS[where] ??= build(where, room);
+  ROOMS[where]?.show?.(more);
   who = Object.fromEntries(
     Object.entries(who).map(([id, at]) => [
       id,
@@ -1162,7 +1182,7 @@ export async function stage(where, who, more = {}) {
   HALL.uDrama.value = 1;
   HALL.uEdge.value.set(where === 'hall' ? T.edge : 0xffcf9a);
   lampFrom = V(...(lamp?.from ?? (night ? [-0.45, 1, 0.55] : [-0.8, 0.72, 0.3])));
-  stands = where === 'hall' && kind === 'national';
+  stands = where === 'hall' && ['national', 'college', 'world'].includes(kind);
   const all = Object.values(who),
     mid = k => all.reduce((n, a) => n + a[k], 0) / all.length;
   air.visible = motes.visible = where === 'hall';
@@ -1189,7 +1209,9 @@ export async function stage(where, who, more = {}) {
         : more.warm
           ? 'flat'
           : LIGHT[where]
-            ? where
+            ? more.day && LIGHT[`${where}day`]
+              ? `${where}day`
+              : where
             : where === 'home'
               ? 'home'
               : still
@@ -1213,18 +1235,20 @@ export async function stage(where, who, more = {}) {
   S.scene = film;
   await Promise.all(Object.keys(who).map(id => actors[id].man.loaded));
 }
-const wooden = () => {
-  // it has to be made before anybody can hold it
-  if (!offered.children.length)
-    offered.add(
-      ...(actors.sen.men.fist ??= Object.assign(new Character(scene, LOOKS.sen, {}), {})).racket.clone().children,
-      new THREE.Mesh(actors.sen.men.fist.racket.geometry, actors.sen.men.fist.racket.material),
-    );
-  if (!actors.sen.on || actors.sen.man !== actors.sen.men.fist) actors.sen.men.fist.group.visible = false;
+const wooden = () => offered.children.length || offered.add(racket({ ...LOOKS.sen, ...OLD_ONE }, drawn()));
+const two = () => {
+  if (laid.children.length) return;
+  for (const [i, who] of ['sen', 'nico'].entries()) {
+    const one = racket(LOOKS[who], drawn());
+    one.rotation.z = i ? -0.16 : 0.1;
+    one.position.x = i ? 0.2 : -0.2;
+    laid.add(one);
+  }
 };
 export const offer = by => hold_('offered', by);
 const hold_ = (id, by) => (
   id === 'offered' && by && wooden(),
+  id === 'laid' && by && two(),
   (THINGS[id].visible = !!by),
   (THINGS[id].by = Array.isArray(by) ? [by[0] + off(), ...by.slice(1)] : by)
 );
@@ -1236,7 +1260,7 @@ function hand(id, by, way) {
   hold_(id, by);
   const a = actors[by],
     how = HOW[id]?.how;
-  if (!a?.on || !how) return;
+  if (!a?.on || !how || /^knee/.test(a.at.do)) return; // whoever kneels stays down
   const at = a.at,
     left = at.racket ? 'left' : '',
     want =
@@ -1296,7 +1320,9 @@ function never(id) {
 export const wallClock = left => ROOMS.corridor?.clock?.(left);
 export const racketIn = id => (actors[id].take(true), actors[id].man.loaded);
 export const move = (id, at) => {
-  Object.assign(actor(id).at, here(at));
+  const a = actor(id);
+  Object.assign(a.at, here(at));
+  if (a.on && ('racket' in at || 'grim' in at)) a.take(!!a.at.racket); // put down or picked up; or no longer funny
   if (!at.do) return;
   delete last_[id];
   if (!SHOWS.test(at.do))

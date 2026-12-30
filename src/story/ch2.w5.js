@@ -1,10 +1,10 @@
 // Senior year, week five: nine all. The State, Nico, his father in the front row, a car with the engine off, and Coach on her knees.
-import { w, say, tell, day, inCar, ahead, ui, sound, sfx, pick, rest, paper, hall } from './kit.js';
-import { play, learn, like, note, clue, knows, reckon, met } from './year.js';
+import { w, say, tell, day, hold, move, inCar, ahead, ui, sound, sfx, pick, rest, paper, hall } from './kit.js';
+import { play, learn, like, note, clue, knows, reckon, met, rankOf } from './year.js';
 import { FOES } from './foes.js';
 import { evening } from './ch2.free.js';
 import { spot, CAM } from './places.names.js';
-import { scene, to, pair, beats, notices, score, hush, closer, Cap, word, BOTH, LIST, F } from './ch2.kit.js';
+import { scene, to, pair, beats, notices, score, hush, closer, Cap, word, BOTH, listAt, F } from './ch2.kit.js';
 
 const spoke = () => F().knee === 'spoke';
 const HALL = { crowd: 0.75, bare: true, kind: 'national' };
@@ -26,6 +26,24 @@ export async function monday() {
 }
 // She has a hurt hand, and has learned from somebody what one does with that.
 async function wrist(cam) {
+  if (w.bea2)
+    await say(
+      'bea',
+      w.bea2 === 'rule'
+        ? 'You showed me rule two. Never say it hurts. I have not said it since.'
+        : 'You taped my finger once, and you said: say it anyway. But that was only a blister.',
+      'bea',
+    );
+  else if (w.chair)
+    await say(
+      'bea',
+      {
+        lie: 'You showed me how one does it. With the shoulder. You look somewhere else, and nobody notices.',
+        see: 'That girl with the legs like soup said it out loud. But she had lost already.',
+        again: 'You always say "again". So I thought that one just goes on.',
+      }[w.chair],
+      'bea',
+    );
   const v = await pick(
     [
       [
@@ -54,7 +72,7 @@ async function teamfinal() {
     { score: 'tense' },
   );
   await tell(
-    "Bea Tran, fourteen, is playing in Priya's place. The shirt comes down to her knees. She is holding the racket in her left hand. She is not left-handed.",
+    "Bea Tran, fourteen, is playing in Priya's place. The shirt is Priya's as well, and she has tucked it in twice. She is holding the racket in her left hand. She is not left-handed.",
   );
   await say('sen', 'What is it?');
   await say('bea', 'Nothing.', 'bea');
@@ -63,7 +81,13 @@ async function teamfinal() {
   const v = await wrist(['sen', 'bea']);
   if (v === 'now') {
     await say('sen', 'Say it. Now.');
-    await say('bea', 'But you did not.', 'bea');
+    await say(
+      'bea',
+      w.watchme
+        ? 'You said: do not watch the shuttle, watch me. I have watched you all year. You did not say it.'
+        : 'But you did not.',
+      'bea',
+    );
     await say('sen', 'No.');
     await tell(
       'She thinks about this. Then she walks over to Coach. It is only five metres, and she looks back twice.',
@@ -104,13 +128,14 @@ async function teamfinal() {
     {
       femi: { x: 0.6, z: -9.5, do: 'cheer', racket: true, look: 'sen' },
       sen: { x: -0.8, z: -9.6, do: 'worn', racket: true, look: 'femi' },
-      luca: { x: 2.2, z: -10.4, do: 'cheer', look: 'femi' },
+      luca: { x: 0, z: -11.2, do: 'cheer', look: 'femi' },
     },
     'femi',
   );
   await tell(
     `${score(r)}. ${r.won ? 'You win yours.' : 'You lose yours.'} And then Femi Adeyemi, who has waited for this for four years, plays the match of his life, and wins, and does not say sorry one single time.`,
   );
+  move('femi', { do: 'hold' });
   await tell(
     `Two all. ${v === 'now' ? 'Carmen loses the last one, twelve-fifteen. She was very brave. It was not enough.' : 'Bea loses the last one, twelve-fifteen. After every shot she changes hands, for a moment, when she thinks that nobody is looking.'}`,
     'sen',
@@ -121,13 +146,17 @@ async function teamfinal() {
     {
       femi: { x: 0.6, z: -9.7, do: 'idle', look: 'sen' },
       sen: { x: -0.8, z: -9.7, do: 'pockets', look: 'femi' },
-      ...(v === 'after' && { bea: { x: 2, z: -10.3, do: 'behind', look: 'femi' } }),
+      ...(v === 'after' && { bea: { x: -0.1, z: -11, do: 'behind', look: 'femi' } }),
     },
     ['sen', 'femi'],
-    { crowd: 0.2, night: true, score: null },
+    { crowd: 0.2, night: true, score: null, hold: { crutches: [-0.2, 0, -10.4, 0] } },
   );
   await say('femi', 'I was in it, bro. I was in a State final.', 'femi');
-  await tell('He looks along the bench. He counts all of you. You can see at which place he stops.', 'femi');
+  move('femi', { look: [-2.4, 1.1, -8] });
+  await tell(
+    'He looks along the bench. He counts all of you. You can see at which place he stops.',
+    [1.5, 1.55, -6.6, -0.2, 1, -10.2, 38],
+  );
   await say('femi', 'I said all of us, though.', 'femi');
   if (v === 'after')
     (await tell(
@@ -159,7 +188,7 @@ async function nofinal() {
   );
   await tell(
     'Priya is not here. On the list on the wall somebody has drawn a very small question mark behind her name.',
-    LIST,
+    listAt(rankOf('priya')),
   );
   await pair('femi', {}, { do: 'talk', racket: true }, {}, 'femi');
   await say('femi', 'It is my last one, bro. I had thought that there would be more people.', 'femi');
@@ -205,6 +234,7 @@ async function nofinal() {
   if (v === 'now') {
     await say('sen', 'Some of them. For a while.');
     await say('sen', 'Say it anyway.');
+    move('bea', { do: 'give' });
     await tell(
       'She holds out her hand. It is thick, and blue at the edge. Then she goes and knocks at the office, three times, very loudly, so that she cannot run away any more.',
       'bea',
@@ -240,7 +270,7 @@ export async function wednesday() {
         t: 'Priya',
         s: spoke()
           ? 'She has only come to empty her locker.'
-          : 'She is sitting in the last row, with two crutches and a pencil.',
+          : 'She is standing at the wall, with two crutches and a pencil.',
         who: 'priya',
         must: () => !w.done['2priyalast'],
         go: priyalast,
@@ -254,7 +284,7 @@ async function priyalast() {
     await scene(
       'locker',
       {
-        priya: spot('locker', 'other', { do: 'hold', look: 'sen' }),
+        priya: spot('locker', 'other', { do: 'hold', look: 'sen', away: true }),
         sen: spot('locker', 'door', { do: 'pockets', look: 'priya' }),
       },
       { score: null },
@@ -289,9 +319,17 @@ async function priyalast() {
   } else {
     await scene(
       'hall',
-      { priya: { x: 0.75, z: -10, do: 'study', look: 'sen' }, sen: { x: -0.8, z: -9.7, do: 'pockets', look: 'priya' } },
-      { night: true, score: null, hold: { paper: 'priya' } },
-      'priya',
+      {
+        priya: { x: 0.75, z: -11.95, do: 'study', look: 'sen', away: true },
+        sen: { x: -0.75, z: -11.1, do: 'pockets', look: 'priya' },
+      },
+      {
+        night: true,
+        score: null,
+        lamp: { x: 0, z: -11, r: 6, at: -11.4 },
+        hold: { paper: 'priya', crutches: [1.25, 0, -12.05, 0] },
+      },
+      [-0.3, 1.5, -8.2, 0.35, 1.15, -12, 38],
     );
     await tell(
       "She is leaning on the wall, with both crutches beside her. She has a pad full of numbers. It looks like Daniel's, only angrier.",
@@ -493,9 +531,10 @@ export async function thursday() {
     );
   } else {
     await say('coach', 'Shoes.', 'coach');
+    to('coach', 'sen', { do: 'kneel', x: -0.12, z: -9.55, look: [-0.6, 0.1, -9.5] });
     await tell(
       'That is all. She kneels down and ties the one that is open. She has never done that. You stand there and look at the parting in her hair.',
-      ['sen', 'coach'],
+      [-0.85, 1.62, -9.1, -0.1, 0.95, -9.6, 36],
     );
     note(
       'The State',
@@ -555,7 +594,7 @@ export async function friday() {
 async function viktor() {
   await court(
     {
-      viktor: { x: 0.9, z: -8.9, do: 'kneel', grim: true, look: [0.2, 0.2, -7] },
+      viktor: { x: 0.9, z: -8.9, do: 'knees', grim: true, look: [0.2, 0.2, -7] },
       nico: { x: -0.9, z: -9.6, do: 'hold', racket: true, look: 'viktor' },
       scout: { x: 3.2, z: -11, do: 'study', look: 'viktor' },
     },
@@ -586,7 +625,7 @@ async function place(s) {
       scout: spot('corridor', 'standnico', { do: 'behind', look: 'sen', turn: -1.3 }),
       sen: spot('corridor', 'standme', { do: 'hold', look: 'scout', turn: 1.3 }),
     },
-    { score: null },
+    { score: null, banner: ['STATE', 'FINALS'] },
     CAM.corridor.wide,
   );
   await say(
@@ -609,7 +648,7 @@ async function place(s) {
     );
   } else {
     await say('scout', 'I had been looking at that knee since November. In March I looked at you.', 'scout');
-    await tell('She does not say what she saw. She does up the button of her coat.', 'scout');
+    await tell('She does not say what she saw. She pulls her zip up to the top.', 'scout');
     await say(
       'scout',
       'You will go a long way, Mr Arai. I am not sure that I would like to be sitting next to you.',
@@ -649,7 +688,7 @@ export async function saturday() {
 async function finalday() {
   await scene('row', { marco: spot('row', 'd', { do: 'lap', look: [0.2, 1.1, 3] }) }, { score: null }, CAM.row.wide);
   await tell(
-    'Marco Vale. You know him from a photo, and from your own racket. He is sitting very straight. The seat on his left is empty, and the one on his right. Nobody has asked him if they are free.',
+    'Marco Vale. When you were fourteen he was only the father of Nico, who left before the last point. Now you know that the M on your racket is his. The seats on both sides of him are empty. Nobody has asked him if they are free.',
   );
   await tell('He looks at your hand, and at what is in it. Then for a long time he looks at the clock.', 'marco');
   await court(
@@ -675,7 +714,7 @@ async function nightly() {
     CAM.row.wide,
   );
   await tell(
-    'Four thousand empty seats, and a man in the front row. He has not taken off his coat. You know him from a photo, and from your own racket.',
+    'Four thousand empty seats, and a man in the front row. He has not taken off his coat. Marco Vale. When you were fourteen he was only the father of Nico, who left before the last point. Now you know that the M on your racket is his.',
   );
   await court(
     {
@@ -774,13 +813,17 @@ async function duel(real) {
   );
   if (F().grave)
     await tell(
-      'You know what day it was. You have stood in front of it, in wet grass. You could say it to him now, over the net, so that everybody can hear. That is how it is done.',
+      'You know what day it was, that other final. Her mother died on it. You have stood in front of the stone, in wet grass. You could say it to him now, over the net, so that everybody can hear. That is how it is done.',
       'sen',
     );
   const v = await pick(
     [
-      F().grave && ['(Keep it.)', 'It is hers. She gave it to you on her knees.', 'keep'],
-      knows('proof') && ['"She was winning."', 'Three all. You have seen it.', 'winning'],
+      F().grave && ['(Keep it.)', 'It belongs to Mum. She gave it to you on her knees, in the grass.', 'keep'],
+      knows('proof') && [
+        '"She was winning."',
+        'Mum was, in that final. You have seen the points. His father is sitting there.',
+        'winning',
+      ],
       ['(Look at the door.)', 'It is shut.', 'door'],
       ['"Serve."', null, 'serve'],
     ],
@@ -829,12 +872,28 @@ async function duel(real) {
     { crowd, night: !real, score: null, ...(!real && { lamp: { x: 0, z: -9.3, r: 9 } }) },
   );
   await tell(`${score(r)}.`);
+  let scream = false;
   if (r.won) {
     await tell(
-      'You scream. You do not know where it comes from. You stand at the net and scream it into his face, from half a metre away. "RUNS IN THE FAMILY!"',
-      'sen',
+      'He is standing at the net, half a metre away. "Runs in the family?" he asked you, at nine all.',
+      'nico',
     );
-    await tell('He does not step back. He closes his eyes a little, as one does in rain.', 'nico');
+    scream = await pick(
+      [
+        ['"RUNS IN THE FAMILY!"', 'Into his face, as loud as you can. He said it first.', true],
+        ['(Put out your hand.)', 'He knows what he said.', false],
+      ],
+      ['sen', 'nico'],
+    );
+    w.scream = scream;
+    if (scream) {
+      await tell('You scream it. You did not know that you had so much of it. "RUNS IN THE FAMILY!"', 'sen');
+      await tell('He does not step back. He closes his eyes a little, as one does in rain.', 'nico');
+    } else {
+      to('sen', 'nico', { do: 'shake' });
+      await tell('You put out your hand. He looks at it as if he had expected something else.', ['sen', 'nico']);
+      await say('nico', 'I would have shouted it.', 'nico');
+    }
   } else {
     await tell(
       'He does not lift his arms. He bends down and picks up the shuttle, and smooths its feathers, and looks at the front row.',
@@ -860,14 +919,36 @@ async function duel(real) {
       : 'He went at twenty. I won, and he went at twenty.',
     'nico',
   );
+  if (v === 'winning')
+    await say('nico', 'You said that she was laughing. I looked at him when you said it. He did not say no.', 'nico');
+  else if (v === 'keep')
+    await tell(
+      'You still have not told him what day it was. He looks at you as if he had heard you not say it.',
+      'nico',
+    );
+  if (scream) await say('nico', 'I only asked. You shouted it.', 'nico');
   if (w.truth.father === 'never')
     await say(
       'nico',
       'You told me once that he had seen the last point. Do you remember? You need not say it today.',
       'nico',
     );
-  else await tell('You shake his hand. Rule one. This time neither of you looks away.', ['sen', 'nico']);
+  else {
+    to('sen', 'nico', { x: -0.4, z: -9.3, do: 'shake' });
+    to('nico', 'sen', { x: 0.4, z: -9.3, do: 'shake' });
+    await tell(
+      w.hand === false
+        ? 'He holds out his hand. In September you left it in the air, in front of all those people. This time you take it, and neither of you looks away.'
+        : 'You shake his hand. Rule one. This time neither of you looks away.',
+      ['sen', 'nico'],
+    );
+  }
   like('nico', 1);
+  if (real) {
+    to('sen', 'nico', { x: -0.85, z: -9.3, do: r.won ? 'give' : 'hold' });
+    to('nico', 'sen', { x: 0.75, z: -9.2, do: r.won ? 'hold' : 'give' });
+  }
+  if (real && !r.won) hold('cup', 'nico');
   if (real)
     await tell(
       r.won
@@ -889,7 +970,7 @@ async function programme(real) {
       marco: spot('corridor', 'phone', { do: 'behind', look: 'coat', turn: 0.2, x: 0.45, z: -1.7 }),
       coat: spot('corridor', 'standme', { do: 'hold', racket: true, look: 'marco', turn: 2.3 }),
     },
-    { score: null },
+    { score: null, banner: ['STATE', 'FINALS'] },
     CAM.corridor.wide,
   );
   await tell('He is standing at the end of the corridor, with his gloves on. He could have been gone long ago.');
@@ -915,8 +996,9 @@ async function programme(real) {
     await say('coat', 'He wanted you to see it.', 'coat');
     await say('marco', 'I have seen last points. They are very much alike.', 'marco');
   }
+  hold('paper', 'marco');
   await tell(
-    `He takes the programme out of your hand. He does not ask. He writes something on the front of it, with a fountain pen, against the wall, and presses very hard on the full stop.`,
+    'He takes the programme from you. He does not ask. He writes something on the front of it, with a fountain pen, against the wall, and presses very hard on the full stop.',
     'marco',
   );
   await paper(
@@ -944,13 +1026,13 @@ async function car() {
       mum: inCar('mum', 0.38, { do: 'wheel', look: [60.2, 1.3, 6] }),
       coat: inCar('coat', -0.38, { do: 'lap', racket: true, look: [60, 1.2, 6] }),
     },
-    { night: true, still: true, score: null },
+    { night: true, still: true, score: null, hold: { paper: [59.6, 0.95, 0.3, 0.15, -1.2] } },
     BOTH,
   );
   sound.engine(0.8);
   await say('mum', 'Seatbelt.');
   await tell(
-    'She sees what is lying on your knees. She reads it, one line, upside down, by the light of the dashboard. She did not have to look at the name.',
+    'She sees the programme on your knees. She reads it, one line, upside down, by the light of the dashboard. She did not have to look at the name.',
     'mum',
   );
   sound.engine(0);
@@ -971,25 +1053,52 @@ async function car() {
     'coat',
   );
   await tell('And it is in your mouth already. It has been in there since you were fourteen.', 'coat', { near: 0.9 });
-  await say('coat', 'You never even came in!', 'coat', { near: 0.88 });
-  await say(
-    'coat',
-    w.seenmum
-      ? 'One step! In four years! One step, and four points, and I had to be glad about it!'
-      : 'One step, in four years, and I had to hear about it from somebody else!',
-    'coat',
-    { near: 0.88 },
+  const loud = await pick(
+    [
+      ['"You never even came in!"', 'She has just asked you to stop. You will not be able to take it back.', true],
+      ['(Keep it in your mouth.)', 'She has asked you for something. You could give it to her.', false],
+    ],
+    BOTH,
   );
-  await say(
-    'coat',
-    'Everybody has somebody up there! Sam has a whole STREET! And you sit out here, every time, in the dark, as if somebody had died!',
-    'coat',
-    { near: 0.88 },
-  );
-  if (F().grave)
-    await tell('You know it while it is still in the air. You have stood there. You have pulled out grass.', 'coat', {
-      near: 0.88,
+  w.shouted = loud;
+  if (loud) {
+    await say('coat', 'You never even came in!', 'coat', { near: 0.88 });
+    await say(
+      'coat',
+      w.seenmum
+        ? 'One step! In four years! One step, and four points, and I had to be glad about it!'
+        : 'One step, in four years, and I had to hear about it from somebody else!',
+      'coat',
+      { near: 0.88 },
+    );
+    await say(
+      'coat',
+      'Everybody has somebody up there! Sam has a whole STREET! And you sit out here, every time, in the dark, as if somebody had died!',
+      'coat',
+      { near: 0.88 },
+    );
+  } else {
+    await tell('You say nothing. You look at the door handle. It is a very loud nothing, in a small car.', 'coat', {
+      near: 0.9,
     });
+    await say('mum', 'What is it? You are doing what I do.', 'mum');
+    await tell('So now she has asked. You say it to the door handle, quite quietly.', 'coat', { near: 0.9 });
+    await say(
+      'coat',
+      w.seenmum
+        ? 'You came in once. One step, and four points. In four years.'
+        : 'You came in once. One step, in four years, and I heard about it from Jo.',
+      'coat',
+      { near: 0.88 },
+    );
+    await say('coat', 'You sit out here every time, in the dark. As if somebody had died.', 'coat', { near: 0.88 });
+  }
+  if (F().grave)
+    await tell(
+      `You know it while it is still in the air. You have ${{ kneel: 'knelt there. You have pulled out grass.', who: 'stood there, in the wet grass, and asked her who had told her.' }[w.bygrave] ?? 'stood there. You have put her collar straight.'}`,
+      'coat',
+      { near: 0.88 },
+    );
   await hush(2400);
   await tell('Rain on the roof.', BOTH);
   await hush(1400);
@@ -998,13 +1107,13 @@ async function car() {
   await tell('She starts the car.', BOTH);
   const v = await pick(
     [
-      ['"I am sorry."', null, 'sorry'],
+      ['"I am sorry."', 'You will not find out any more tonight.', 'sorry'],
       [
-        '"Then say it! Who told you? Who knew?"',
+        loud ? '"Then say it! Who told you? Who knew?"' : '"Who told you? Who knew?"',
         F().grave ? 'You know who died. You do not know the rest.' : 'You have a right to it.',
         'on',
       ],
-      ['(Get out.)', 'It is raining. It is four kilometres.', 'walk'],
+      ['(Get out.)', 'It is raining. It is four kilometres. She will be alone with it.', 'walk'],
     ],
     BOTH,
   );
@@ -1018,7 +1127,7 @@ async function car() {
     );
     like('mum', 2);
   } else if (v === 'on') {
-    await say('coat', 'Then say it! Who told you? Who knew it?', 'coat');
+    await say('coat', loud ? 'Then say it! Who told you? Who knew it?' : 'Who told you? Who knew it?', 'coat');
     await tell(
       'She drives. She stops at a red light, although there is nobody there, and it goes green, and she does not see it.',
       BOTH,
@@ -1054,12 +1163,13 @@ async function car() {
   sound.quiet();
   note(
     'Mum',
-    {
-      sorry:
-        '"You sit out here as if somebody had died!" "Somebody did." You said that you were sorry. She fastened your belt.',
-      on: '"You sit out here as if somebody had died!" "Somebody did." You went on. "Who knew?" "I do not know," she said.',
-      walk: '"You sit out here as if somebody had died!" "Somebody did." You got out, and walked home. She drove behind you, in first gear.',
-    }[v],
+    `"You sit out here as if somebody had died${loud ? '!' : '.'}" "Somebody did." ${
+      {
+        sorry: 'You said that you were sorry. She fastened your belt.',
+        on: 'You went on. "Who knew?" "I do not know," she said.',
+        walk: 'You got out, and walked home. She drove behind you, in first gear.',
+      }[v]
+    }`,
   );
 }
 // ---- the last thing: a lamp that is still on
@@ -1081,6 +1191,13 @@ async function kneels() {
       ? 'There is a light on in the hall at Riverside. You are wet to the skin. Behind you a car stops at the kerb, and stays there.'
       : 'There is a light on in the hall at Riverside. Mum stops the car. She does not say why. "I will wait outside," she says.',
   );
+  if (!walk)
+    await tell(
+      w.shouted
+        ? 'You have just shouted at her for exactly that. She says it anyway, and quite gently.'
+        : 'She looks at you, to see if you will say something about that. You do not.',
+      'coat',
+    );
   await tell(
     'One lamp. Coach is standing under it in her good jacket. She must have taken the bus. She is standing there like somebody who has come about something.',
   );
@@ -1120,15 +1237,52 @@ async function kneels() {
     "You are seventeen. You do not know what one does with one's arms. You are still holding the racket.",
     'coat',
   );
-  await pick([['"It is all right."', null, 1]], ['coat', 'coach']);
+  const v = await pick(
+    [
+      ['"It is all right."', 'She is not asking you. You would be saying it for somebody else.', 'said'],
+      [
+        '"What should you have told me?"',
+        'You could find out now. She is seventy-four, and she is on the floor.',
+        'asked',
+      ],
+      ['(Kneel down as well.)', 'Then she is not alone down there.', 'knelt'],
+    ],
+    ['coat', 'coach'],
+  );
+  w.kneel2 = v;
+  const LOW = [0.9, 1.35, -7.3, -0.15, 0.85, -9.9, 40];
+  if (v === 'asked') {
+    await say('coat', 'What? What should you have told me, that morning?', 'coat');
+    await tell('Her mouth opens. She has it there. You can see that she has it there.', 'coach', { near: 0.9 });
+    await say('coach', 'You know what it was, Lena. You know it better than anybody.', 'coach', { near: 0.86 });
+    await say('coach', 'Is it all right? Say if it is all right.', 'coach', { near: 0.86 });
+    await tell('She will not get up until somebody has said it. There is nobody else here.', 'coat');
+  } else if (v === 'knelt') {
+    to('coat', 'coach', { do: 'kneel', racket: false, x: -0.45, z: -9.75 });
+    hold('offered', [-1.5, 0.03, -9.75, 0.9, 1.57]);
+    await tell(
+      'You put the racket down, and then you are on the floor as well. It is cold, and it smells of dust and rubber. She does not let go of your sleeves.',
+      LOW,
+    );
+  }
   await say('coat', 'It is all right.', 'coat');
   await hush(1800);
-  await tell('She nods. She nods for quite a long time.', [0.9, 1.35, -7.3, -0.15, 0.85, -9.9, 40]);
-  await tell('You have just forgiven something. You do not know what it was.', 'coat', { near: 0.9 });
-  like('coach', 1);
+  await tell('She nods. She nods for quite a long time.', LOW);
+  await tell(
+    v === 'asked'
+      ? 'You have asked, and you still do not know what it was. Somebody is still waiting for that sentence, and it is not you.'
+      : 'You have just forgiven something. You do not know what it was.',
+    'coat',
+    { near: 0.9 },
+  );
+  if (v === 'knelt') await tell('You help each other up. It takes a while, and neither of you says anything.', LOW);
+  like('coach', v === 'knelt' ? 2 : 1);
   note(
     'Coach',
-    '"I should have told you that morning. I had it in my hand. I thought, after." You said: "It is all right."',
+    `"I should have told you that morning. I had it in my hand. I thought, after." ${{ asked: 'You asked her what it was. She said that Lena knew.', knelt: 'You knelt down next to her.' }[v] ?? ''} You said: "It is all right."`.replace(
+      '  ',
+      ' ',
+    ),
   );
 }
 export const next = () =>

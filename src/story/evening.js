@@ -43,7 +43,7 @@ import {
   can,
 } from './year.js';
 import { visit, next, cupboard, edge } from './visits.js';
-import { names, canClimb, choose, against, defend, LIST } from './ladder.js';
+import { names, canClimb, choose, against, defend } from './ladder.js';
 import { hint } from './asks.js';
 
 // Who is there. Some come early, some stay late.
@@ -238,6 +238,7 @@ export async function stranger() {
   learn('timing', 0.8);
   learn('smash', 0.6);
   w.heat = Math.min(6, w.heat + (r.won ? 2 : 0.5));
+  await two('mei', { do: 'hold' }, { do: 'study' }, { night: true, hold: { book: 'mei' } }, 'mei');
   await tell(
     'She writes something down and does not show you. Then she looks at the racket for a while. "Who used to play with that?" She asks it as if she knew.',
     'mei',
@@ -261,7 +262,7 @@ export async function pizza() {
     {
       sen: { x: -1.2, z: -9.4, turn: 1.2, do: 'pockets', look: 'declan' },
       declan: { x: 0.6, z: -9.6, turn: -1, do: 'talk', look: 'sen' },
-      aoife: { x: 1.7, z: -10.2, turn: -1.1, do: 'shoulder', racket: true, look: 'sen' },
+      aoife: { x: -0.2, z: -7.5, turn: PI + 0.2, do: 'shoulder', racket: true, look: 'sen' },
     },
     { night: true, hold: { pizza: 'declan' } },
     ['sen', 'declan'],
@@ -282,6 +283,7 @@ export async function pizza() {
       'aoife',
     );
     for (const id of ['declan', 'aoife', 'owen']) like(id, -2);
+    w.slice = 'no';
     note('The pizza league', 'You said that you were not one of them. It went round the hall in an hour.');
     return;
   }
@@ -293,9 +295,9 @@ export async function pizza() {
     {
       sen: { x: -1.2, z: -9.4, turn: 1.2, do: 'worn', racket: true, look: 'aoife' },
       declan: { x: 0.6, z: -9.6, turn: -1, do: 'cheer', racket: true, look: 'sen' },
-      aoife: { x: 1.7, z: -10.2, turn: -1.1, do: 'talk', look: 'sen' },
+      aoife: { x: -0.2, z: -7.7, turn: PI + 0.2, do: 'talk', racket: true, look: 'sen' },
     },
-    { night: true, hold: { pizza: 'aoife' } },
+    { night: true, ...(n > 1 && { hold: { slice: 'sen' } }) },
     ['sen', 'aoife'],
   );
   await say(
@@ -318,6 +320,7 @@ export async function pizza() {
   learn('control', 0.9);
   learn('timing', 0.7);
   for (const id of ['declan', 'aoife', 'owen']) like(id, 2);
+  w.slice = 'yes';
   note(
     'The pizza league',
     `${n} of three. ${n > 1 ? 'You won the slice. It was from Tuesday.' : 'Nobody has laughed like that with you since you started here.'}`,
@@ -384,6 +387,7 @@ const PLACES = [
 ];
 const places = slot => PLACES.filter(p => !did(p[0]) && (!p[4] || p[4](slot)));
 // ---- home
+const TAPE = [159.7, 1.42, 1.9, 159.35, 1.17, -0.6, 38];
 export async function home() {
   const first = once('dinner');
   await open(
@@ -400,15 +404,24 @@ export async function home() {
     await say('dad', 'My advice is: hit it where the other one is not.', null);
     await say('coat', 'Where did you get that from?');
     await say('dad', 'A biscuit tin.', 'dad');
+    await open(
+      'home',
+      {
+        dad: atTable(0.45, { look: 'coat' }),
+        coat: atTable(-0.45, { look: 'mum' }),
+        mum: { x: 158.85, z: -0.75, turn: 1.1, do: 'give', look: [159.5, 1.1, -0.4] },
+      },
+      { hold: { tape: 'mum' } },
+      TAPE,
+    );
     await tell(
       'Mum looks at your hand. She takes a roll of tape from the drawer and puts a piece on your second finger.',
-      'mum',
     );
-    await say('coat', 'The blister is on the other one.');
+    await say('coat', 'The blister is on the other one.', TAPE);
     await say('mum', 'It will come there next.', 'mum');
-    await say('coat', 'How do you know?');
+    await say('coat', 'How do you know?', TAPE);
     await say('mum', 'Gardening.');
-    await tell('You live on the fourth floor.', 'coat');
+    await tell('You live on the fourth floor.', TAPE);
     clue('mum', 'She knew where the next blister would come. "Gardening." You live on the fourth floor.');
     note('Home', 'Mum taped the finger that did not hurt yet.');
   } else {

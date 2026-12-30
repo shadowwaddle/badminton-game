@@ -12,6 +12,10 @@ const HALL = { kind: 'college', bare: true },
   on = (id, me, them, more, cam, camMore) => two(id, me, them, { ...HALL, ...more }, cam, camMore);
 const kitchen = (who, more = {}, cam = CAM.dorm.table) => open('dorm', who, { night: true, ...more }, cam);
 const told = () => w.truth['3place'] === 'now';
+// Ines at the table and Sen at the door, both with their heads on
+const INES = [0.5, 1.5, 1.75, -0.7, 1.28, -0.6, 30],
+  INES2 = [-1.7, 1.45, 1.5, -1.2, 1.25, -0.5, 40];
+const PLATE = [0.32, 0.79, 0.52, 0]; // on the table, with another one on top of it
 
 // ---- week one
 async function monday1() {
@@ -24,10 +28,10 @@ async function monday1() {
     {
       ines: spot('dorm', 'b', { do: 'lap', look: 'coat' }),
       hana: spot('dorm', 'd', { do: 'lap', look: 'coat' }),
-      toby: spot('dorm', 'sink', { turn: -0.9, do: 'talk', look: 'coat' }),
-      coat: spot('dorm', 'door', { do: 'shoulder', look: 'ines' }),
+      toby: spot('dorm', 'sink', { x: 2, turn: -0.9, do: 'talk', look: 'coat' }),
+      coat: spot('dorm', 'door', { do: 'hold', racket: true, look: 'ines' }),
     },
-    { night: false },
+    { night: false, day: true },
     CAM.dorm.wide,
   );
   await tell(
@@ -44,7 +48,7 @@ async function monday1() {
       ['Yes. Thank you.', null, 1],
       ['I do not drink tea.', null, 0],
     ],
-    ['coat', 'toby'],
+    CAM.dorm.wide,
   );
   await tell(
     v
@@ -61,14 +65,14 @@ async function monday1() {
   await say(
     'ines',
     'Hana came in August, to play in the first pair. The first pair is full. Hana is aware of it.',
-    'ines',
+    INES,
   );
   await say('hana', 'I am aware of it.', 'hana');
-  await tell('Ines puts two mugs on the table, one behind the other.', 'ines');
+  await tell('Ines puts two mugs on the table, one behind the other.', INES);
   await say(
     'ines',
     'So that you know what you are in. Four matches, and then the pair. One pair, one score. The first of you plays to eleven. Then the second one steps on, takes the score as he finds it, and plays it to twenty-one. It is called the chain.',
-    'ines',
+    INES,
   );
   await say('coat', 'Why?', 'coat');
   await say('ines', 'In 1931 they had one court left, and a train to catch.', 'ines');
@@ -104,22 +108,23 @@ async function monday1() {
   if (!r.won) write('Hana Weiss');
   await wash1();
 }
+const DISHES = [0.2, 1.5, 0.95, 0.9, 1.22, -1.5, 40]; // the two of them at the sink
 async function wash1() {
   await kitchen(
     {
-      ines: { x: 0.55, z: -1.45, turn: 0.6, do: 'idle', look: 'coat' },
+      ines: { x: 0.45, z: -1.35, turn: 1.2, do: 'idle', look: 'coat' },
       coat: spot('dorm', 'sink', { turn: -1.2, do: 'study', look: 'ines' }),
     },
     {},
-    ['ines', 'coat'],
+    DISHES,
   );
   await tell('Monday. You wash up after twelve people. Ines dries, and does not leave.');
   await say(
     'ines',
     "Hana has asked me for Toby's place. She asked me straight out. He had gone to fetch the sugar.",
-    'ines',
+    DISHES,
   );
-  await say('coat', 'What did you say?', 'coat');
+  await say('coat', 'What did you say?', DISHES);
   await say(
     'ines',
     "That I would decide after the first match. It was a coward's answer. I noticed it while I was saying it.",
@@ -133,10 +138,10 @@ async function wash1() {
   );
   const v = await pick(
     [
-      ['He should know it before Friday.', 'He is your partner. You have known him for nine hours.', 1],
-      ['(Dry the mug, and hang it up.)', 'After the first match, she said.', 0],
+      ['He should know it. Tonight.', 'It will hurt him. But he would have four days to do something about it.', 1],
+      ['(Dry the mug, and hang it up.)', 'He plays on Friday, and everybody in the house knows it except him.', 0],
     ],
-    ['ines', 'coat'],
+    DISHES,
   );
   reckon('3place', v ? 'now' : 'after');
   if (!v) {
@@ -144,6 +149,7 @@ async function wash1() {
     note('Toby', 'Hana has asked for his place. Everybody in the kitchen knows it, except the one who makes the tea.');
     return;
   }
+  await say('coat', 'He should know it. Tonight.', DISHES);
   await say('ines', 'Then you do it. I mean that as a question.', 'ines');
   await open(
     'street',
@@ -212,20 +218,20 @@ async function wednesday1() {
   if (!r.won) write('Ines Duarte');
   await on('ines', { do: r.won ? 'worn' : 'tired' }, { do: 'cross', racket: true }, {}, 'ines');
   await tell(`${score(r)}.`);
-  await say('coat', 'How do you do it?', null);
+  await say('sen', 'How do you do it?', ['sen', 'ines']);
   await say('ines', 'Come to the kitchen tonight. Bring coins.', 'ines');
 
   await kitchen({
     ines: spot('dorm', 'c', { do: 'talk', look: 'coat' }),
     coat: spot('dorm', 'b', { do: 'lap', look: 'ines' }),
-    toby: spot('dorm', 'sink', { turn: -0.6, do: 'idle', look: 'ines' }),
+    toby: spot('dorm', 'sink', { x: 2, turn: -0.6, do: 'idle', look: 'ines' }),
   });
   await say(
     'ines',
     'I have one ace. It is in this hand. I am going to put it on the bottom, and you are going to watch me do it.',
     'ines',
   );
-  await tell('You watch her do it. She turns over the top card. It is the ace.', ['ines', 'coat']);
+  await tell('You watch her do it. She turns over the top card. It is the ace.', CAM.dorm.wide);
   await say('ines', 'You looked at the hand that moved. Everybody does. So I move it. I move it very nicely.', 'ines');
   await tell(
     'You lose forty cents, and then your watch. Toby puts tea next to you and gives you back the watch. He has seen this before.',
@@ -245,10 +251,10 @@ async function friday1() {
   await open(
     'hall',
     {
-      ines: { x: 0, z: -10.9, turn: 0, do: 'study', look: 'sen' },
-      sen: { x: -1.2, z: -9.3, turn: PI - 0.6, do: 'hold', racket: true, look: 'ines' },
-      toby: { x: 1.1, z: -9.4, turn: PI + 0.5, do: 'hold', racket: true, look: 'ines' },
-      hana: { x: 2.5, z: -10.8, turn: -1.3, do: 'cross', look: 'toby' },
+      ines: { x: 0, z: -9.9, turn: 0, do: 'study', look: 'sen' },
+      sen: { x: -1.2, z: -8.5, turn: PI - 0.7, do: 'hold', racket: true, look: 'ines' },
+      toby: { x: 1.1, z: -8.6, turn: PI + 0.6, do: 'hold', racket: true, look: 'ines' },
+      hana: { x: 2.4, z: -9.8, turn: -1.1, do: 'cross', look: 'toby' },
     },
     { ...HALL, crowd: 0.35 },
     'ines',
@@ -303,6 +309,12 @@ async function friday1() {
   );
   if (!r.won) write('Leila Haddad');
   // the light
+  await open(
+    'hall',
+    { sen: { x: 0.2, z: -9.3, turn: 0.5, do: 'worn', racket: true, look: [1.6, 1.3, -4] } },
+    { ...HALL, night: true, lamp: { x: 0.2, z: -9.4, r: 7, dark: 0.93 } },
+    'sen',
+  );
   await tell(
     'You stay behind and hit shuttles at the wall until the man with the keys comes. When you walk down Mill Street it is ten to one. You take off your shoes in front of the door, so as not to wake anybody.',
     'sen',
@@ -314,17 +326,17 @@ async function friday1() {
       hana: spot('dorm', 'd', { do: 'lap', look: 'coat' }),
       coat: spot('dorm', 'door', { do: 'idle', look: 'toby' }),
     },
-    {},
+    { hold: { plate: PLATE } },
     CAM.dorm.wide,
   );
   await tell(
     'The light is on. All of them are sitting there. Between the mugs stands a plate, with another plate on top of it.',
   );
   await say('coat', 'Has something happened?', 'coat');
-  await say('ines', 'You were not home.', 'ines');
+  await say('ines', 'You were not home.', INES2);
   await tell(
     'She says it as if that were an answer. You look from one to the other. Nobody understands what you do not understand.',
-    ['ines', 'toby'],
+    CAM.dorm.wide,
   );
   await say('hana', 'I was not waiting. I was awake.~', 'hana');
   await tell(
@@ -504,7 +516,15 @@ async function stairs() {
   );
   await say('hana', 'I am not waiting for anybody. I am awake.', 'hana');
   await say('coat', 'I did not say anything.', 'coat');
-  await tell('She sits down on the edge of the bench, with her socks together, like somebody on a train.', 'hana');
+  await kitchen(
+    {
+      hana: spot('dorm', 'c', { do: 'lap', look: 'coat' }),
+      coat: spot('dorm', 'b', { do: 'lap', look: 'hana' }),
+    },
+    {},
+    CAM.dorm.wide,
+  );
+  await tell('She sits down on the edge of a chair, with her socks together, like somebody on a train.');
   await say(
     'hana',
     'At home I was in a team of twelve. In the spring they sent round the new list, by telephone, while we were on the bus. It came to all of us at once. I had put mine in my bag.',
@@ -515,14 +535,14 @@ async function stairs() {
     'So they had all read it. They watched me look for my telephone. Somebody put down his sandwich.',
     'hana',
   );
-  await tell('She tells it without any colour in her voice, like something that she has weighed.', ['hana', 'coat']);
+  await tell('She tells it without any colour in her voice, like something that she has weighed.', CAM.dorm.wide);
   if (
     await pick(
       [
-        ['What should they have done?', null, 1],
-        ["And now you want Toby's place.", null, 0],
+        ['"What should they have done?"', null, 1],
+        ['"And now you want Toby\'s place."', 'It is not kind. It is true.', 0],
       ],
-      ['coat', 'hana'],
+      CAM.dorm.wide,
     )
   )
     await say('hana', 'Said it to my face. In the morning, when I could still have shouted.', 'hana');
@@ -542,11 +562,11 @@ async function stairs() {
 async function wash() {
   await kitchen(
     {
-      ines: { x: 0.55, z: -1.45, turn: 0.6, do: 'idle', look: 'coat' },
+      ines: { x: 0.45, z: -1.35, turn: 1.2, do: 'idle', look: 'coat' },
       coat: spot('dorm', 'sink', { turn: -1.2, do: 'study', look: 'ines' }),
     },
     {},
-    ['ines', 'coat'],
+    DISHES,
   );
   await say('ines', 'Do you want to know what gives you away?', 'ines');
   await say('coat', 'No.', 'coat');
@@ -557,7 +577,7 @@ async function wash() {
     'I do not ask who should be standing in it. But for one second you are not there, and that is when I would serve. If I have seen it, Grant Ellery has seen it.',
     'ines',
   );
-  await say('coat', 'What do I do about it?', 'coat');
+  await say('coat', 'What do I do about it?', DISHES);
   await say('ines', 'Look, if you have to. But let them serve first.', 'ines');
   learn('timing', 0.5);
   learn('stamina', 0.3);
@@ -625,11 +645,11 @@ async function library() {
       coat: spot('office', 'me', { do: 'pockets', look: 'leila' }),
     },
     { night: true },
-    ['leila', 'coat'],
+    CAM.office.wide,
   );
   await say(
     'leila',
-    'Sit down. No, really, sit down, I need somebody in the chair. I have an examination tomorrow. I have to tell a man that it is bad news. He is an actor. He has done it nine times this week.',
+    'Stand there. No, really, stand there, I need somebody to say it to. I have an examination tomorrow. I have to tell a man that it is bad news. He is an actor. He has done it nine times this week.',
     'leila',
   );
   await tell(
@@ -644,8 +664,8 @@ async function library() {
     'leila',
   );
   await tell(
-    'She tries it on you. "It is bad news," she says. "You are not going to get better." Then she is quiet. It is very hard to sit in that chair, and it was only a card.',
-    ['leila', 'coat'],
+    'She tries it on you. "It is bad news," she says. "You are not going to get better." Then she is quiet. It is very hard to go on standing there, and it was only a card.',
+    CAM.office.wide,
   );
   await say('leila', 'Too fast?', 'leila');
   await say('coat', 'No.', 'coat');
@@ -679,8 +699,8 @@ async function grant() {
   );
   const v = await pick(
     [
-      ['No.', 'It is a complete sentence.', 0],
-      ['Who would I be instead of?', 'He has a pair already.', 1],
+      ['"No."', 'It is a complete sentence.', 0],
+      ['"Who would I be instead of?"', 'He has a partner already.', 1],
     ],
     ['coat', 'grant'],
   );
@@ -780,7 +800,7 @@ async function monday2() {
     }),
   });
   await on('toby', { do: 'hold' }, { do: r.won ? 'tired' : 'worn', racket: true });
-  await tell(`${score(r)}. He is lying on the floor by the end, and he is still laughing.`, ['sen', 'toby']);
+  await tell(`${score(r)}. He was lying on the floor by the end. He is still laughing.`, ['sen', 'toby']);
   await say(
     'toby',
     'You know what is funny? You do it with your face as well now. I look at you, and I have no idea.',
@@ -847,10 +867,10 @@ async function wednesday2() {
   await kitchen(
     {
       ines: spot('dorm', 'b', { do: 'study', look: [-0.3, 0.8, 0.5] }),
-      coat: spot('dorm', 'door', { do: 'idle', look: 'ines' }),
+      coat: spot('dorm', 'c', { do: 'lap', look: 'ines' }),
     },
     {},
-    ['ines', 'coat'],
+    CAM.dorm.wide,
   );
   await tell('Ines keeps the numbers of the season in the drawer with the tea towels. Tonight the drawer is open.');
   await say(
@@ -887,7 +907,7 @@ async function friday2() {
     {
       hill: { x: 0.9, z: -9.4, turn: -PI / 2, do: 'hold', racket: true, look: 'sen' },
       sen: { x: -0.9, z: -9.4, turn: PI / 2, do: 'hold', racket: true, look: 'hill' },
-      grant: { x: 2.6, z: -10.8, turn: -1, do: 'behind', look: 'sen' },
+      grant: { x: 2.5, z: -9.9, turn: -1.3, do: 'behind', look: 'sen' },
     },
     { ...HALL, crowd: 0.45 },
     ['sen', 'hill'],
@@ -929,7 +949,7 @@ async function friday2() {
     {
       toby: { x: 0.8, z: -9.4, turn: -PI / 2, do: 'tired', racket: true, look: 'sen' },
       sen: { x: -0.8, z: -9.4, turn: PI / 2, do: 'hold', racket: true, look: 'toby' },
-      grant: { x: 3, z: -10.9, turn: -1.1, do: 'shoulder', racket: true, look: 'toby' },
+      grant: { x: 1.9, z: -11, turn: -0.9, do: 'shoulder', racket: true, look: 'toby' },
     },
     { ...HALL, crowd: 0.5 },
     'toby',
@@ -945,9 +965,9 @@ async function friday2() {
   );
   const v = await pick(
     [
-      ['He is my partner.', null, 'partner'],
-      ['He makes the tea.', 'It would get a laugh.', 'tea'],
-      ['(Take the towel. Go on court.)', 'The answer is a match.', 'court'],
+      ['"He is my partner."', 'Toby hears it. So does everybody else.', 'partner'],
+      ['"He makes the tea."', 'It would get a laugh. Toby is standing next to you.', 'tea'],
+      ['(Take the towel. Go on court.)', 'You answer with the match. Toby hears that you have said nothing.', 'court'],
     ],
     ['sen', 'toby'],
   );
@@ -1012,15 +1032,24 @@ async function bus(v, r) {
     'The bus home. Everybody is asleep, or is being kind. Toby is sitting next to you with the towel on his knees.',
   );
   move('toby', { look: 'coat' });
+  await say(
+    'toby',
+    {
+      partner: 'You said that I am your partner. In front of all those chins.',
+      tea: 'The one about the tea was funny. I would have laughed louder if it had been about somebody else.',
+      court: 'You did not say anything to him, about me. That is all right. I did not know what to say, either.',
+    }[v],
+    'toby',
+  );
   await say('toby', 'Sen. Am I good enough?', 'toby');
   if (w.cards) await tell('Two. Say it in the first sentence.', 'coat');
   const q = await pick(
     [
-      ['No.', 'He has asked you.', 'now'],
-      ['You leave me five points.', 'It is a fact. He can do the rest himself.', 'after'],
-      ['Yes.', 'He would sleep.', 'never'],
+      ['"No."', 'It is true, and he has asked you.', 'now'],
+      ['"You leave me five points."', 'It is a fact. Then he has to say the rest himself.', 'after'],
+      ['"Yes."', 'It is not true. He would sleep.', 'never'],
     ],
-    ['coat', 'toby'],
+    [110, 1.5, 2.3, 110, 1.1, -1, 40],
   );
   reckon('3good', q);
   if (q === 'now') {
@@ -1037,7 +1066,7 @@ async function bus(v, r) {
     like('toby', 2);
   } else if (q === 'after') {
     await say('toby', 'Yes. I know. I count as well. I was hoping that you did not.', 'toby');
-    await tell('He looks out of the window. There is nothing in it but the two of you.', ['coat', 'toby']);
+    await tell('He looks out of the window. There is nothing in it but the two of you.', CAM.bus.wide);
   } else {
     await tell('He looks at your face for a long time. It is the face that Ines has taught you.', 'coat');
     await say('toby', 'Good. Then I will tell my dad to sit at the front.', 'toby');
@@ -1060,7 +1089,7 @@ async function saturday2() {
       toby: spot('dorm', 'sink', { do: 'idle', look: 'coat' }),
       coat: spot('dorm', 'b', { do: 'lap', turn: 0.5, look: 'toby' }),
     },
-    { night: false },
+    { night: false, day: true },
     CAM.dorm.wide,
   );
   await tell(
@@ -1132,7 +1161,7 @@ async function monday3() {
   await tell(`${score(r)}. Neither of you says what it means.`);
   await kitchen(
     { toby: spot('dorm', 'c', { do: 'study', look: 'coat' }), coat: spot('dorm', 'b', { do: 'lap', look: 'toby' }) },
-    {},
+    { hold: { cloth: 'toby' } },
     'toby',
   );
   await tell('In the kitchen Toby is sewing a button on a white shirt. It is not one of his.');
@@ -1161,10 +1190,14 @@ async function wednesday3() {
     [
       [
         'Write WEISS.',
-        `She leaves you eleven. You would be playing with a lead, for the first time this year.`,
+        'Hana plays. She leaves you eleven, and you would win. Toby is out, two days before his father comes to see him.',
         'dropped',
       ],
-      ['Write REED.', 'He leaves you five. His father has bought a tie.', 'kept'],
+      [
+        'Write REED.',
+        'Toby plays. He leaves you five, and you may lose the league. Hana has waited since August for nothing.',
+        'kept',
+      ],
     ],
     'coat',
   );
@@ -1185,8 +1218,8 @@ async function dropped() {
   await tell('Five letters. You blow on it until it is dry.', 'coat');
   const v = await pick(
     [
-      ['Call him down.', 'Now. You can hear the iron.', 'now'],
-      ['Pin it to the wall.', 'He will read it at breakfast. So will everybody else.', 'after'],
+      ['Call him down, and tell him.', 'Now, and to his face. He is upstairs, ironing.', 'now'],
+      ['Pin it to the wall, and go to bed.', 'He will read it at breakfast, with everybody watching.', 'after'],
     ],
     'coat',
   );
@@ -1198,11 +1231,11 @@ async function dropped() {
     );
     await kitchen(
       {
-        toby: spot('dorm', 'door', { do: 'idle', look: 'coat' }),
+        toby: spot('dorm', 'door', { do: 'carry', look: 'coat' }),
         coat: spot('dorm', 'sink', { turn: -1.4, do: 'idle', look: 'toby' }),
       },
-      { score: null },
-      ['coat', 'toby'],
+      { hold: { cloth: 'toby' }, score: null },
+      CAM.dorm.wide,
     );
     await say('coat', 'I have written Hana.', 'coat');
     if (w.cards) await tell('Then you are quiet. It is the hardest of the three.', 'coat');
@@ -1211,7 +1244,9 @@ async function dropped() {
       'toby',
     );
     await say('toby', 'Yes. I would have done the same. No. I would not have. But I know why.', 'toby');
-    await say('toby', 'He will come anyway, you know. He has told them at work.', 'toby');
+    if (w.truth['3good'] === 'never') await say('toby', 'On the bus you said yes.', 'toby');
+    if (w.truth['3good'] === 'now') await say('toby', 'You told me on the bus. So I have had some time.', 'toby');
+    await say('toby', 'My dad will come anyway, you know. He has told them at work.', 'toby');
     await tell(
       'He looks at his telephone. Then he looks at you, and you can see that he is not going to ask you to stay while he does it.',
       'toby',
@@ -1252,14 +1287,16 @@ async function dropped() {
         coat: spot('dorm', 'door', { do: 'idle', look: 'hana' }),
         toby: spot('dorm', 'sink', { turn: PI, do: 'idle', look: [1.2, 1.3, -2.4] }),
       },
-      { night: false, score: null },
+      { night: false, day: true, score: null },
       CAM.dorm.wide,
     );
     await tell(
       'In the morning everybody is sitting there. Nobody is eating. Toby has his back to them, and is making tea. Somebody has put down his toast.',
     );
-    await say('hana', 'You did it the way they did it to me.', 'hana');
-    await tell('She has the place that she wanted. She looks at the sheet as if it had her old name on it.', 'hana');
+    await say('hana', 'You did it the way they did it to me.', INES);
+    await tell('She has the place that she wanted. She looks at the sheet as if it had her old name on it.', INES);
+    if (w.truth['3good'] === 'never')
+      await tell('On the bus he asked you if he was good enough. "Yes," you said. He has not forgotten it.', 'coat');
     await say('toby', 'Milk?', 'toby');
     await tell('He asks you that every morning. This morning he does not look round.', 'toby');
     like('toby', -4);
@@ -1285,10 +1322,10 @@ async function kept() {
   await say('hana', 'May I know why?', 'hana');
   const v = await pick(
     [
-      ['You are better than he is. I want to play with him.', 'It is the truth, and it is no help to her.', 'now'],
-      ['He has been here for longer.', 'It is a reason. It is not yours.', 'after'],
+      ['"You are better than he is. I want to play with him."', 'It is the truth, and it is no help to her.', 'now'],
+      ['"He has been here for longer."', 'It sounds fair. It is not your reason.', 'after'],
     ],
-    ['coat', 'hana'],
+    CAM.dorm.wide,
   );
   reckon('3hana', v);
   if (v === 'now') {
@@ -1319,14 +1356,14 @@ async function kept() {
   );
   const q = await pick(
     [
-      ['Yes. Until ten minutes ago.', null, 'now'],
-      ['No.', 'He would play better.', 'never'],
+      ['"Yes. Until ten minutes ago."', 'It is the truth, two days before he plays.', 'now'],
+      ['"No."', 'It is not true. He would sleep well.', 'never'],
     ],
     ['coat', 'toby'],
   );
   reckon('3toby', q);
   if (q === 'now')
-    (await tell('He sits down on the step. Then he laughs, once, at nothing.', 'toby'),
+    (await tell('He leans back against the door. Then he laughs, once, at nothing.', 'toby'),
       await say('toby', 'All right. Then I will play it like somebody who was a question.', 'toby'),
       like('toby', 2));
   else (await say('toby', 'Good. Because I have told my dad which chair.', 'toby'), like('toby', 1));
@@ -1347,9 +1384,9 @@ async function friday3() {
   await open(
     'hall',
     {
-      ines: { x: 0, z: -10.9, turn: 0, do: 'cross', look: 'sen' },
-      sen: { x: -1.2, z: -9.3, turn: PI - 0.6, do: 'hold', racket: true, look: 'ines' },
-      [mate]: { x: 1.1, z: -9.4, turn: PI + 0.5, do: 'hold', racket: true, look: 'ines' },
+      ines: { x: 0, z: -9.9, turn: 0, do: 'cross', look: 'sen' },
+      sen: { x: -1.2, z: -8.5, turn: PI - 0.7, do: 'hold', racket: true, look: 'ines' },
+      [mate]: { x: 1.1, z: -8.6, turn: PI + 0.6, do: 'hold', racket: true, look: 'ines' },
     },
     { ...HALL, crowd: 0.7, score: 'tense' },
     'ines',
@@ -1381,19 +1418,24 @@ async function friday3() {
     {
       [mate]: { x: 0.8, z: -9.4, turn: -PI / 2, do: hana ? 'hold' : 'tired', racket: true, look: 'sen' },
       sen: { x: -0.8, z: -9.4, turn: PI / 2, do: 'hold', racket: true, look: mate },
-      ines: { x: -2.6, z: -10.8, turn: 1.1, do: 'pray', look: mate },
+      ines: { x: -2.9, z: -9.9, turn: 1.3, do: 'pray', look: mate },
+      ...(hana && { toby: { x: 2.5, z: -9.9, turn: -1.3, do: 'pockets', look: 'sen' } }),
     },
     { ...HALL, crowd: 0.7, score: 'tense' },
     ['sen', mate],
   );
   if (hana) {
+    move('hana', { x: 0.4, do: 'shake' });
+    move('sen', { x: -0.4, do: 'shake' });
     await tell(
       `Two all, and the chain. Hana plays the first half as you would lay a table. Eleven-${word(s[1])}. She holds out her hand, dry, and you take it.`,
     );
+    move('hana', { x: 0.8, do: 'hold' });
+    move('sen', { x: -0.8, do: 'hold' });
     await tell('You have never stepped on with a lead. There is so much room in it.', 'sen');
     await tell(
-      'Toby has come on the bus. He is standing behind the barrier with eleven bottles of water, and he has loosened all the tops.',
-      'ines',
+      'Toby has come on the bus. He has brought eleven bottles of water, and he has loosened all the tops.',
+      'toby',
     );
   } else {
     await tell(
@@ -1452,11 +1494,18 @@ async function friday3() {
 }
 // The price, if you wrote WEISS.
 async function cupNight(r) {
+  if (!r.won)
+    await open(
+      'locker',
+      { coat: spot('locker', 'left', { do: 'head', look: [-0.3, 0.2, 0.4] }) },
+      { night: true, score: null },
+      CAM.locker.wide,
+    );
   await tell(
     r.won
       ? 'They lift Ines up. They lift you up as well. From up there you can see the third row. The chair in the middle has been folded, and the jacket is gone.'
       : 'You sit in the changing room with the lead that you had. When you come out the third row is empty.',
-    'sen',
+    r.won ? 'sen' : CAM.locker.wide,
   );
   await open(
     'street',
@@ -1467,12 +1516,16 @@ async function cupNight(r) {
   await tell(
     `Ten to one. You have walked home${r.won ? ', with the cup in a plastic bag' : ''}. Mill Street, number eleven. You know from the corner that something is wrong, and it takes you as far as the door to see what it is. The window is dark.`,
   );
-  await kitchen({ coat: spot('dorm', 'door', { do: 'idle', look: [0.3, 0.8, 0.3] }) }, { score: null }, CAM.dorm.wide);
+  await kitchen(
+    { coat: spot('dorm', 'door', { do: 'idle', look: [0.3, 0.8, 0.3] }) },
+    { score: null, hold: { mug: [0.32, 0.83, 0.36, 0] } },
+    CAM.dorm.wide,
+  );
   await tell('Nobody. The chairs have been pushed in. Eleven mugs are hanging on their hooks.');
   sound.clunk();
   await tell(
     'The twelfth is standing on the table. SEN, in red. It is full to the brim, and there is a skin on it. It has been cold for hours.',
-    'coat',
+    [0.1, 1.25, 1.5, 0.3, 0.84, 0.36, 30],
   );
   await tell('He made it before the bus left. He makes tea for everybody.', 'coat', { near: 0.85 });
   await rest(1400);
@@ -1504,7 +1557,7 @@ async function dadNight(r) {
   like('toby', 2);
   await kitchen(
     { ines: spot('dorm', 'c', { do: 'lap', look: 'coat' }), coat: spot('dorm', 'door', { do: 'idle', look: 'ines' }) },
-    { score: null },
+    { score: null, hold: { plate: [-0.32, 0.79, 0.52, 0] } },
     CAM.dorm.wide,
   );
   await tell(
@@ -1518,6 +1571,13 @@ async function dadNight(r) {
   await say(
     'ines',
     'Kingsmere has a place in the first pair. She told me herself, straight out, with the door open. She took the bus that you came on.',
+    'ines',
+  );
+  await say(
+    'ines',
+    w.truth['3hana'] === 'now'
+      ? 'I am to tell you that you were the first one who has said it to her face. She said that it helps with the packing.'
+      : 'She said, he told me that Toby had been here for longer. She said it quite politely, twice.',
     'ines',
   );
   await tell(
@@ -1535,7 +1595,11 @@ async function dadNight(r) {
       'ines',
     );
   }
-  await tell("You take out Coach's book, and write: Hana Weiss.", 'coat', { near: 0.85 });
+  await tell(
+    `You take out Coach's book, and write: Hana Weiss.${w.book.includes('Hana Weiss') ? ' It is the second time. This time there is no score.' : ' There is no score behind it.'}`,
+    'coat',
+    { near: 0.85 },
+  );
   write('Hana Weiss');
   note(
     'The final',
@@ -1556,8 +1620,8 @@ async function saturday3() {
       toby: spot('dorm', 'sink', { do: 'idle', look: 'coat' }),
       coat: spot('dorm', 'b', { do: 'lap', turn: 0.5, look: 'toby' }),
     },
-    { night: false },
-    ['coat', 'toby'],
+    { night: false, day: true },
+    CAM.dorm.wide,
   );
   if (d) {
     await say('toby', 'Good morning, Sen.', 'toby');

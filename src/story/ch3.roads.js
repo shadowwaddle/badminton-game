@@ -1,13 +1,14 @@
 // The three roads: weeks one to three of chapter 3. Here: the last evening at home, the choice, and what the roads have in common.
 // The roads themselves are in ch3.clan.js, ch3.castle.js and ch3.ronin.js. Each is a film of its own.
 // What they share: Coach's empty score book (w.book). "Write down who beats you." What stands in it on the last page is the price.
-import { w, say, tell, open, day, move, atTable, sound, pick, rest, paper, two as face } from './kit.js';
+import { w, say, tell, open, day, move, hold, offer, atTable, sound, pick, rest, paper, two as face } from './kit.js';
 import { note, like, reckon, did, play, saw } from './year.js';
 import { FOES } from './foes.js';
 import { remark, closer } from './growth.js';
 import { free } from './free.js';
 import { spot, CAM } from './places.names.js';
 import { HOME } from './ch3.night.js';
+import { hour } from './ch3.home.js';
 import { clan } from './ch3.clan.js';
 import { castle } from './ch3.castle.js';
 import { ronin } from './ch3.ronin.js';
@@ -91,14 +92,15 @@ async function kitchen() {
   await offers();
   await packing();
 }
+const PHOTO = [-0.1, 1.68, 0.2, 0.35, 1.68, -2.17, 30]; // the photo that hangs with its face to the wall
 async function box() {
   await open(
     'care',
     {
       coach: spot('care', 'coach', { do: 'lap', look: 'coat' }),
-      coat: spot('care', 'stand', { do: 'worn', look: 'coach' }),
+      coat: spot('care', 'stand', { do: 'idle', look: 'coach' }),
     },
-    { score: 'grief' },
+    { score: 'grief', hold: { box: 'coat' } },
     CAM.care.wide,
   );
   await tell(
@@ -108,8 +110,10 @@ async function box() {
     'Now she has a window, a chair, a bed and a broom. You have carried up the box. It says CUPS on it, in her own handwriting.',
     CAM.care.window,
   );
+  hold('box', [1.45, 0.07, -0.98, 0.1]);
+  move('coat', { do: 'idle' });
   await say('coach', 'Under the bed. I do not want them looking at me.');
-  await tell('There is one photo in the room. It hangs with its face to the wall.', 'coat');
+  await tell('There is one photo in the room. It hangs with its face to the wall.', PHOTO);
   await say('coat', 'Why is it the wrong way round?');
   await say('coach', 'Damp.~');
   await say('coach', 'You are Arai.', 'coach');
@@ -133,7 +137,7 @@ async function box() {
       ],
       ['Somebody who is waiting for me.', 'It is also true.', 0],
     ],
-    ['coach', 'coat'],
+    CAM.care.wide,
   );
   reckon('3window', v ? 'now' : 'after');
   if (v) {
@@ -145,7 +149,7 @@ async function box() {
     await say('coach', 'Is she warmed up?', 'coach');
     await tell(
       'When you look down again, the car has gone once round the block. Now it is standing with its back to the window.',
-      'coat',
+      CAM.care.window,
     );
   } else {
     await say('coach', 'Then go. Nobody should have to sit in a car.', 'coach');
@@ -154,10 +158,12 @@ async function box() {
       CAM.care.window,
     );
   }
-  move('coach', { look: 'coat' });
+  move('coach', { look: [1.5, 1.4, 1.5] });
+  move('coat', spot('care', 'door', { do: 'pockets', look: 'coach' }));
+  move('coach', { look: 'coat', ...(v && { turn: 0.9 }) });
   await tell(
     'At the door she calls you back. She has taken something out of the drawer: a score book. It is the old kind, with a string in it, and every page is empty.',
-    'coat',
+    CAM.care.wide,
   );
   await say(
     'coach',
@@ -167,6 +173,9 @@ async function box() {
   w.book = [];
   note('Coach', 'She has a room with a window now. She gave you an empty score book. "Write down who beats you."');
 }
+// the two at the table, with whoever stands behind them
+const INES = [160.2, 1.45, 1.9, 159.2, 1.3, -0.4, 30],
+  DAD = [160.7, 1.45, 2, 160.9, 1.27, -0.4, 30];
 async function offers() {
   const spoke = w.fate.knee === 'spoke',
     sofa = !spoke && !fair(),
@@ -177,20 +186,20 @@ async function offers() {
       ines: atTable(-0.45, { do: 'lap', look: 'dad' }),
       dad: atTable(0.45, { look: 'ines' }),
       mum: { ...spot('home', 'sink'), do: 'idle', look: 'dad' },
-      coat: { x: 159.3, z: -0.9, turn: 1, do: 'pockets', look: [160, 1.2, 0.2] },
+      coat: { x: 158.85, z: -0.9, turn: 1, do: 'pockets', look: [160, 1.2, 0.2] },
     },
-    { night: true, score: 'warm' },
+    { night: true, score: 'warm', hold: { card: 'ines' } },
     CAM.home.wide,
   );
   await tell('There is a stranger on your chair. She has eaten your dinner, and she has won eleven dollars from Dad.');
-  await say('dad', 'She told me that she was going to cheat. She told me how. And I still did not see it!', 'dad');
-  await say('ines', 'When I touch my ear, I have nothing. He looks at the ear every time.', 'ines');
+  await say('dad', 'She told me that she was going to cheat. She told me how. And I still did not see it!', DAD);
+  await say('ines', 'When I touch my ear, I have nothing. He looks at the ear every time.', INES);
   await say('mum', 'She holds the last card with the wrong finger.', 'mum');
-  await tell('It goes quiet. The stranger looks at her own hand, and then at Mum, for longer than is polite.', [
-    'ines',
-    'mum',
-  ]);
-  await say('ines', 'Nobody has ever seen that. How did you see that?', 'ines');
+  await tell(
+    'It goes quiet. The stranger looks at her own hand, and then at Mum, for longer than is polite.',
+    CAM.home.wide,
+  );
+  await say('ines', 'Nobody has ever seen that. How did you see that?', INES);
   await say('mum', 'Gardening.', 'mum');
   await tell(
     w.fate.car === 'sorry'
@@ -278,20 +287,36 @@ async function offers() {
     'I have put a rail card in the drawer. All trains, second class, one year. In case you do not like any of it.',
     'dad',
   );
+  await tell(
+    `${letter ? 'Three roads' : 'Two roads'}, and all of them end in January, at the selection. The train goes at ten to six in the morning. They have stopped talking, and they are looking at you.`,
+    CAM.home.wide,
+  );
   const v = await pick(
     [
-      ['College, with Ines.', 'Eleven people, one kitchen. You would have a partner.', 'clan'],
-      letter && ['The Academy.', 'The best halls there are. They take your telephone at the door.', 'castle'],
-      ['Alone.', 'A bag, a rail card, and a hall where they play for money.', 'ronin'],
+      [
+        'Go to the college, with Ines.',
+        'A house with eleven others, and a partner. He pays for your mistakes, and you pay for his.',
+        'clan',
+      ],
+      letter && [
+        'Go to the Academy.',
+        'The best halls there are. They take your telephone, and nobody at home can reach you.',
+        'castle',
+      ],
+      [
+        'Go alone, to Harbour Hall.',
+        'They play for money there. Nobody tells you what to do. Nobody waits up.',
+        'ronin',
+      ],
     ],
     'coat',
   );
   w.fate.way = v;
   if (v === 'clan') {
     await say('ines', 'Good. Bring a mug. No, do not. Toby will want to do that.', 'ines');
-    await tell('She gives Dad his eleven dollars back. He counts them. There are twelve.', ['ines', 'dad']);
+    await tell('She gives Dad his eleven dollars back. He counts them. There are twelve.', CAM.home.table);
   } else if (v === 'castle') {
-    await tell('Ines puts her cards together. She is not offended. That would be easier.', 'ines');
+    await tell('Ines puts her cards together. She is not offended. That would be easier.', INES);
     await say(
       'ines',
       'They will make you very good. When you get there, ask them what the last one was called.',
@@ -307,10 +332,10 @@ async function packing() {
   await open(
     'home',
     {
-      mum: { x: 160.4, z: -1.1, turn: 0.1, do: 'study', racket: true, look: [160.5, 0.9, 0] },
+      mum: { x: 160.4, z: -1.1, turn: 0.1, do: 'carry', look: [160.5, 0.9, 0] },
       coat: { x: 159.2, z: -1.2, turn: 1.4, do: 'idle', look: 'mum' },
     },
-    { night: true, score: 'night' },
+    { night: true, score: 'night', hold: { cloth: 'mum' } },
     [159.8, 1.45, 2.1, 160.1, 1.15, -1, 40],
   );
   await tell(
@@ -324,6 +349,9 @@ async function packing() {
         : 'She does not look up. Since June the two of you have been polite to each other, like people in a lift.',
     'mum',
   );
+  hold('cloth', null);
+  offer('mum');
+  move('mum', { do: 'study' });
   await tell(
     table === 'press'
       ? 'The old racket is leaning against the chair. She has not put it on the table. She takes it by the handle to put it in.'
@@ -340,8 +368,19 @@ async function packing() {
   move('mum', { look: 'coat', turn: -1 });
   await say('coat', 'What was?');
   await say('mum', 'Nothing. I had smaller hands.', 'mum');
+  offer(null);
   move('mum', { do: 'idle' });
-  await tell('She pulls the zip. She goes round the corners twice, so that nothing can fall out.', ['mum', 'coat']);
+  await tell('She pulls the zip. She goes round the corners twice, so that nothing can fall out.', CAM.home.wide);
+  // who sat down there in the car
+  if (w.truth['3window'] === 'now') {
+    await say('mum', 'She stood up today. At the window.', 'mum');
+    await say('coat', 'I told her who you are. She asked if you were warmed up.');
+    await tell('Mum looks for the zip, although she has just closed it.', 'mum');
+  } else if (w.truth['3window']) {
+    await say('mum', 'She waved to me today. As one waves to a train.', 'mum');
+    await say('coat', 'I told her that somebody was waiting for me.');
+    await say('mum', 'Yes. That is what I was doing.', 'mum');
+  }
   if (w.fate.way === 'castle')
     await say('mum', 'They will take your telephone. I will ring anyway. Then it has rung.', 'mum');
   else if (w.fate.way === 'clan')
@@ -360,7 +399,7 @@ async function packing() {
 
 // ---- a Saturday: home, or not
 const ready = () => HOME.some(v => (v.again || !did(v.id)) && (!v.if || v.if(0)));
-// line: what he sees on the way. stay: [words, small print, async () => {...}]
+// line: what he sees on the way, or [on the way, in his street]. stay: [words, small print, async () => {...}]
 export async function saturday({ go, line, stay, cam, slots = 2 }) {
   const v = ready()
     ? await pick(
@@ -379,12 +418,23 @@ export async function home(line, slots = 2) {
     await open(
       'train',
       { coat: spot('train', 'me', { do: 'lap', look: [0.4, 1.2, -1.4] }) },
-      { score: 'road' },
+      { night: false, score: 'road' },
       CAM.train.window,
     );
-    await tell(line);
+    const [way, there] = [].concat(line);
+    await tell(way);
+    if (there) {
+      await open(
+        'street',
+        { coat: spot('street', 'me', { turn: 1.9, do: 'phone', look: [1, 1.3, -1.25] }) },
+        { night: true },
+        CAM.street.wide,
+      );
+      await tell(there);
+    }
   }
   if (!ready()) return;
+  const evening = Array.isArray(line); // he comes at ten past six
   await free({
     slots,
     list: [...HOME],
@@ -397,17 +447,19 @@ export async function home(line, slots = 2) {
       },
     ],
     scene: async slot => {
+      hour.late = evening || slot > 0;
       await open(
         'street',
         { coat: spot('street', 'me', { turn: 1.9, do: 'pockets', look: [1, 1.3, -1.25] }) },
-        { night: slot > 0 },
+        { night: hour.late, day: !hour.late },
         CAM.street.wide,
       );
       return slot
-        ? 'It has got dark. The last train goes at ten. There is time for one more thing.'
+        ? `${evening ? 'It is nearly nine' : 'It has got dark'}. The last train goes at ten. There is time for one more thing.`
         : 'Your own street. Everything in it is a little smaller, and it has not noticed that you were away.';
     },
   });
+  hour.late = false;
 }
 
 // ---- the frame

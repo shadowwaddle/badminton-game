@@ -107,6 +107,46 @@ export const MAKE = {
   medal: { how: 'one', up: 0.02, make: () => all(can(0.034, 0.034, 0.007, 0xd3a83f).rotateX(Math.PI / 2), box(0.024, 0.13, 0.003, 0x37568a, -0.014, 0.09, 0), box(0.024, 0.13, 0.003, 0xb03b3b, 0.014, 0.09, 0)) },
   spoon: { how: 'one', up: 0.04, make: () => { const b = ball(0.017, silver, 0, 0.07, 0); b.scale.z = 0.5; return all(b, box(0.007, 0.12, 0.004, silver)); } },
   chalk: { how: 'one', up: 0.03, make: () => all(can(0.006, 0.006, 0.06, 0xf5f5f0)) },
+  // a pocket chess set, open, in the middle of a game
+  chess: {
+    how: 'both', up: 0.03, on: 0.07,
+    make: () => {
+      const g = all(box(0.23, 0.014, 0.23, 0x5a3b26));
+      for (let i = 0; i < 64; i++) g.add(box(0.025, 0.004, 0.025, (i + (i >> 3)) % 2 ? 0x8a5f3c : 0xe6d3ae, ((i % 8) - 3.5) * 0.026, 0.008, ((i >> 3) - 3.5) * 0.026));
+      for (const [x, z, k, c] of [[0, 0, 2, 0], [3, 0, 3, 0], [4, 0, 4, 0], [7, 0, 2, 0], [1, 1, 1, 0], [2, 1, 1, 0], [5, 1, 1, 0], [6, 1, 1, 0], [3, 3, 1, 0], [5, 2, 2, 0], [0, 7, 2, 1], [4, 7, 4, 1], [7, 7, 2, 1], [0, 6, 1, 1], [1, 6, 1, 1], [5, 6, 1, 1], [6, 6, 1, 1], [4, 4, 1, 1], [2, 5, 3, 1]]) g.add(can(0.0095, 0.004, 0.014 + k * 0.006, c ? 0xf1e8d2 : 0x2a211c, 0.017 + k * 0.003).translateX((x - 3.5) * 0.026).translateZ((z - 3.5) * 0.026));
+      return g;
+    },
+  },
+  // for a place in the room: two of them, leaning back against whatever is behind; a splint round a shin, upright; a flag on the floor
+  crutches: {
+    how: 'one',
+    make: () => {
+      const g = new THREE.Group();
+      for (const s of [-1, 1]) {
+        const c = all(can(0.011, 0.011, 0.9, silver, 0.48), can(0.017, 0.02, 0.05, 0x23262d, 0.025), box(0.025, 0.025, 0.12, 0x23262d, 0, 0.74, 0.05), can(0.05, 0.045, 0.05, 0x23262d, 0.95, { side: THREE.DoubleSide }));
+        (c.position.set(s * 0.08, 0, 0.16 + s * 0.012), c.rotation.set(-0.17, s * 0.2, s * 0.05), g.add(c));
+      }
+      return g;
+    },
+  },
+  splint: {
+    how: 'one',
+    make: () => {
+      const ring = (r, R, h, c, y) => new THREE.Mesh(new THREE.CylinderGeometry(R, r, h, 18, 1, true).translate(0, y, 0), mat(c, { side: THREE.DoubleSide }));
+      return all(ring(0.05, 0.062, 0.3, 0x3c4a63, 0), ...[-0.11, -0.02, 0.07].map(y => ring(0.0575 + y * 0.04, 0.0585 + y * 0.04, 0.03, 0xdfe3e8, y)));
+    },
+  },
+  flag: {
+    how: 'both', up: 0.01,
+    make: () => {
+      const m = sheet(0.62, 0.4, (g, w, h) => {
+        ((g.fillStyle = '#efe9da'), g.fillRect(0, 0, w, h), (g.fillStyle = '#25406f'), g.fillRect(0, h * 0.78, w, h * 0.22));
+        ((g.fillStyle = '#25406f'), (g.font = `700 ${h * 0.5}px Georgia, serif`), (g.textAlign = 'center'), (g.textBaseline = 'middle'));
+        g.fillText('NAIR', w / 2, h * 0.4);
+      }, true);
+      return all(m);
+    },
+  },
   shuttle: { how: 'one', up: 0.05, make: () => all(ball(0.013, 0xf3efe2, 0, -0.03, 0), new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.012, 0.06, 16, 1, true).translate(0, 0.005, 0), mat(0xf8f8f4, { side: THREE.DoubleSide }))) },
   tube: { how: 'one', up: 0.0, make: () => all(can(0.035, 0.035, 0.38, 0x2f6b57), can(0.036, 0.036, 0.02, silver, 0.19)) },
 }; // prettier-ignore

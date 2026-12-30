@@ -102,30 +102,36 @@ async function pact() {
   await say('priya', "One rule. It doesn't touch the floor. Twenty in a row, then we go home.");
   await say('sen', 'And if we get nineteen?');
   await say('priya', 'Then it was zero.~');
-  const ok = await rally(20, w.stats);
+  const ok = await rally(20, w.stats),
+    floor = [0.05, 1.5, -5.9, 0.05, 0.98, -9.4, 36];
   await open(
     'hall',
     {
-      sen: { x: -0.35, z: -9.4, turn: 0.3, do: 'worn', look: 'priya' },
-      priya: { x: 0.55, z: -9.3, turn: -0.5, do: 'idle', look: [0, 1.6, 0] },
+      sen: { x: -0.45, z: -9.4, turn: 0.3, do: 'knees', look: [-0.3, 2.2, -6.4] },
+      priya: { x: 0.55, z: -9.3, turn: -0.5, do: 'knees', look: [0.2, 2.2, -6.4] },
     },
     { night: true },
-    ['sen', 'priya'],
-    { side: -1 },
+    floor,
   );
   await tell(
     ok
-      ? 'You did it. You both lie down on the court and look at the lamps.'
-      : "You never get there. At nine o'clock she lies down on the court, and you lie down too.",
+      ? 'You did it. You both let yourselves drop where you are, and look up at the lamps.'
+      : "You never get there. At nine o'clock she sits down on the court and looks at the lamps, and you sit down too.",
   );
   await say('priya', "I'm going to go all the way, you know. I'm not being funny.");
   await say('priya', 'Both of us. All the way, or neither. Spit on it.');
-  const shake = await ask(['(Spit. Shake.)', "That's a long way."], ['sen', 'priya']);
+  const shake = await ask(['(Spit. Shake.)', "That's a long way."], floor);
   if (shake) (await say('sen', "That's a long way."), await say('priya', 'So we start now.'));
-  await tell('Her hand is disgusting. So is yours. It is the kind of thing you say when you are fourteen.', [
-    'sen',
-    'priya',
-  ]);
+  await open(
+    'hall',
+    {
+      sen: { x: -0.33, z: -9.5, turn: PI / 2, do: 'shake', look: 'priya' },
+      priya: { x: 0.33, z: -9.5, turn: -PI / 2, do: 'shake', look: 'sen' },
+    },
+    { night: true },
+    ['sen', 'priya'],
+  );
+  await tell('Her hand is disgusting. So is yours. It is the kind of thing you say when you are fourteen.');
   learn('control', 1.4);
   learn('stamina', 1.5);
   like('priya', 1);
@@ -511,10 +517,18 @@ async function bet() {
   );
 }
 async function chess() {
-  await two('owen', {}, { do: 'shoulder', racket: true }, { night: true }, 'owen');
+  await two(
+    'owen',
+    {},
+    { do: 'both' },
+    { night: true, hold: { chess: 'owen' } },
+    [-0.45, 1.55, -7.6, 0.6, 1.3, -9.6, 38],
+  );
   await say('owen', 'Do you ever want to be bad at this? Only for a day. To see what it is like.');
   await say('sen', 'I was bad at it on Monday.');
   await say('owen', 'No. You lost. That is not the same thing.');
+  hold('chess', null);
+  move('owen', { do: 'hold', racket: true });
   await tell(
     'You play until the caretaker coughs. He laughs every time he loses a point. You try it once. It feels strange.',
     ['sen', 'owen'],
@@ -1043,9 +1057,9 @@ export async function cupboard() {
 const EDGE = {
   film: 'Through the side door you see a light sliding along a wall, and somebody in a bathrobe who is not you.',
   tapes:
-    'Jo is sitting on the floor in front of the trophy cupboard. She holds up two fingers, and then one. You do not know what she is counting.',
+    'Jo is kneeling on the floor in front of the trophy cupboard. She holds up two fingers, and then one. You do not know what she is counting.',
   pact: 'Priya is keeping a shuttle in the air by herself. She is talking to it.',
-  knee: 'Priya sits on the steps in the dark with something frozen on her leg. When she sees you she stands up at once.',
+  knee: 'Priya is standing in a dark corner with something frozen in her hand. When she sees you she puts it behind her back.',
   passed: 'Priya is taping a racket that does not need tape. She does not look up.',
   broom: 'Coach is sweeping a floor that is already clean. She is telling it something.',
   heater: 'Coach is standing in front of an empty piece of wall with her hands out, as if it were warm.',
@@ -1061,11 +1075,69 @@ const EDGE = {
     'Dana has just beaten Greta, three-nothing. Greta is telling her something, very quietly, and Dana has not written it down.',
   tjo: 'Jo is showing Owen something on her phone. When she sees you she turns it over.',
   tfemi:
-    'Femi has lost to Aoife. Whatever he had to say, they are both sitting on the floor now, and she has her arm around him.',
-  jnico: 'There is a basket of shuttles on your side of the net. Nico is sitting next to it. He looks at the clock.',
+    'Femi has lost to Aoife. Whatever he had to say, they are both down on the floor now, and she is the one who is talking.',
+  jnico: 'There is a basket of shuttles on your side of the net. Nico is standing next to it. He looks at the clock.',
   jmilo: 'There is a bang from the hall, and then a small one. "I AM FINE," says Milo to nobody.',
   jpriya: 'Priya jumps, and lands, and is already running, and there is nobody there to see it.',
   bhpriya: 'Priya is running backwards in the dark. She waves without turning round.',
+};
+// Who is seen in it, a little way off: [people, what they hold, camera]
+const FAR = [-0.6, 1.5, -5.6, 0.3, 1.1, -10.6, 34];
+const alone = (id, a, hold, cam = FAR) => [{ [id]: { x: 0.4, z: -10.4, turn: -0.6, ...a } }, hold, cam];
+const GLIMPSE = {
+  film: [
+    {
+      owen: { x: 1.3, z: -10.9, turn: -0.9, do: 'hold', racket: true, look: 'jo' },
+      jo: { x: -0.6, z: -10, turn: 1.8, do: 'film', look: 'owen' },
+    },
+    { phone: 'jo' },
+    FAR,
+  ],
+  tapes: alone(
+    'jo',
+    { x: -2.6, z: -11.2, turn: -2.6, do: 'knees', look: [-3.3, 1.2, -12.3] },
+    null,
+    [-0.6, 1.5, -6.6, -2.4, 1.1, -11.6, 36],
+  ),
+  pact: alone('priya', { do: 'give', look: [-0.6, 1.9, -8.4] }, { shuttle: 'priya' }),
+  knee: alone('priya', { do: 'hold', look: [-0.6, 1.3, -8] }, { peas: 'priya' }),
+  passed: alone('priya', { do: 'study', look: 'racket' }, { tape: 'priya' }),
+  broom: alone('coach', { do: 'sweep', look: [0, 0.1, -9.6] }, { broom: 'coach' }),
+  heater: alone('coach', { x: -1.2, z: -11.3, turn: PI + 0.5, do: 'reach', look: [-1.4, 1.2, -12.4] }),
+  nicoalone: alone('nico', { do: 'hold', racket: true, look: [3, 1.5, -4], turn: 0.5 }),
+  exam: alone('dana', { do: 'study', look: 'book' }, { book: 'dana' }),
+  chess: alone('owen', { do: 'both', look: [0.1, 0.9, -9.4] }, { chess: 'owen' }),
+  bhcoach: alone('coach', { do: 'hold', racket: true, turn: -2.2, look: [-3, 1.6, -12] }),
+  bhnico: alone('nico', { do: 'hold', racket: true, look: [-2, 0.4, -7] }),
+  tnico: alone('nico', { do: 'hips', racket: true, look: [-3, 1.4, -6] }),
+  tdana: [
+    {
+      dana: { x: 0.7, z: -10.4, turn: -1.2, do: 'hold', racket: true, look: 'greta' },
+      greta: { x: -0.5, z: -10.5, turn: 1.2, do: 'talk', racket: true, look: 'dana' },
+    },
+    null,
+    FAR,
+  ],
+  tjo: [
+    {
+      jo: { x: 0.7, z: -10.4, turn: -1.1, do: 'phone', look: 'owen' },
+      owen: { x: -0.2, z: -10.6, turn: 1, do: 'pockets', look: 'jo' },
+    },
+    { phone: 'jo' },
+    FAR,
+  ],
+  tfemi: [
+    {
+      femi: { x: 0.8, z: -10.5, turn: -0.5, do: 'knees', look: [0.3, 0.3, -9.4] },
+      aoife: { x: 0, z: -10.6, turn: 0.7, do: 'knees', look: 'femi' },
+    },
+    null,
+    FAR,
+  ],
+  jnico: alone('nico', { do: 'cross', look: [-3, 2.4, -8] }),
+  jmilo: alone('milo', { do: 'hips', racket: true, look: [-0.4, 0.4, -9.4] }),
+  jpriya: alone('priya', { do: 'worn', racket: true }),
+  bhpriya: alone('priya', { do: 'reach', racket: true, look: [-4, 1.4, -4] }),
 };
 export async function edge(ids) {
   const seen = ids.map(id => next(id)[0]).filter(k => EDGE[k] && !w.done[`e${k}`]);
@@ -1073,5 +1145,7 @@ export async function edge(ids) {
   const k = seen[w.day % seen.length];
   w.done[`e${k}`] = w.day + 1;
   (w.edges ??= []).push(k);
-  await tell(EDGE[k], [0.2, 1.5, -4.6, 0.6, 1.15, -11, 46]);
+  const [who, hold, cam] = GLIMPSE[k] ?? [{}, null, [0.2, 1.5, -4.6, 0.6, 1.15, -11, 46]];
+  await open('hall', who, { night: true, lamp: { x: 0.2, z: -10.4, r: 9 }, ...(hold && { hold }) }, cam);
+  await tell(EDGE[k], cam);
 }

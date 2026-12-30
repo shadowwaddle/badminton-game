@@ -1,25 +1,9 @@
 // Senior year, week two: the wrong names. Coach is forgetting, and nobody says it, and everybody is very kind about it.
-import { w, say, tell, day, lesson, inCar, ahead, board, ui, sound, sfx, pick, rest } from './kit.js';
+import { w, say, tell, day, lesson, hold, inCar, ahead, board, ui, sound, sfx, pick, rest } from './kit.js';
 import { play, learn, taught, can, like, note, clue, knows, rank, others, reckon } from './year.js';
 import { evening } from './ch2.free.js';
 import { spot, CAM } from './places.names.js';
-import {
-  scene,
-  to,
-  pair,
-  beats,
-  notices,
-  score,
-  hush,
-  remark,
-  closer,
-  Cap,
-  word,
-  BOTH,
-  WALL,
-  LIST,
-  F,
-} from './ch2.kit.js';
+import { scene, to, pair, beats, notices, score, spoken, hush, closer, word, BOTH, F } from './ch2.kit.js';
 
 // ---- Monday: the shoulder
 export async function monday() {
@@ -253,11 +237,16 @@ export async function tuesday() {
       : 'You fell on everything you have. Tomorrow you will know what it is all called.',
     'priya',
   );
-  await tell(
-    'You lie on the floor and look at the lamps, the two of you, as you did when you were fourteen.',
-    ['sen', 'priya'],
-    { side: -1 },
+  await scene(
+    'hall',
+    {
+      sen: { x: -0.45, z: -9.3, do: 'knees', look: [-0.3, 2.3, -6.6], turn: 0.1 },
+      priya: { x: 0.5, z: -9.3, do: 'knees', look: [0.3, 2.3, -6.6], turn: -0.1 },
+    },
+    {},
+    [0, 1.45, -6.3, 0, 0.75, -9.3, 34],
   );
+  await tell('You sit on the floor and look at the lamps, the two of you, as you did when you were fourteen.');
   await say('priya', 'Both of us. All the way. You have not forgotten.', 'priya');
   await say('sen', 'Or neither.');
   await say('priya', 'I was fourteen. I said "neither" because it sounded good.', 'priya');
@@ -295,6 +284,7 @@ export async function wednesday() {
     'My wife says that you always stop at a bakery. I have looked. There is no bakery. So she has packed something.',
     'dad',
   );
+  hold('sandwich', 'coach');
   await tell(
     'He gives Coach a paper bag. She looks into it. Four rolls. She takes one, and folds the bag over the other three.',
     'coach',
@@ -354,10 +344,19 @@ export async function wednesday() {
     'He says that he has heard why. And that he was there, and that it did not look like that.',
     'salt',
   );
-  await tell('On the way home there are still three rolls in the bag. Coach is asleep, with both hands on it.', [
-    'sen',
-    'salt',
-  ]);
+  await ui.curtain(true);
+  await scene(
+    'car',
+    {
+      dad: inCar('dad', 0.38, { do: 'drive', look: [60.2, 1.3, 6] }),
+      coach: inCar('coach', -0.38, { do: 'sleep', look: [59.75, 0.9, 2] }),
+      coat: inCar('coat', -0.02, { z: -0.72, do: 'lap', racket: true, look: 'coach' }),
+    },
+    { night: true, score: 'road' },
+    BOTH,
+  );
+  ahead('drive');
+  await tell('On the way home there are still three rolls in the bag. Coach is asleep, with both hands on it.');
   note(
     'Saltmere',
     `Riverside ${us}, Saltmere ${5 - us}. You ${r.won ? 'won' : 'lost'} yours, ${score(r)}. An old man there has seen your mother play. "It did not look like that."`,
@@ -432,6 +431,12 @@ export async function friday() {
   await say('coach', 'Lena. Marco.', 'coach');
   await hush(1500);
   await tell('Nobody moves.', ['coach', 'sen']);
+  await tell(
+    w.sawsheet
+      ? 'Your mother, and his father. You read the sheet last night, and it was right. This is another sheet.'
+      : 'Your mother, and his father. Last night she put her arm over the sheet, and you said good night.',
+    'sen',
+  );
   await tell(
     "Carmen laughs. She thinks that it is about Northgate. She thinks that Coach has made a joke, and that it is a brave one. Then she sees Coach's face, and stops.",
     'carmen',
@@ -551,7 +556,7 @@ async function advice(s) {
     ['sen', 'coach'],
   );
   await tell(
-    `${Cap(word(s[0]))}-${word(s[1])}. She gives you your water. She stands close to you, and she is quick and clear, as she always was.`,
+    `${spoken(s)}. She gives you your water. She stands close to you, and she is quick and clear, as she always was.`,
   );
   await say(
     'coach',
@@ -583,7 +588,7 @@ async function advice(s) {
   }
   return !!v;
 }
-// ---- the wrist
+// ---- the hand on the arm
 async function corridor() {
   await scene(
     'office',
@@ -600,6 +605,16 @@ async function corridor() {
   await say('coach', 'How many of them heard it?', 'coach');
   await say('sen', 'All of them.');
   await tell('She nods, as you nod at a price.', 'coach');
+  if (w.row)
+    await say(
+      'coach',
+      {
+        here: 'And you said "here". I heard that. I heard it, and I was so glad that she had come.',
+        pocket: 'And you said, the other pocket. You knew which pocket. So you have known it for a while.',
+        floor: 'And you looked at the floor. I saw that. I have taught you to look people in the eye.',
+      }[w.row],
+      'coach',
+    );
   if (w.truth.key === 'now') {
     await say('sen', 'What did he call it? The doctor. With the clock.');
     await say('coach', 'He told me the name of it. I have forgotten the name.', 'coach');
@@ -610,7 +625,7 @@ async function corridor() {
   }
   to('coach', 'sen', { x: 0.05, z: -0.55, do: 'reach' });
   await tell(
-    'Then she has your wrist. It is a strong hand. It hurts, and you do not say so, because it is on the wall.',
+    'Then she has your arm. It is a strong hand. It hurts, and you do not say so, because it is on the wall.',
     ['coach', 'sen'],
   );
   await say('coach', 'Do not tell your mother.', 'coach');
@@ -625,8 +640,12 @@ async function corridor() {
   await say('coach', 'Promise me.', 'coach');
   const v = await pick(
     [
-      ['"I promise."', 'It is the second secret of hers that you carry.', 1],
-      ['"No."', 'Then she will have to live with that. So will you.', 0],
+      [
+        '"I promise."',
+        'Your mother will not hear it from you, even if she asks. It is the second secret of hers that you carry.',
+        1,
+      ],
+      ['"No."', 'Then you are free to tell your mother. Coach will know that you may.', 0],
     ],
     ['coach', 'sen'],
   );
@@ -635,7 +654,7 @@ async function corridor() {
   if (v) {
     await say('sen', 'I promise.');
     await tell(
-      'She lets go. There are four white marks on your wrist. By the time you get to the car they have gone. You look for them.',
+      'She lets go. There are four white marks on your arm. By the time you get to the car they have gone. You look for them.',
       'sen',
     );
     like('coach', 1);

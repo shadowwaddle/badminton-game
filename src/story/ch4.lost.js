@@ -3,7 +3,7 @@ import { w, say, tell, open, day, move, hold, atTable, sound, sfx, pick, rest } 
 import { play, learn, like, note, clue, reckon } from './year.js';
 import { spot, CAM } from './places.names.js';
 import { remark } from './growth.js';
-import { pair, after, res, seen, at, you, them, KITCHEN, LEAN, L, R, f } from './ch4.kit.js';
+import { pair, clasp, after, res, seen, at, you, them, KITCHEN, LEAN, L, R, f } from './ch4.kit.js';
 const small = (more = {}) => ({ kind: 'club', crowd: 0.12, ...more });
 const knew = () => f().way === 'ronin';
 
@@ -19,7 +19,7 @@ async function september() {
       coat: spot('train', 'me', { do: 'lap', look: 'tomas' }),
       tomas: spot('train', 'other', { do: 'lap', look: 'coat' }),
     },
-    {},
+    { night: false },
     CAM.train.wide,
   );
   sound.train();
@@ -124,14 +124,22 @@ async function september() {
   );
   const v = await pick(
     [
-      ['Take it down, Dad.', 'May is the last chance. He does not know that. Mum does not know it.', 'now'],
-      ['Leave it up.', 'You can tell them after May.', 'after'],
+      [
+        'Take it down, Dad. May is the last chance.',
+        'They do not know that yet. It will be quiet in the corridor.',
+        'now',
+      ],
+      ['Leave it up.', 'Do not tell them about May. You can still tell them after.', 'after'],
     ],
     'coat',
   );
   reckon('4frame', v);
   if (v === 'now') {
-    await say('coat', 'There is a letter. May, and then I am too old. I have known it for nine days.', 'coat');
+    await say(
+      'coat',
+      'There is a letter. One selection in May, and then I am too old. I have known it for nine days.',
+      'coat',
+    );
     await tell('Nothing for a while. Then a small noise. It is a nail, coming out of a wall.', 'coat');
     await say('dad', 'I will keep the nail.', null);
     await say('mum', 'Nine days. Then you have told us on the tenth. That is better than most people.', null);
@@ -154,10 +162,10 @@ async function november() {
   await open(
     'locker',
     {
-      coat: spot('locker', 'left', { do: 'study', look: [0.2, 0.7, 0] }),
+      coat: spot('locker', 'left', { do: 'lap', look: 'tomas' }),
       tomas: spot('locker', 'right', { do: 'lap', look: 'coat' }),
     },
-    {},
+    { hold: { paper: [0.72, 0.012, -0.02, 0.5] } },
     CAM.locker.bench,
   );
   await tell("The draw does not know who shares a room. At ten o'clock it is you against Tomas.");
@@ -167,16 +175,17 @@ async function november() {
     'I would like to beat you today. I say it now, so that it is not a surprise at breakfast. Egg?',
     'tomas',
   );
+  move('coat', { look: [0.7, 0, 0] });
   await tell(
     'Under his shoe there is a sheet with his points on it. You can read it upside down. If he goes out today, he drops off the list for the big halls. He has not said so.',
-    'coat',
+    [-0.1, 1.35, 1.7, 0.25, 0.55, -0.3, 44],
   );
   const v = await pick(
     [
       ['I saw your sheet.', 'He will not want to be let off. He may want it to have been said.', 'now'],
-      ['(Eat the egg.)', 'It is a good egg.', 'never'],
+      ['(Eat the egg.)', 'You have seen it, and you say nothing. It is a good egg.', 'never'],
     ],
-    ['coat', 'tomas'],
+    CAM.locker.bench,
   );
   reckon('4sheet', v);
   if (v === 'now') {
@@ -245,8 +254,12 @@ async function january() {
   await tell('You play Kenji Mori at four. The train takes two hours. There is one at ten to two.', 'coat');
   const v = await pick(
     [
-      ['Go now.', 'Kenji wins without playing. You lose the points, and the train home was not cheap.', 'now'],
-      ['After the match.', 'You could be there by nine.', 'after'],
+      ['Go to Coach now.', 'Kenji wins without playing. You go home with nothing. She is clear today.', 'now'],
+      [
+        'Play first, and go after the match.',
+        'You could be there by nine. Nobody can say if she will still be clear.',
+        'after',
+      ],
     ],
     'coat',
   );
@@ -325,11 +338,12 @@ async function january() {
         coat: spot('care', 'door', { do: 'pockets', look: 'coach' }),
       },
       { night: true },
-      CAM.care.wide,
+      [-0.6, 1.45, 2.4, 1.15, 0.95, -0.8, 32],
     );
     await tell("Nine o'clock. The lamp does not hum. The man has been, at last, with a proper ladder.");
     await say('nurse', 'She waited until five. She had moved her chair out of the way for you.', null);
-    await tell('The chair is still standing there. There are four marks on the carpet, where it used to be.', 'coat');
+    move('coat', { look: [0, 0, -0.6] });
+    await tell('The chair is still standing there. There are four marks on the floor, where it used to be.', 'coat');
     await tell(
       'The next morning you buy a small ladder, one that folds. It is much too late to need it. You carry it onto the train all the same.',
       null,
@@ -344,8 +358,8 @@ async function march() {
     'March',
     'A hall in a shopping centre, between a bank and a place that sells aquariums. The national team is on tour. One of them has asked for a match against you.',
   );
-  await pair('hill', {}, { do: 'cheer' }, { kind: 'club', crowd: 0.35 }, 'hill');
-  await say('hill', 'ARAI! I am in the TEAM! I am in your PLACE! It is horrible!', 'hill');
+  await pair('hill', {}, { do: 'idle', racket: false, away: true }, { kind: 'club', crowd: 0.35 }, 'hill');
+  await say('hill', 'ARAI! I am in the TEAM! Only for the doubles! It should be you! It is horrible!', 'hill');
   await tell(
     'Lukas Weber has the jacket on. He has had it for half a year, and he still looks down at it to see if it is there.',
     ['sen', 'hill'],
@@ -373,9 +387,14 @@ async function march() {
   await after('hill', r, { kind: 'club', crowd: 0.3 });
   sfx.crowd(r.won ? 'won' : 'lost', 0.4, r.won);
   await tell(res(r));
-  move('hill', { do: 'give' });
+  await pair(
+    'hill',
+    { do: 'pockets', racket: false },
+    { do: 'give', racket: false, away: true },
+    { kind: 'club', crowd: 0.3, hold: { photo: 'hill' } },
+  );
   await tell(
-    'It is the photo of the national team. Eleven people, two rows. Between Lukas and Nico there is a gap. It is exactly one person wide.',
+    'He goes to his bag. It is the photo of the national team. Eleven people, two rows. Between Lukas and Nico there is a gap. It is exactly one person wide.',
     'hill',
   );
   await say(
@@ -383,6 +402,8 @@ async function march() {
     'I told them to leave some air. They think that it is art. Nico said nothing. But he took one step to the left.',
     'hill',
   );
+  hold('photo', 'sen');
+  move('sen', { do: 'study' });
   await tell(
     'You look at the gap for the rest of the evening. You have never seen a picture of yourself that was so like you.',
     'sen',
@@ -412,7 +433,7 @@ async function may() {
   );
   await say(
     'dmitri',
-    'I have been number five for six years. Do you know what that is? It is the last one who gets a bed to himself.',
+    'I have been the reserve for six years. Do you know what that is? It is a locker, and no bed.',
     'dmitri',
   );
   await say(
@@ -426,6 +447,17 @@ async function may() {
       : 'Nobody at home knows what day it is. Dad has written: "Good luck with the little tournament!"',
     'sen',
   );
+  if (w.truth['4sheet'] === 'now')
+    await say(
+      'tomas',
+      'In November you told me that you had seen my sheet. So I tell you something. You are as white as the wall. Eat.',
+      'tomas',
+    );
+  else
+    await tell(
+      'Tomas gives you an egg. He does not ask how you slept. He knows by now that you saw his sheet in November, and said nothing. He says nothing either.',
+      'tomas',
+    );
   const r = await play('dmitri', 'trial', {
     target: 21,
     kind: 'national',
@@ -454,12 +486,17 @@ async function may() {
       'My brother-in-law sells insurance. He has kept a chair for me for six years. I always said, after the season.',
       'dmitri',
     );
+    clasp('dmitri');
     await tell('He gives you his hand, and then his locker key. He has it on him. He must have brought it in case.', [
       'sen',
       'dmitri',
     ]);
   } else {
-    await tell('You sit on the floor. It is a good floor. You have never sat on such a good floor.', 'sen');
+    move('sen', { do: 'knees', racket: false });
+    await tell(
+      'You sit on the floor. It is a good floor. You have never sat on such a good floor.',
+      [0, 1.6, -5.8, 0, 0.8, -9.6, 34],
+    );
     await say(
       'dmitri',
       'Get up. I have something to say, and I do not want to say it to the top of your head.',
@@ -470,21 +507,31 @@ async function may() {
       'My brother-in-law sells insurance. He has kept a chair for me for six years. I said, if I win this one, then I can go. I never understood the ones who go when they lose.',
       'dmitri',
     );
+    clasp('dmitri');
     await tell(
       'He takes his locker key off its string. He puts it in your hand, and closes your fingers over it, like somebody posting a letter.',
       ['sen', 'dmitri'],
     );
     await say('dmitri', 'It is the second one from the left. The door sticks. You get used to it.', 'dmitri');
   }
-  await say('tomas', 'Call them. Now. Do not shower first.', null);
+  await open(
+    'hall',
+    {
+      tomas: { x: 0.9, z: -9.6, turn: R + 0.2, do: 'hips', look: 'sen' },
+      sen: { x: -0.7, z: -9.5, turn: L - 0.2, do: 'worn', racket: true, look: 'tomas' },
+    },
+    { bare: true, kind: 'national', crowd: 0.35 },
+    'tomas',
+  );
+  await say('tomas', 'Call them. Now. Do not shower first.', 'tomas');
   await open(
     'home',
     {
-      dad: { ...spot('home', 'by'), do: 'reach', look: [160.4, 1.6, 0.4] },
-      coat: { x: 159.7, z: -1, turn: 1.4, do: 'pockets', look: 'dad' },
-      mum: { ...spot('home', 'sink'), do: 'idle', look: 'dad' },
+      dad: { x: 160.35, z: -1.05, turn: -0.35, do: 'study', look: 'coat' },
+      coat: { x: 159.55, z: -0.95, turn: 1.1, do: 'pockets', look: 'dad' },
+      mum: { x: 161.45, z: -1.35, turn: -0.7, do: 'cross', look: 'dad' },
     },
-    {},
+    { day: true, hold: { photo: 'dad' } },
     KITCHEN,
   );
   await tell(

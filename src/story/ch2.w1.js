@@ -3,6 +3,7 @@ import {
   w,
   say,
   tell,
+  hold,
   ask,
   open,
   day,
@@ -48,16 +49,16 @@ import {
   beats,
   shake,
   score,
+  spoken,
   threeAll,
   hush,
   remark,
   closer,
-  Cap,
   word,
   BOTH,
   KITCHEN,
   WALL,
-  LIST,
+  listAt,
   DOOR,
   F,
 } from './ch2.kit.js';
@@ -86,7 +87,7 @@ export async function monday() {
   );
   await tell(
     `Eleven names on the wall. Yours is ${['at the top', 'the second one', 'the third one'][rank() - 1] ?? 'near the top'}. It is still in pencil. Everybody is in pencil until June.`,
-    LIST,
+    listAt(rank()),
   );
   await scene(
     'hall',
@@ -187,7 +188,7 @@ async function lamps() {
   );
   await tell(`${score(r)}. And then again, and again. Nobody writes those down.`);
   sound.clunk();
-  hall.lamp({ r: 6.4, dark: 0.96 });
+  hall.lamp({ x: 0, z: -9.6, r: 5.4, dark: 0.96, from: [-0.45, 1, 0.55], at: -10 });
   await tell('The last row but one goes out. She does not look up. You did not look up either.', ['sen', 'bea']);
   await tell(
     'When she thinks that you are not looking, she opens her right hand, and looks into it, and closes it again.',
@@ -218,6 +219,7 @@ async function sensible() {
     { night: true, lamp: { x: 0.6, z: -9.2, r: 5.4, dark: 0.96 } },
     [2.8, 1.6, -5.2, -0.6, 1.2, -10.4, 44],
   );
+  hold('lamp', null);
   sound.clunk();
   await tell('You put out the lamps yourself, one row after the other. At the switch you look back.');
   await tell(
@@ -369,7 +371,7 @@ export async function tuesday() {
       board();
       await tell(
         `Coach does not even say anything. She rubs, and writes, and blows on it. You are number ${word(rank())}.`,
-        LIST,
+        listAt(rank()),
       );
     }
     note(
@@ -461,7 +463,7 @@ export async function friday() {
   );
   await say('nico', 'It is smaller.', 'nico');
   await say('coach', 'It was always this size. You were short.', 'coach');
-  await say('elias', 'Is there somewhere one could change?', 'elias');
+  await say('elias', 'Is there somewhere one could change?', [-1.9, 1.6, -7.4, -4.4, 1.35, -11, 30]);
   await say('coach', 'There is a corridor. It has worked for thirty years.~', 'coach');
   await pair(
     'nico',
@@ -551,7 +553,7 @@ async function letter(s) {
     ['sen', 'nico'],
   );
   await tell(
-    `${Cap(word(s[0]))}-${word(s[1])}. You change ends, and pass each other at the post. He is not looking at the score. He is looking at your hand.`,
+    `${spoken(s)}. You change ends, and pass each other at the post. He is not looking at the score. He is looking at your hand.`,
   );
   await say('nico', "Where did you get my father's racket?", 'nico');
   await say('sen', 'Lost property.');
@@ -660,20 +662,32 @@ async function afterwards(r, half) {
   const v = await pick(
     [
       ['(Take it.)', 'Rule one. Look them in the eye.', 1],
-      ['(Leave it there.)', null, 0],
+      ['(Leave it there.)', 'Everybody will see that. So will he.', 0],
     ],
     ['sen', 'nico'],
   );
-  if (v) await tell('You look him in the eye. It is he who looks away.', ['sen', 'nico']);
-  else await tell('The hand stays there, for longer than he would have liked, in front of all those people.', 'nico');
+  w.hand = !!v;
+  if (v) {
+    to('sen', 'nico', { x: -0.4, z: 1.2, do: 'shake' });
+    to('nico', 'sen', { x: 0.4, z: 1.2, do: 'shake' });
+    await tell('You look him in the eye. It is he who looks away.', ['sen', 'nico']);
+  } else await tell('The hand stays there, for longer than he would have liked, in front of all those people.', 'nico');
+  to('nico', 'sen', { do: 'hold', x: 0.7 });
+  to('sen', 'nico', { do: 'hold', x: -0.7 });
   await say('nico', 'I said it because it is true.', 'nico');
   await say('sen', w.behind ? 'You said it because they laughed.' : 'You said it because you were behind.');
   await tell('He is exact. He thinks about it.', 'nico');
   await say('nico', 'Yes. And it is true.', 'nico');
   like('nico', v ? 1 : -1);
+  await scene(
+    'hall',
+    { nico: { x: 1.72, z: -11.5, do: 'lamp', look: [2.02, 1.98, -12.3], turn: Math.PI - 0.35 } },
+    { crowd: 0.2, score: null },
+    [0.5, 1.55, -8.4, 1.75, 1.4, -12, 36],
+  );
+  hold('lamp', null); // the pose is for changing a bulb; his hand is empty here
   await tell(
     'On his way out he passes the ladder. He looks at the first line of it, and lifts his hand as if to straighten something.',
-    ['sen', 'nico'],
   );
   note(
     'Northgate',
@@ -733,7 +747,7 @@ async function press() {
       coat: atTable(-0.45, { look: 'mum' }),
       mum: { x: 161.05, z: -1.25, do: 'idle', look: [160, 0.8, 0.4], turn: -0.6 },
     },
-    { score: null, hold: { offered: [160, 0.86, 0.42, 0] } },
+    { score: null, hold: { offered: [160, 0.81, 0.35, 0.9, 1.57] } },
     KITCHEN,
   );
   sound.tune(0, 0.13, 1.2);
@@ -774,7 +788,7 @@ async function towel() {
       coat: { x: 160.35, z: -1.15, do: 'talk', look: 'mum' },
       mum: { x: 161.4, z: -1.35, do: 'idle', look: 'coat', turn: -0.9 },
     },
-    { score: null },
+    { score: null, hold: { cloth: 'coat' } },
     KITCHEN,
   );
   await tell(
@@ -787,7 +801,7 @@ async function towel() {
       coat: { x: 160.25, z: -1.1, do: 'talk', look: 'mum' },
       mum: { x: 161.3, z: -1.3, do: 'idle', look: 'coat', turn: -1 },
     },
-    { score: null },
+    { score: null, hold: { cloth: 'coat' } },
     ['coat', 'mum'],
   );
   await tell('There were three plates. You are drying the seventh.');
@@ -797,6 +811,8 @@ async function towel() {
   await say('coat', 'Nine all. That you dropped it, and ran.', 'coat');
   await tell('She turns off the water. It is the loudest thing that has happened all evening.', 'mum');
   await say('mum', 'Give me that.', 'mum');
+  hold('cloth', 'mum');
+  to('coat', 'mum', { do: 'idle' });
   await tell(
     'The towel. She rolls it up, tight, and takes the end of it in her right hand. Her thumb lies down flat on the wide side, by itself, as a cat lies down.',
     'mum',
@@ -809,7 +825,7 @@ async function towel() {
   await say('coat', 'You were not there.', 'coat');
   await say('mum', 'I have heard you tell it for three years. I can hear a shoulder.', 'mum');
   sound.tune(0, 0.13, 1.2);
-  to('mum', 'coat', { do: 'hold' });
+  to('mum', 'coat', { do: 'carry' });
   await tell(
     'She takes her shoes off. She stands on the kitchen tiles in her socks, and lifts a tea towel.',
     ['coat', 'mum'],
@@ -856,10 +872,12 @@ async function towel() {
   );
   if (three) await say('mum', 'Good. Now you are looking.', 'mum');
   else
-    (await tell('It goes nowhere. She has it behind her back.', 'mum'),
+    (to('mum', 'coat', { do: 'behind' }),
+      await tell('It goes nowhere. She has it behind her back.', 'mum'),
       await say('mum', 'And now?', 'mum'),
       await say('coat', 'I do not know.'),
       await say('mum', 'Good. Now you are looking.', 'mum'));
+  to('mum', 'coat', { do: 'carry' });
   await tell(
     'There is colour in her face. She is breathing through her mouth. For ten minutes, on nine square metres of tiles, she is the best player that you have ever seen, and it is not close.',
     'mum',
@@ -877,9 +895,9 @@ async function towel() {
     'home',
     {
       coat: { x: 160.6, z: -0.95, do: 'idle', look: 'mum' },
-      mum: { x: 159.7, z: -1.5, do: 'hold', look: [159.05, 1.6, -2.3], turn: Math.PI + 0.6 },
+      mum: { x: 159.7, z: -1.5, do: 'carry', look: [159.05, 1.6, -2.3], turn: Math.PI + 0.6 },
     },
-    { score: null },
+    { score: null, hold: { cloth: 'mum' } },
     [160.7, 1.5, 0.5, 159.4, 1.4, -2.3, 38],
   );
   await tell(

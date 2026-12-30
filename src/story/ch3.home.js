@@ -27,6 +27,8 @@ import { spot, CAM } from './places.names.js';
 
 const CAR = CAM.car.both,
   KITCHEN = CAM.home.wide;
+// The second visit of a Saturday is after dark (set in ch3.roads.js).
+export const hour = { late: false };
 const PLACE = () => ({ clan: 'that house', castle: 'that place', ronin: 'all those halls' })[w.fate.way] ?? 'there';
 
 // ---- Coach. Things that are put down here: the lamp, the sheet on the door, the photo, the grip
@@ -38,7 +40,7 @@ async function coach() {
       coat: spot('care', 'stand', { do: 'pockets', look: 'coach' }),
       coach: spot('care', 'coach', { do: 'lap', look: 'coat' }),
     },
-    {},
+    { night: hour.late },
     CAM.care.wide,
   );
   await tell(
@@ -47,14 +49,14 @@ async function coach() {
   await say('coach', 'You are late.', 'coach');
   await say('coat', 'For what?');
   await say('coach', 'For everything. Sit down, Arai.', 'coach');
-  await tell('So it is one of the good days. You sit down quickly, before it can change.', ['coat', 'coach']);
+  await tell('So it is one of the good days. You sit down quickly, before it can change.', CAM.care.wide);
   await open(
     'care',
     {
       coat: spot('care', 'me', { do: 'lap', racket: true, look: 'coach' }),
       coach: spot('care', 'coach', { do: 'lap', look: 'coat' }),
     },
-    {},
+    { night: hour.late },
     CAM.care.wide,
   );
   await say('coach', `What are they teaching you in ${PLACE()}?`, 'coach');
@@ -74,10 +76,19 @@ async function coach() {
   );
   await tell(
     'Four teacups on the carpet, one for each corner. She calls them out from the armchair, with a rolled newspaper. You break one. She says that it was out.~',
-    ['coat', 'coach'],
+    CAM.care.wide,
   );
   learn('footwork', 0.5);
   learn('timing', 0.4);
+  await open(
+    'care',
+    {
+      coat: spot('care', 'me', { do: 'lap', look: 'coach' }),
+      coach: spot('care', 'coach', { do: 'study', look: 'coat' }),
+    },
+    { night: hour.late, hold: { offered: 'coach' } },
+    'coach',
+  );
   await tell(
     'Then she wants the racket. She does not look at the frame, or at the two letters. Her thumb goes straight to the grip, and along it, and stops.',
     'coach',
@@ -91,18 +102,18 @@ async function coach() {
     );
     const v = await pick(
       [
-        ['Coach. Ten past eight.', 'You have it in your wallet.', 1],
-        ['(Take the racket back.)', 'It is one of the good days.', 0],
+        ['"Coach. Ten past eight."', 'You have her note in your wallet. She might tell you.', 1],
+        ['(Take the racket back.)', 'It is one of the good days. You do not want to spoil it.', 0],
       ],
-      ['coat', 'coach'],
+      CAM.care.wide,
     );
     if (v) {
       await say('coat', 'Coach. Ten past eight.', 'coat');
       await rest(900);
-      await tell('Her mouth opens. The lamp over the bed blinks. You both look at it, because it is easier.', [
-        'coat',
-        'coach',
-      ]);
+      await tell(
+        'Her mouth opens. The lamp over the bed blinks. You both look at it, because it is easier.',
+        CAM.care.wide,
+      );
       await say('coach', 'Is that the time? They will be waiting for the bus.', 'coach');
       await tell('It was one second. You had been one second away from it.', 'coat');
       w.tried8 = true;
@@ -113,13 +124,15 @@ async function coach() {
     await say('coach', 'Because it holds.', 'coach');
     w.coachgrip = true;
   }
+  hold('offered', null);
+  move('coach', { do: 'lap' });
   move('coat', { look: WALLWARD, turn: 1.6 });
   const v = await pick(
     [
       ['(Turn the photo round.)', 'It hangs with its face to the wall.', 'photo'],
-      ['Shall I look at that lamp?', 'The one over the bed blinks.', 'lamp'],
+      ['"Shall I look at that lamp?"', 'The one over the bed blinks.', 'lamp'],
     ],
-    ['coat', 'coach'],
+    CAM.care.wide,
   );
   if (v === 'photo') {
     await tell(
@@ -133,7 +146,7 @@ async function coach() {
     );
     move('coach', { look: [-1.6, 1.4, 0.4] });
     await say('coach', 'Put that back.', 'coach');
-    await tell('You put it back, the way it was.', ['coat', 'coach']);
+    await tell('You put it back, the way it was.', CAM.care.wide);
     w.photo950 = true;
   } else {
     await say('coach', 'It has been blinking for weeks. The man comes when it suits him.', 'coach');
@@ -148,7 +161,7 @@ async function coach() {
       coat: spot('care', 'door', { do: 'pockets', look: [2.6, 1.45, 0.6], turn: 0.85 }),
       coach: spot('care', 'coach', { do: 'lap', look: [-1.6, 1.4, 0.4] }),
     },
-    {},
+    { night: hour.late },
     'coat',
   );
   await tell(
@@ -192,8 +205,8 @@ async function mum() {
   await say('mum', 'Does she ever say anything? About me.', 'mum');
   const v = await pick(
     [
-      ['She calls me Lena.', 'She says it as if she were glad.', 'now'],
-      ['She talks about the lamps.', 'That is true, too.', 'never'],
+      ['"She calls me Lena."', 'It will hurt her. She has asked you.', 'now'],
+      ['"She talks about the lamps."', 'That is true, too. It is not what she asked.', 'never'],
     ],
     CAR,
   );
@@ -216,6 +229,7 @@ async function mum() {
     await say('mum', 'The lamps.', 'mum');
     await tell('She nods a few times. She had her hand on the door. You only see it because she takes it away.', 'mum');
   }
+  await open('car', { mum: inCar('mum', 0.38, { do: 'drive', look: [58.6, 1.4, 5] }) }, { still: true }, CAR);
   await tell(
     'You carry the bag across the road. When you turn round, the car is where it was, with its wipers on. It is not raining.',
     [60, 1.35, 1.6, 60.2, 1.15, 0, 34],
@@ -232,8 +246,8 @@ async function mum() {
 async function dad() {
   await open(
     'home',
-    { dad: { x: 161.1, z: -1.2, turn: -0.5, do: 'post', look: 'coat' }, coat: atTable(-0.45, { look: 'dad' }) },
-    {},
+    { dad: { x: 161.75, z: -1.25, turn: -0.7, do: 'post', look: 'coat' }, coat: atTable(-0.45, { look: 'dad' }) },
+    { night: hour.late, day: !hour.late },
     KITCHEN,
   );
   await say('dad', 'Sit. I have made the soup. Do not ask what kind.', 'dad');
@@ -267,8 +281,8 @@ async function dad() {
   await say('dad', 'When are you coming home? I mean, so that you unpack.', 'dad');
   const v = await pick(
     [
-      ['Next Sunday.', 'You would have to mean it.', 1],
-      ['After the selection.', 'It is true.', 0],
+      ['"Next Sunday."', 'You would have to mean it.', 1],
+      ['"After the selection."', 'It is true. It is also what you always say.', 0],
     ],
     KITCHEN,
   );
@@ -317,8 +331,12 @@ async function bea() {
   await say('bea', 'After the District. That is how you do it. Right?', 'bea');
   const v = await pick(
     [
-      ['No. Tell them now.', 'She has learned it from you.', 'now'],
-      ['It is a big match for them.', 'You hear how sensible that sounds.', 'after'],
+      ['"No. Tell them now."', 'She would have to say it before a big match. She has learned it from you.', 'now'],
+      [
+        '"Yes. After the match."',
+        'She would carry it alone until the spring. You hear how sensible that sounds.',
+        'after',
+      ],
     ],
     ['sen', 'bea'],
   );
@@ -352,14 +370,15 @@ async function jo() {
   await open(
     'home',
     { jo: atTable(0.45, { do: 'study', look: 'coat' }), coat: atTable(-0.45, { look: 'jo' }) },
-    { night: true },
+    { night: true, hold: { laptop: [160.5, 0.79, 0.36, 0.1] } },
     CAM.home.table,
   );
   await say('jo', 'Two hundred and twelve.', 'jo');
   await say('coat', 'Two hundred and twelve what?');
+  hold('laptop', [160.15, 0.79, 0.36, -0.5]);
   await tell(
     'She turns the screen round. It is you, five years of you, one second each. You win a point, and you look at the door. You are fourteen. You are sixteen. You have a different shirt on. You look at the door.',
-    ['coat', 'jo'],
+    CAM.home.table,
     { side: -1 },
   );
   await say(
@@ -372,7 +391,7 @@ async function jo() {
       ['Cut it out.', 'Nobody was meant to see that.', 0],
       ['Leave it in.', 'It is what happened.', 1],
     ],
-    ['coat', 'jo'],
+    CAM.home.table,
   );
   if (v)
     (await say('jo', 'Yes?', 'jo'), await tell('She saves it before you can change your mind.', 'jo'), like('jo', 2));
@@ -388,7 +407,7 @@ async function jo() {
   await say('jo', 'Nothing.', 'jo');
   await tell(
     'She looks out of the window while she says it. She has never been able to do both at once.',
-    ['coat', 'jo'],
+    CAM.home.table,
     { side: -1 },
   );
   w.letter = true;
@@ -404,10 +423,10 @@ export async function torch() {
   await open(
     'hall',
     {
-      jo: { x: 1.2, z: -8.8, turn: PI - 0.2, do: 'pockets', look: [0.3, 1.9, -12.3] },
+      jo: { x: 1.2, z: -8.8, turn: PI - 0.2, do: 'lamp', look: [0.3, 1.9, -12.3] },
       coat: { x: -0.4, z: -8.7, turn: PI + 0.1, do: 'pockets', look: [0, 1.9, -12.3] },
     },
-    { night: true, lamp: { x: 0, z: -9, r: 6, dark: 0.97 } },
+    { night: true, lamp: { x: 0, z: -9, r: 6, dark: 0.97 }, hold: { lamp: 'jo' } },
     ['coat', 'jo'],
   );
   await tell(

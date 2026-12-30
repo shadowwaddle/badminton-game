@@ -69,12 +69,13 @@ void main() {
     if (vU.y > 0.) { float x = vU.x + .035 * sin(vU.y * 7. + vP.y * 22.), w = max(fwidth(vU.x) * .75, .012), l = 0.;
       for (int i = 0; i < 2; i++) l = max(l, smoothstep(w * 1.6, w * .5, abs(x - .33 - .34 * float(i))) * smoothstep(.04, .2, vU.y) * smoothstep(.96 - .16 * float(i), .7 - .16 * float(i), vU.y));
       c = mix(c, c * 1.9 + .035, l * .55); c *= mix(.45, 1., smoothstep(0., .07, min(vU.x, 1. - vU.x))); } }
+  bool flesh = kind == 0;
   if (kind == 1) { // an eye: the iris drawn round the middle, darker under the lid, two sparks
     vec2 p = vU * 2. - 1.; float shut = mix(.62, -.5, uLid), lid = p.y; p.x -= uGaze; float r = length(p), w = fwidth(r) + .012; vec3 white = vec3(.9, .9, .9), i = mix(c * 1.35 + .05, c * .75, smoothstep(-.3, .3, p.y));
     i = mix(i, c * .12, smoothstep(.47 - w, .5, r)); i = mix(i, vec3(.012), smoothstep(.17 + w, .17 - w, r));
     c = mix(white, i, smoothstep(.55 + w, .55 - w, r)); c *= mix(1., .72, smoothstep(.16, .3, p.y));
     c = mix(c, vec3(1.), smoothstep(.095 + w, .095 - w, length(p - vec2(-.18 * uSide, .1))));
-    if (uLid > .01) { c = mix(c, vec3(.03, .015, .02), smoothstep(shut - .16, shut - .12, lid)); c = mix(c, linear_(uSkin) * .9, smoothstep(shut - .01, shut + .03, lid)); }
+    if (uLid > .01) { c = mix(c, vec3(.03, .015, .02), smoothstep(shut - .16, shut - .12, lid)); float over = smoothstep(shut - .01, shut + .03, lid); c = mix(c, linear_(uSkin) * .9, over); if (over > .5) { flesh = true; mask_ = 1.; } } // a lid is skin, also in the shade
   }
   if (kind == 11) c *= .8 + .4 * noise(vP * vec3(420., 26., 420.)); // the grain runs along it
   if (kind == 12) { // flat cord crossed over the handle, as on a sword: what lies under it shows in small diamonds
@@ -90,10 +91,10 @@ void main() {
     for (int i = 0; i < NUM_HEMI_LIGHTS; i++) sky += getHemisphereLightIrradiance(hemisphereLights[i], normal);
   #endif
   float there = pool(vAt); key *= there; full *= max(there, .02); sky *= mix(.12, 1., there); // away from the lamp only an edge is left of them
-  vec3 lit = (full * .92 + sky) * RECIPROCAL_PI, cool = kind == 0 ? vec3(.66, .55, .62) : vec3(.4, .44, .58);
-  if (kind == 0) cool = mix(cool, vec3(.8, .7, .74), mask_); if (kind == 0) cool *= mix(1., .7, smoothstep(.12, .5, -inverseTransformDirection(normal, viewMatrix).y)); // deeper under the chin, which is what draws the jaw
-  cool *= mix(1., kind == 0 ? .68 : .6, uDrama);
-  float on = dot(key, vec3(1.)) / max(dot(full, vec3(1.)), 1e-4); if (kind == 1) on = 1.; if (kind == 2) on = mix(on, 1., .4);
+  vec3 lit = (full * .92 + sky) * RECIPROCAL_PI, cool = flesh ? vec3(.66, .55, .62) : vec3(.4, .44, .58);
+  if (flesh) cool = mix(cool, vec3(.8, .7, .74), mask_); if (kind == 0) cool *= mix(1., .7, smoothstep(.12, .5, -inverseTransformDirection(normal, viewMatrix).y)); // deeper under the chin, which is what draws the jaw
+  cool *= mix(1., flesh ? .68 : .6, uDrama);
+  float on = dot(key, vec3(1.)) / max(dot(full, vec3(1.)), 1e-4); if (kind == 1 && !flesh) on = 1.; if (kind == 2) on = mix(on, 1., .4);
   vec3 shade = mix(lit * cool, sky * RECIPROCAL_PI, .35 - .1 * uDrama), o = c * mix(shade, lit, on), sun = normalize(way + vec3(0., .001, 0.));
   if (kind == 0) o += c * lit * vec3(.2, .02, 0.) * smoothstep(0., .5, on) * smoothstep(1., .5, on); // blood shows where light turns to shade
   if (kind == 4) { // one soft line of shine across the hair

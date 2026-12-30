@@ -87,31 +87,35 @@ export async function monday() {
   await say(
     'steward',
     'And four seats, in the front, for all of your matches. There is a telephone in the corner. One call each, please. There are eight hundred of you.',
-    'steward',
+    DESK,
   );
   move('coat', { do: 'study', look: [-0.7, 1, -3.6] });
   const who = [
     [
       'mum',
-      'Mum.',
+      'Ask Mum to come.',
       home()
         ? 'She has not been inside a hall for thirty-three years. She would not know what to do with her hands.'
         : 'She will say that she cannot leave the car.',
       true,
     ],
-    ['priya', 'Priya.', 'She would come on one leg.', spoken()],
-    ['rin', 'Rin.', 'She closes the shop for funerals. She has said so.', rin()],
-    ['jo', 'Jo.', 'She has never seen you play without a camera in front of her face.', friend()],
-    ['dad', 'Dad.', 'He brings bad luck to badminton. He has told you.', true],
+    ['priya', 'Ask Priya to come.', 'She would come on one leg.', spoken()],
+    ['rin', 'Ask Rin to come.', 'She closes the shop for funerals. She has said so.', rin()],
+    ['jo', 'Ask Jo to come.', 'She has never seen you play without a camera in front of her face.', friend()],
+    ['dad', 'Ask Dad to come.', 'He brings bad luck to badminton. He has told you.', true],
   ]
     .filter(v => v[3])
     .slice(0, 3);
   const v = await pick(
-    [...who.map(([id, t, s]) => [t, s, id]), ['Nobody.', 'They all know when it is. It is in the paper.', null]],
+    [
+      ...who.map(([id, t, s]) => [t, s, id]),
+      ['Ask nobody.', 'Four empty seats. They all know when it is. It is in the paper.', null],
+    ],
     'coat',
   );
   w.asked5seat = v;
   if (v) {
+    move('coat', { do: 'phone' });
     await tell('It rings four times. You have played in front of eleven thousand people, and your ear is wet.', 'coat');
     await say('coat', 'It is me. No, nothing has happened. I have four seats, and I wanted to ask...', 'coat');
     await tell(
@@ -151,7 +155,7 @@ async function eggs() {
   await put(
     'dorm',
     { anton: ['c', 'lap', [0.4, 0.8, 0.6]], coat: ['door', 'pockets', 'anton'] },
-    { night: true },
+    { night: true, hold: { plate: 'anton' } },
     CAM.dorm.wide,
   );
   await tell(
@@ -191,6 +195,8 @@ async function eggs() {
   }
 }
 
+// whoever stands in front of the four seats, from the side, with the people behind him
+const ASIDE = [1.2, 1.5, 3.1, -0.6, 1.3, 1.5, 34];
 // ---- Wednesday: Hugo, who is never tired, and his mother
 export async function wednesday() {
   await day(
@@ -220,7 +226,7 @@ export async function wednesday() {
         mineAt(7),
         by({
           rally:
-            'He is in a hurry. You are not. You learned that last week, in the dark, from somebody in a nightdress.',
+            'He is in a hurry. You are not. You learned that last week, in the dark, from somebody who did not know the score.',
           perfect: 'It goes to the spot. It is the same floor everywhere.',
           home: 'Your legs are heavy. It is a good kind of heavy. It is pizza.',
         }),
@@ -242,10 +248,10 @@ export async function wednesday() {
       await tell(
         `${s[0]}-${s[1]}. One minute. His mother leans over the barrier with half a sleeve, and holds it against his arm. "He is always cold afterwards," she tells you.`,
       );
-      await say('hugo', 'MAMAN.', 'hugo');
+      await say('hugo', 'MAMAN.', ASIDE);
       await tell(
         'She looks at your four seats. Then she looks at you, over her glasses. "Does yours come?" she says.',
-        'sen',
+        ASIDE,
       );
       const v = await pick(
         home()
@@ -257,7 +263,7 @@ export async function wednesday() {
               ['"She waits outside."', null, 1],
               ['"She has work."', null, 0],
             ],
-        'sen',
+        ASIDE,
       );
       await tell(
         v
@@ -265,7 +271,7 @@ export async function wednesday() {
             ? '"That can be helped," says Hugo\'s mother.'
             : '"In this weather," says Hugo\'s mother.'
           : 'She nods. She does not believe a word of it. She has a son as well.',
-        'sen',
+        ASIDE,
       );
       w.wool = !!v;
     },
@@ -419,11 +425,11 @@ async function laundry() {
   await put(
     'locker',
     { nico: ['other', 'hold', 'coat', { grim: !peace() }], coat: ['me', 'hold', 'nico'] },
-    { white: true, night: true },
+    { white: true, night: true, place: 'The laundry, at night', hold: { cloth: 'nico' } },
     CAM.locker.wide,
   );
   if (peace()) {
-    await tell('Nico is waiting for his shirts. He has brought a chair, a book, and his own soap.');
+    await tell('Nico is waiting for his shirts. He has brought a book, and his own soap.');
     await say('nico', 'You put white with red.', 'nico');
     await say('coat', 'It was one sock.', 'coat');
     await say('nico', 'It is always one sock.', 'nico');
@@ -439,8 +445,8 @@ async function laundry() {
       'nico',
     );
     await tell('You wait until the machine has stopped. There is nothing in there of yours any more.', [
-      'coat',
       'nico',
+      'coat',
     ]);
     like('nico', 1);
     note('Nico', 'The laundry, at eleven at night. He folds shirts into four. So did his father.');
@@ -459,7 +465,7 @@ async function laundry() {
     await say('coat', 'Thank you.', 'coat');
     await tell(
       'He nods, as one nods to somebody who has held a lift. Thirty-eight minutes, cotton, forty degrees. Nobody has ever listened to a machine so hard.',
-      ['coat', 'nico'],
+      ['nico', 'coat'],
     );
     note(
       'Nico',
@@ -554,8 +560,11 @@ async function bus() {
   } else {
     await put(
       'bus',
-      { toby: [[110.72, 0], 'give', 'coat', { sit: true }], coat: [[109.28, 0], 'lap', 'toby', { sit: true }] },
-      { night: true },
+      {
+        toby: [[110.72, 0], 'give', 'coat', { sit: true, away: true }],
+        coat: [[109.28, 0], 'lap', 'toby', { sit: true }],
+      },
+      { night: true, hold: { flask: 'toby' } },
       CAM.bus.wide,
     );
     await tell(
@@ -634,7 +643,12 @@ async function bus() {
   }
 }
 async function ring() {
-  await put('office', { coat: ['desk', 'study', [0.25, 0.9, -0.7]] }, { night: true }, CAM.office.wide);
+  await put(
+    'office',
+    { coat: ['desk', 'phone', [0.25, 1.1, 0.4]] },
+    { night: true, place: "The porter's lodge" },
+    CAM.office.wide,
+  );
   await tell('The porter goes outside to smoke, although he does not smoke.', 'coat');
   await say(
     'nurse',
@@ -810,12 +824,12 @@ async function seat(who, s) {
     );
     await tell(
       '"There is a woman in a car out there," she says, "with the wipers on. I took her some tea. She wanted to know the score. I said, go in and look."',
-      'sen',
+      ASIDE,
     );
-    await say('sen', 'What did she say?');
+    await say('sen', 'What did she say?', ASIDE);
     await tell(
       '"That she will wait until it is over." She sits down, and looks for her needles. "I left her the wool. She was doing something terrible to the steering wheel."',
-      'sen',
+      ASIDE,
     );
     like('mum', 1);
   } else if (who === 'priya') {
@@ -828,7 +842,7 @@ async function seat(who, s) {
         : 'She goes to the net because you look at the net. Look at the back. I would do it for you, but there are stairs.',
       'priya',
     );
-    await say('sen', 'You came by train? With the knee?');
+    await say('sen', 'You came by train? With the knee?', ASIDE);
     await say(
       'priya',
       'You said "come". You did not say "if it is no trouble". I have waited years for you to be rude.',
@@ -855,7 +869,7 @@ async function seat(who, s) {
       'You are so SMALL. In there you always fill the picture. And there is so much round you that is not you.',
       'jo',
     );
-    await say('sen', 'Is it good?');
+    await say('sen', 'Is it good?', ASIDE);
     await say(
       'jo',
       'I do not know. Nobody has told me where to look. I have been looking at your face when you LOSE a point. I always cut that.',
@@ -872,9 +886,9 @@ async function seat(who, s) {
       'From a gentleman in the car park. I told him that there is a seat for him. He asked me if there is a clock in there.',
       'steward',
     );
-    await say('sen', 'What did you say?');
+    await say('sen', 'What did you say?', ASIDE);
     await say('steward', 'I said yes. A big one. And he said, then he would rather not.', 'steward');
-    await tell('You eat half of it. It is the wrong moment for a sandwich. You eat the other half as well.', 'sen');
+    await tell('You eat half of it. It is the wrong moment for a sandwich. You eat the other half as well.', ASIDE);
     like('dad', 1);
   } else {
     await put('row', { steward: [[0.5, 1.4], 'talk', 'sen'], sen: me('steward') }, { score: 'tense' }, CAM.row.wide);
@@ -886,12 +900,9 @@ async function seat(who, s) {
     );
     await tell(
       'You do not need them. Four children come down the steps, on their toes, because it is so grand.',
-      'sen',
+      ASIDE,
     );
-    await tell(
-      'They sit down under your name, all four of them. They are here for Sofia. They have a banner.',
-      CAM.row.wide,
-    );
+    await tell('They sit down under your name, all four of them. They are here for Sofia. They have a banner.', ASIDE);
   }
 }
 // Lin Wei has gone on measuring
@@ -901,7 +912,7 @@ async function watch(who) {
     'corridor',
     { lin: ['standnico', 'study', 'sen'], sen: ['standme', 'worn', 'lin', { racket: true }] },
     { score: null },
-    ['sen', 'lin'],
+    ['lin', 'sen'],
   );
   await tell('Lin Wei is waiting in the corridor. He is holding the stopwatch as if he wanted to give it back.', 'lin');
   if (in_) {

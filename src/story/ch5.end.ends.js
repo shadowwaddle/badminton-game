@@ -19,12 +19,19 @@ const lastpoints = (soft, more) =>
   });
 
 // ---- the row
+// Sen stands at the end of the row, and one sees his face from the middle
+const RUTH = [0.5, 1.5, 2.3, 0.72, 1.3, 0, 38];
+const FACE = [0.1, 1.5, 2.8, 1.35, 1.38, 1.5, 32];
 export async function row() {
   F().end = 'row';
   const why = await pick(
     [
-      ['"Because I need one more point."', 'You stay, and finish it.', 0],
-      ['(Lay down the racket. Go with him.)', 'It is Coach. It must be Coach. You give up the final.', 1],
+      ['"Because there are two points left."', 'You stay, and finish the final.', 0],
+      [
+        '(Lay down the racket, and go with him.)',
+        'He would only come in here if Coach was dying. You give up the final.',
+        1,
+      ],
     ],
     ['sen', 'dad'],
   );
@@ -45,12 +52,12 @@ export async function row() {
     {
       jo: { ...spot('row', 'a'), do: 'lap', look: 'sen' },
       priya: { ...spot('row', 'b'), do: 'lap', look: 'sen' },
-      rin: { ...spot('row', 'c'), do: 'lap', look: 'sen' },
+      rin: { ...spot('row', 'c'), do: 'lap', racket: F().tight === 'stayed', look: 'sen' },
       mum: { ...spot('row', 'up'), do: 'pray', look: 'sen' },
       coach: { ...spot('row', 'e'), do: 'lap', look: 'sen' },
-      sen: { ...spot('row', 'court'), do: 'hold', racket: true, look: 'mum' },
+      sen: { ...spot('row', 'court'), x: 1.4, z: 1.5, turn: PI + 0.6, do: 'hold', racket: true, look: 'mum' },
     },
-    { score: null },
+    { score: null, hold: { camera: [-1.5, 0.66, 0.28, 0] } },
     CAM.row.wide,
   );
   await tell('The row is full.');
@@ -69,12 +76,12 @@ export async function row() {
   await tell(
     F().tight === 'stayed'
       ? 'Rin, with a spare racket across her knees. It is strung exactly as tight as it should be, and no tighter.'
-      : 'Rin, with her coat still on. She was in the area.',
+      : 'Rin. She has closed the shop. She was in the area, she says.',
     'rin',
   );
   await tell(
-    'Coach, in her good coat. That is why they are late. They were half way here, and she made them turn round for the coat. The nurse has written on the form: she insists.',
-    'coach',
+    'Coach, with her good coat folded on her knees. That is why they are late. They were half way here, and she made them turn round for the coat. The nurse has written on the form: she insists.',
+    RUTH,
   );
   if (w.tickets === 'sold')
     await tell('You had sold those seats. They have bought them back, from five men with a trumpet.~', CAM.row.seats);
@@ -83,11 +90,12 @@ export async function row() {
     await tell('In the other hand she has a white card. ROW ONE, SEAT THREE. It was behind the calendar.', 'mum');
   ui.hush();
   await rest(1600);
-  await tell('Eight thousand people are completely silent. An old voice cuts right through them.', CAM.row.below);
-  await say('coach', 'Sen! ELBOW!', 'coach');
+  await tell('Eight thousand people are completely silent. An old voice cuts right through them.', CAM.row.wide);
+  await say('coach', 'Sen! ELBOW!', RUTH);
   await rest(900);
-  await tell('She knows your name.', 'sen', { near: 0.85 });
-  await tell('You lift your elbow.', CAM.row.wide);
+  move('sen', { turn: -1.7, look: [-1.6, 1.35, 1.3] });
+  await tell('She knows your name.', FACE);
+  await tell('You lift your elbow.', FACE);
   await arena(
     {
       sen: { x: -0.7, z: 3, turn: PI - 0.35, do: 'hold', racket: true, look: 'nico' },
@@ -148,10 +156,12 @@ export async function row() {
   await say('sen', 'You came in.', 'sen');
   await say('mum', 'It was raining.', 'mum');
   await say('sen', 'It is always raining.', 'sen');
+  move('mum', { x: -0.02, do: 'shake' });
   await tell(
     'She takes hold of your elbow, with two fingers, and puts it where it belongs. She does not let go of it again.',
     ['mum', 'sen'],
   );
+  move('mum', { x: 0.2, do: 'idle' });
   await tell(
     'Nico is standing by himself, next to his bag. Mum looks into hers. She holds something out to him without looking. It is wrapped separately.',
     ['mum', 'nico'],
@@ -267,7 +277,9 @@ export async function walk(when) {
     );
     await say('umpire', 'Mr Arai. Play, please.', null);
     await tell(
-      'Never walk off. You have looked at that sentence for eight years. It turns out that you only have to put one foot in front of the other.',
+      F().walked3
+        ? 'Never walk off. You have done it once before, in the snow, for the sake of one sentence. It is not easier the second time. You still only have to put one foot in front of the other.'
+        : 'Never walk off. You have looked at that sentence for eight years. It turns out that you only have to put one foot in front of the other.',
       ['sen', 'dad'],
     );
     sound.steps(6, 0.5);
@@ -275,9 +287,9 @@ export async function walk(when) {
     await tell('Nico has laid his racket down next to yours. A Vale walks off a court for the first time.', 'nico', {
       near: 0.9,
     });
+    await arena({}, [0.9, 1.5, 6.2, 0, 0.1, 3.2, 42], { hold: { laid: [0, 0.03, 3.6, 0.5, 1.57] } });
     await tell(
       'The two rackets lie there all day. Nobody wants to be the one who picks them up. The gold medal of that year is never given to anyone.',
-      [0.4, 0.5, 5.6, 0, 0.1, 0, 38],
     );
     await taxi(false, { still: true, score: null });
     await tell(
@@ -316,8 +328,8 @@ export async function walk(when) {
     {
       coach: { ...spot('care', 'bed'), do: 'sleep', look: [0, 0.8, 1] },
       mum: { ...spot('care', 'bedside'), do: 'lap', look: 'coach' },
-      sen: { ...spot('care', 'stand'), turn: 1.6, do: 'worn', look: 'coach' },
-      ...(nico && { nico: { ...spot('care', 'door'), turn: -1.6, do: 'worn', look: 'coach' } }),
+      sen: { ...spot('care', 'stand'), turn: 1.6, do: 'worn', away: false, look: 'coach' },
+      ...(nico && { nico: { ...spot('care', 'door'), turn: -1.6, do: 'worn', away: false, look: 'coach' } }),
     },
     { bed: true, score: null },
     CAM.care.wide,
@@ -340,8 +352,8 @@ export async function walk(when) {
     {
       coach: { ...spot('care', 'bed'), do: 'lap', look: 'sen' },
       mum: { ...spot('care', 'bedside'), do: 'lap', look: 'coach' },
-      sen: { ...spot('care', 'bedside2'), do: 'lap', look: 'coach' },
-      ...(nico && { nico: { ...spot('care', 'door'), turn: -1.6, do: 'behind', look: 'coach' } }),
+      sen: { ...spot('care', 'bedside2'), do: 'lap', away: false, look: 'coach' },
+      ...(nico && { nico: { ...spot('care', 'door'), turn: -1.6, do: 'behind', away: false, look: 'coach' } }),
     },
     { bed: true, score: null },
     CAM.care.bed,
@@ -354,7 +366,7 @@ export async function walk(when) {
       await say('coach', 'Then there were two bad rules on that wall. I only had paint for one.', 'coach'));
   else {
     await say('coach', 'Before the first serve. Yes. That is how it should have been done.', 'coach');
-    await tell('She is looking at Mum when she says it.', ['coach', 'mum']);
+    await tell('She is looking at Mum when she says it.', ['mum', 'coach']);
   }
   await forgiven();
   await say(
@@ -394,9 +406,10 @@ export async function walk(when) {
 export async function late() {
   F().end = 'late';
   await tell('You lay the racket on the line. You give up the final at nine all, and you run.', ['sen', 'dad']);
+  move('nico', { do: 'cheer', racket: false, look: [0.9, 2, -0.9] });
   await tell(
     "Behind you somebody lifts Nico Vale's arm. He lets them do it. He looks at his own hand, up there, as if he were waiting for it to come down.",
-    'nico',
+    [0.1, 1.7, 0.4, 0.85, 1.65, -2.6, 36],
   );
   await taxi(false);
   await say('dad', "The meter's running.", 'dad');
@@ -414,7 +427,7 @@ export async function late() {
       mum: { x: 0.3, z: -1.7, turn: -0.3, do: 'idle', look: 'sen' },
       sen: { x: -0.35, z: 0.2, turn: 2.75, do: 'worn', look: 'mum' },
     },
-    { score: null, place: "The home, in front of Coach's room" },
+    { day: true, score: null, place: "The home, in front of Coach's room" },
     CAM.hospital.wide,
   );
   await tell(
@@ -441,7 +454,7 @@ export async function late() {
       mum: { ...spot('hospital', 'left'), do: 'lap', look: 'sen' },
       sen: { ...spot('hospital', 'left2'), do: 'head', look: [0, 0.2, -1] },
     },
-    { score: null, place: "The home, in front of Coach's room" },
+    { day: true, score: null, place: "The home, in front of Coach's room" },
     CAM.hospital.chairs,
   );
   await say('mum', "At ten they told her that you knew. So from twelve o'clock on she looked at the door.", 'mum');
@@ -483,13 +496,13 @@ export async function late() {
     'hospital',
     {
       sen: { ...spot('hospital', 'left'), do: 'lap', look: 'nico' },
-      nico: { ...spot('hospital', 'right'), sit: false, x: 1.05, do: 'kneel', look: [0, 0.3, -0.6], grim: true },
+      nico: { ...spot('hospital', 'right'), do: 'lap', look: [0, 0.5, -0.6], grim: true },
     },
     { night: true, score: 'grief', place: 'The home, late that night' },
     CAM.hospital.wide,
   );
   await tell(
-    'He has the gold medal in his hand, and he does not know what to do with it. He gets down on the floor, against the other wall.',
+    'He has the gold medal in his hand, and he does not know what to do with it. He sits down against the other wall.',
     'nico',
   );
   if (F().knew)
@@ -501,7 +514,7 @@ export async function late() {
       ['"She left you a message."', 'Now. He can hardly breathe, and it will not get easier.', 'now'],
       ['(Let him sleep first.)', 'He has had enough for one day.', 'after'],
     ],
-    ['sen', 'nico'],
+    ['nico', 'sen'],
   );
   reckon('5even', v);
   if (v === 'now') {
@@ -518,18 +531,31 @@ export async function late() {
       'nico',
     );
   } else {
-    await tell(
-      'He sleeps there, on the floor, with his back against the wall. In the morning there is only the medal. It is lying on the chair next to yours.',
+    await tell('He sleeps there, sitting up, with his head against the wall.', CAM.hospital.wide);
+    await open(
+      'hospital',
+      { sen: { ...spot('hospital', 'left'), do: 'lap', look: [-1.1, 0.5, -1.3] } },
+      { day: true, score: null, hold: { medal: [-1.1, 0.5, -1.3, 0] }, place: 'The home, the next morning' },
       CAM.hospital.chairs,
     );
+    await tell('In the morning there is only the medal. It is lying on the chair next to yours.');
     sound.steps(8, 0.32);
+    await open(
+      'street',
+      {
+        nico: { ...spot('street', 'other'), do: 'worn', look: 'sen' },
+        sen: { ...spot('street', 'me'), turn: 1.4, do: 'give', look: 'nico' },
+      },
+      { rain: true, score: null, place: 'The car park, before it is light' },
+      CAM.street.wide,
+    );
     await tell(
       'You run. You catch him in the car park, with his key in the door, and you say it, all of it, much too fast. "It is all right, she said. She said it yesterday. I should have told you yesterday."',
       'sen',
     );
-    await tell('He stands there in the rain and holds on to the roof of the car.', CAM.hospital.wide);
+    await tell('He stands there in the rain and holds on to the key.', 'nico');
   }
-  await tell('Nobody has won anything. But it stops here. It stops with the two of you.', CAM.hospital.wide);
+  await tell('Nobody has won anything. But it stops here. It stops with the two of you.', ['nico', 'sen']);
   note(
     'Twenty minutes',
     `${F().knew ? 'You both knew at ten.' : 'Nico knew at ten.'} Coach died twenty minutes before you came. "We're even," he said. It stops with the two of you.`,
@@ -631,12 +657,15 @@ export async function gold() {
       anton: { ...spot('corridor', 'standnico'), do: 'pockets', look: 'sen' },
       sen: { ...spot('corridor', 'standme'), do: 'hold', racket: true, look: 'anton' },
     },
-    { score: null },
+    { score: null, hour: 11 * 60 + 40 },
     CAM.corridor.wide,
   );
   await tell('Anton Reyk nods at you across the corridor.');
   if (w.girl && w.truth['5girl'] === 'now')
-    await tell('He has a small yellow raincoat over his arm, and somebody is waiting for him.', 'anton');
+    await tell(
+      'Somebody small in a yellow raincoat is calling him, from the end of the corridor. He does not let her wait.',
+      'anton',
+    );
   await tell('You are one of them now.', 'sen');
   // the kerb. The driver's seat is empty for the first time.
   await open(

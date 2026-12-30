@@ -19,7 +19,11 @@ import {
 } from './year.js';
 import { FOES } from './foes.js';
 import { remark, closer } from './growth.js';
-export const LIST = [1.8, 1.45, -10.95, 2.02, 1.21, -12.4, 36];
+// The list on the wall, seen so that place n stands above the words.
+export const listAt = (n, wide = 30) => {
+  const y = 2.055 - ((76 + (n - 1) * 35) / 560) * 0.87;
+  return [1.8, y + 0.08, -10.95, 2.02, y - wide / 220, -12.4, wide];
+};
 const HELLO = {
   femi: ['Me? Bro. Are you sure?~', 'I like him. I am going to feel bad about this.'],
   owen: ['Oh. Okay. Is it... do we just start?', 'Good luck. I mean, not too much.'],
@@ -89,7 +93,7 @@ export async function against(id, { night = false } = {}) {
   if (!r.won || !['priya', 'dana', 'carmen'].includes(id)) await remark(id); // those three have just lost something they wanted
   if (r.won) {
     board();
-    shot(LIST);
+    shot(listAt(rank()));
     await tell(`Coach rubs out your name and writes it again, higher up. Number ${rank()}. Still in pencil.`);
     note('The ladder', `You beat ${full(id)}. Number ${was} to number ${rank()}.`);
     if (id === 'priya') like('priya', -2);
@@ -98,7 +102,7 @@ export async function against(id, { night = false } = {}) {
       if (once('firstout'))
         await tell(
           `Ten names are the team. ${short(r.out)} is number eleven now. Nobody says anything. You had not thought about that part.`,
-          LIST,
+          listAt(11),
         );
     }
   } else
@@ -132,7 +136,7 @@ export async function choose(first, none = ['Not today.', 'The ladder will still
       ]),
       [...none, null],
     ],
-    LIST,
+    listAt(rank() - 1, 36),
   );
   return id;
 }
@@ -146,7 +150,7 @@ export async function points({ first }) {
       owen: { x: -0.6, z: -11.2, turn: 0.7, do: 'pockets', look: 'sen' },
     },
     {},
-    LIST,
+    listAt(rank()),
   );
   await tell(
     rank() === 14
@@ -162,7 +166,7 @@ export async function points({ first }) {
         'hall',
         { sen: { x: 1.1, z: -10.8, turn: PI - 0.3, do: 'worn', racket: true, look: [2.05, 1.6, -12.3] } },
         {},
-        LIST,
+        listAt(rank() - 1, 36),
       );
       await tell(
         won

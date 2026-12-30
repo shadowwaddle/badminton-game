@@ -7,6 +7,7 @@ import {
   open,
   day,
   move,
+  hold,
   inCar,
   atTable,
   shot,
@@ -87,7 +88,7 @@ export async function thursday() {
       coat: atTable(-0.45, { look: 'mum' }),
       dad: atTable(0.45, { look: 'coat' }),
     },
-    {},
+    { hold: { sandwich: 'mum' } },
     KITCHEN,
   );
   await tell('Mum is making sandwiches for tomorrow. She makes two of everything, and wraps them separately.');
@@ -110,12 +111,14 @@ export async function friday() {
       coach: { x: 0.4, z: -10.6, turn: 0, do: 'behind', look: 'sen' },
       dana: { x: 1.5, z: -10.3, turn: -0.5, do: 'study', look: 'coach' },
       sen: { x: -0.9, z: -9.4, turn: PI - 0.5, do: 'hold', racket: true, look: 'coach' },
+      priya: { x: -2.6, z: -8.6, turn: 0.9, do: paid ? 'worn' : 'cheer', racket: true, grim: paid, look: [0, 1.3, -5] },
     },
-    'coach',
+    'priya',
+    { hold: { book: 'dana' } },
   );
   if (paid) {
     await tell(
-      "Ten o'clock. Priya has already won three matches. Her shirt is dark with it. She is sitting on the floor with her leg out, and she looks up when you look away.",
+      "Ten o'clock. Priya has already won three matches. Her shirt is dark with it. She is standing on her right leg, and she looks up when you look away.",
     );
     if (w.sheet === 'passed' && rank() > 6)
       await tell('On your back there is a paper number. Under the glue you can still read whose it was.', 'sen');
@@ -344,19 +347,28 @@ async function priyas(paid) {
     const v = await pick(
       [
         ['It should have been your second match.', 'It is true, and it is your fault.', 1],
-        ['(Get the ice.)', null, 0],
+        ['(Get the ice.)', 'You say nothing about the sheet. She knows anyway.', 0],
       ],
       ['sen', 'priya'],
     );
+    w.ice = !v;
     if (v)
       (await say('priya', 'Yes. It should.', 'priya'),
         await tell('She looks a little better. You would not have thought that the truth could do that.', 'priya'),
         like('priya', 2));
     else
-      (await tell(
-        'She lets you put it on her knee. She looks at the ceiling. "My grandmother thought that it was wonderful," she says. "She has never seen anybody lose before."',
-        'priya',
+      (await court(
+        {
+          priya: { x: 0.45, z: -9.4, turn: -0.5, do: 'post', grim: true, look: [0.2, 2.6, -6.4] },
+          sen: { x: -0.1, z: -9.2, turn: 1.6, do: 'kneel', look: [0.4, 0.5, -9.3] },
+        },
+        [-0.5, 1.5, -6.3, 0, 0.95, -9.4, 38],
+        { hold: { peas: [0.4, 0.52, -9.24, 0.7] } },
       ),
+        await tell(
+          'She lets you put it on her knee. She looks at the ceiling. "My grandmother thought that it was wonderful," she says. "She has never seen anybody lose before."',
+          [-0.5, 1.5, -6.3, 0.1, 0.9, -9.4, 36],
+        ),
         like('priya', 1));
     note('Priya', 'Five matches in one day. She lost the last one by two points, on one leg.');
   } else {
@@ -392,13 +404,30 @@ async function rainroad() {
     'The road from the District goes through the woods. There are no lamps on it. It rains as if it had been told to.',
     BOTH,
   );
+  const drive = (how, more = {}) =>
+    open(
+      'car',
+      {
+        mum: inCar('mum', 0.38, { do: how, look: [59.7, 1.2, 6] }),
+        coat: inCar('coat', -0.38, { do: 'lap', racket: true, look: 'mum' }),
+      },
+      { night: true, ...more },
+      BOTH,
+    );
   move('mum', { look: [59.7, 1.2, 6] });
+  await open(
+    'street',
+    { nico: { x: -0.5, z: -2.6, turn: PI, do: 'post', look: [-0.5, 1.5, -20], away: false } },
+    { rain: true, night: true, hold: { bag: 'nico' } },
+    [0.1, 1.6, 2.6, -0.4, 1.15, -4, 32],
+  );
   await tell(
     'There is somebody on the road. White. All in white, with a bag on one shoulder. He walks exactly in the middle of his lane, with a straight back, and he does not turn round for the lights.',
-    BOTH,
   );
+  await drive('drive');
   await say('coat', 'That is Nico.', 'coat');
   sound.engine(0.25);
+  await drive('wheel');
   ahead('red');
   await tell(
     'She brakes. She sits there with both hands on the wheel, and looks at his back. She looks at it for a second too long.',
@@ -422,10 +451,13 @@ async function rainroad() {
   ahead('drive');
   await tell('He sits in front. The water runs out of his sleeves, and he says sorry to the seat.');
   await tell('Eleven kilometres. Nobody speaks for the first four.', BOTH);
+  hold('sandwich', 'mum');
+  move('mum', { do: 'reach' });
   await tell(
-    'Mum puts one hand into the bag beside her, and holds something out to him without looking. It is a sandwich. It is wrapped separately.',
+    'Mum puts one hand into the bag beside her, and holds something out to him, without looking. It is a sandwich. It is wrapped separately.',
     BOTH,
   );
+  move('mum', { do: 'drive' });
   await say('nico', 'Thank you. My father had to go. There was something at work.', 'nico');
   await tell('It is Friday evening. Nobody says so.', BOTH);
   move('nico', { look: [59.85, 1.2, 1] });
@@ -435,7 +467,7 @@ async function rainroad() {
     [
       ['No. He left at seventeen.', 'He asked you.', 'now'],
       ['Yes. He saw all of it.', 'It would be kind.', 'never'],
-      ['(Say nothing.)', null, 'after'],
+      ['(Say nothing.)', 'Then somebody else will have to tell him.', 'after'],
     ],
     BOTH,
   );
@@ -469,7 +501,7 @@ async function rainroad() {
       mum: inCar('mum', 0.38, { do: 'wheel', look: [59.4, 1.25, 4] }),
       coat: inCar('coat', -0.02, { z: -0.72, do: 'lap', look: 'mum' }),
     },
-    { night: true, still: true },
+    { night: true, still: true, hold: { paper: [59.62, 0.57, 0.08, 0.2, -1.35] } },
     'mum',
   );
   await tell('She waits until he has gone in. Then she waits a little longer.');
@@ -489,7 +521,10 @@ async function rainroad() {
   else
     (await say('mum', 'When somebody asks you a thing like that, you answer.', 'mum'),
       await tell('She says it to the windscreen, and not to you.', BOTH));
-  await tell('On the seat in front of you lies a piece of paper. He has folded it, into four, with sharp edges.', BOTH);
+  await tell(
+    "On the seat in front of you lies a piece of paper. It is the sign from his father's chair. He has folded it into four, with sharp edges.",
+    [59.95, 1.55, 0.95, 59.62, 0.55, 0.05, 34],
+  );
   clue('mum', '"He has his father\'s back." She would not say how she knew.');
   note(
     'Get in',

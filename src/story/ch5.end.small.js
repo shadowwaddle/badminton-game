@@ -30,11 +30,11 @@ export async function early() {
       coat: { x: 159.55, z: -0.1, turn: 0.35, sit: true, do: 'lap', look: 'dad' },
       dad: { x: 160.45, z: -0.1, turn: -0.35, sit: true, do: 'lap', look: 'coat' },
     },
-    { rain: true },
+    { day: true, rain: true },
     CAM.home.table,
   );
   await tell(
-    'Your mother went over to the home at six. She goes every morning, says Dad. He drives her. He had been going to tell you.',
+    'Your mother went over to the home at six, to sit with Coach. She goes every morning now, says Dad. He drives her. He had been going to tell you.',
   );
   await tell(
     'The television is on without the sound. Two people come out of a door. One is Anton Reyk. The other one is Nico.',
@@ -43,7 +43,7 @@ export async function early() {
   await tell(
     peace()
       ? 'He has something written on the back of his hand. You cannot read it. You can.'
-      : 'He puts his telephone down on the chair, face up, before he takes his jacket off.',
+      : 'Before he takes his jacket off, he lays his telephone on the chair, face up.',
     'coat',
   );
   await say('dad', 'Shall I put the sound on?', 'dad');
@@ -55,7 +55,7 @@ export async function early() {
       coat: { ...spot('home', 'by'), do: 'phone', look: [160.2, 1.2, 0] },
       dad: { x: 160.45, z: -0.1, turn: 0.35, sit: true, do: 'lap', look: 'coat' },
     },
-    { rain: true, score: null },
+    { day: true, rain: true, score: null },
     'coat',
   );
   await say(
@@ -397,8 +397,8 @@ export async function friday() {
   await say('noor', 'Is the van there?', 'noor');
   const van = await pick(
     [
-      ['"No."', 'She asked you.', 'now'],
-      ['"Look at Finn. Not at the door."', 'It is good advice. It is even true.', 'after'],
+      ['"No. It is not there."', 'It is the truth. She will think about it at every point.', 'now'],
+      ['"Look at Finn. Not at the door."', 'It is good advice. It is not an answer.', 'after'],
     ],
     ['coat', 'noor'],
   );
@@ -478,7 +478,7 @@ export async function friday() {
   await say('voice', 'He is asking for her. She should come now.', null);
   await tell(
     'You write it down, because there is a pad, and because somebody is speaking. It is what one does.',
-    'coat',
+    CAM.office.wide,
   );
   await paper([{ text: 'Noor. Your grandfather. Come now. 7.38.', hand: 'sen' }], { kind: 'note' });
   await tell(
@@ -488,8 +488,16 @@ export async function friday() {
   await tell('There is a pen on the desk. No. You are still holding it.', CAM.office.phone);
   const v = await pick(
     [
-      ['(Write one more word.)', 'It is two points. It is the match of her life. She would never forgive you.', 'pen'],
-      ['(Put down the pen.)', 'It is two points. It is the match of her life. She would never forgive you.', 'lost'],
+      [
+        'Write "After" under it, and tell her after the match.',
+        'It is only two points. She plays them, and does not know. He may not live that long.',
+        'pen',
+      ],
+      [
+        'Put down the pen, and tell her now.',
+        'She has to leave the final at nine all. It is the match of her life.',
+        'lost',
+      ],
     ],
     'coat',
   );
@@ -524,7 +532,7 @@ async function lost() {
       finn: { x: 0.5, z: -2.8, turn: 0, do: 'hold', racket: true, look: 'coat' },
     },
     { crowd: 0.55, score: null },
-    [0.4, 0.45, 5.2, 0.1, 0.55, 0, 40],
+    [0.7, 1.4, 5.8, 0.05, 0.85, 1, 40],
   );
   await tell('Nobody is ever allowed to walk there. You can hear every step. You have heard them before.');
   await say('noor', 'Is it my elbow?', 'noor');
@@ -544,7 +552,7 @@ async function lost() {
   );
   await say('hill', 'Nine all. I am writing it down. We will come back for the rest of it. The whole bus.', 'hill');
   await say('finn', 'I can wait. I am not tired.', 'finn');
-  await tell('He is fifteen. He has lain down on the floor to say it.', 'finn');
+  await tell('He is fifteen. His knees shake while he says it.', 'finn');
   await open(
     'hall',
     {
@@ -604,6 +612,13 @@ async function lost() {
   await tell('In April Hillcrest comes back. The whole bus, for two points.');
   await tell(
     'The van is in front of the hall. Her brother drives it now. He has come in, and he is standing where she can see him.',
+    'noor',
+  );
+  await say(
+    'noor',
+    w.truth['5van'] === 'now'
+      ? 'You said "no", that day. About the van. So I knew that you would tell me the other thing as well.'
+      : 'I asked you about the van, that day, and you talked about Finn. Next time, just say "no".',
     'noor',
   );
   await say('noor', 'Nine all. My serve.', 'noor');

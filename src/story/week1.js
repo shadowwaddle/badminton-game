@@ -181,10 +181,21 @@ async function duel() {
       sound.tune(0);
       await tell(`${had}-${r.score[1]}. The hall is so quiet that you can hear the lamps.`, 'sen');
       await say('nico', 'That was to eleven. Play me to twenty-one some time.');
+      await open(
+        'hall',
+        {
+          nico: { x: -1.7, z: -10, turn: -2, do: 'hold', racket: true, look: 'father' },
+          father: { x: -4.5, z: -11.2, turn: 0.8, do: 'study', look: 'watch' },
+        },
+        {
+          night: n > 0,
+          hold: { watch: 'father' },
+          lamp: n ? { x: -3.6, z: -10.4, r: 7, from: [0.55, 0.9, 0.4], dark: 0.93 } : undefined,
+        },
+        [-0.6, 1.6, -7.3, -4, 1.25, -11, 36],
+      );
       await tell(
         'He looks at the doorway. A tall man in a good coat has been standing there. The man looks at his watch, and goes.',
-        'nico',
-        { near: 0.9 },
       );
       break;
     }
@@ -439,7 +450,7 @@ export async function friday() {
   sfx.crowd(r.won ? 'won' : 'lost', 0.7, r.won);
   if (r.won) {
     await tell(
-      `${r.score[0]}-${r.score[1]}. Riverside wins, three matches to two. Somebody lifts you up. Nobody has done that since you were small.`,
+      `${r.score[0]}-${r.score[1]}. Riverside wins, three matches to two. Somebody whose name you do not know hits you on the back. He means it kindly.`,
     );
     await say('priya', 'PENCIL BOY!');
   } else {
@@ -448,7 +459,7 @@ export async function friday() {
   }
   move('sen', { look: [-7, 1.5, -12], turn: -2.2, do: 'hold' });
   await tell(
-    'You look at the door. It is open. There is a car outside with its wipers on.',
+    'You look at the door. Nobody has come in. You know what is behind it: a car, with its wipers on.',
     [1, 1.68, -7.7, -5.4, 1.35, -12.2, 36],
   );
   w.changed.push([

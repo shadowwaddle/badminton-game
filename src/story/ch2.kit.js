@@ -2,16 +2,18 @@
 import { w, tell, open, move, lena, sound, rest, ui } from './kit.js';
 import { NUM, word, knows, clue, like, saw, play } from './year.js';
 import { remark, closer } from './growth.js';
+export { listAt } from './ladder.js';
 
 export const BOTH = [60, 1.4, 1.72, 60, 1.13, 0, 36],
   BACK = [60, 1.35, 1.2, 60, 1.15, -0.8, 34],
   KITCHEN = [159.95, 1.42, 2.55, 160.35, 1.17, -0.5, 42],
   WIDE = [0.2, 1.5, -4.6, 0.6, 1.15, -11, 46];
 export const WALL = [0.3, 2.1, -8.4, 0.35, 2.35, -12.4, 34],
-  LIST = [1.8, 1.45, -10.95, 2.02, 1.21, -12.4, 36],
   DOOR = [1, 1.68, -7.7, -5.4, 1.35, -12.2, 36];
 export const DATE = 'the ninth of March';
 export const Cap = s => s.replace(/^./, c => c.toUpperCase());
+const nil = n => (n ? word(n) : 'nil');
+export const spoken = s => Cap(`${nil(s[0])}-${nil(s[1])}`); // the score, as it is said out loud
 export const score = r => `${r.score[0]}-${r.score[1]}`;
 export const F = () => w.fate;
 // three years ago, the sheet without Priya's name on it: did you tell her at once?

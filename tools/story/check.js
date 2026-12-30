@@ -272,6 +272,7 @@ const FATE = {
   rin: [3, 0, 1, 2, 3],
   grip: [3, 'open', 'later'],
   torch: [3, true, undefined],
+  walked3: [3, true, undefined],
   selected: [3, true, false],
   jo: [3, 'now', 'off', 'same'],
   deal: [4, 'signed', 'refused'],
@@ -291,6 +292,7 @@ function mix(ch) {
       final4: f.ten !== 'never' ? 'walkover' : of(['won', 'lost']),
       mum: f.ten === 'now' ? 'inside' : 'gone',
     });
+  if (f.walked3) f.selected = false; // whoever walks off loses the place
   w.fate = f;
   w.seasons = ch > 3 && !f.selected ? 1 + Math.floor(R() * 2) : 0;
   for (const k of ['bag', 'road', 'sheet', 'father', 'key', 'mum']) w.truth[k] = of(['now', 'after', 'never']);

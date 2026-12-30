@@ -4,6 +4,7 @@ import {
   say,
   tell,
   day,
+  hold,
   atTable,
   inCar,
   corners,
@@ -469,7 +470,12 @@ async function corn2() {
 }
 // what she wrote down that day, in her own shorthand
 async function notebook() {
-  await scene('office', { sen: spot('office', 'me', { do: 'study', look: [0.3, 0.9, -0.9] }) }, NIGHT, CAM.office.wide);
+  await scene(
+    'office',
+    { sen: spot('office', 'me', { do: 'idle', look: [0.45, 0.85, -0.6] }) },
+    { ...NIGHT, hold: { book: [0.5, 0.8, -0.6, 0.25] } },
+    CAM.office.wide,
+  );
   await tell(
     'The office is open. She is in the hall, shouting at somebody about a towel. On the desk lies a notebook with a rubber band around it. The band is old. It breaks when you touch it.',
     CAM.office.phone,
@@ -498,7 +504,7 @@ async function notebook() {
       sen: spot('office', 'me', { do: 'study', look: [0.3, 0.9, -0.9] }),
       coach: spot('office', 'door', { do: 'behind', look: 'sen' }),
     },
-    NIGHT,
+    { ...NIGHT, hold: { book: 'sen' } },
     'sen',
   );
   await tell('On the last line stands 9-9. Behind it the pencil has gone through the paper.');
@@ -686,6 +692,7 @@ async function owenbox() {
     'Dad wrote to the paper. He said, you have to print it together. They said that it was a private matter.',
     'owen',
   );
+  hold('chess', 'owen');
   await say('owen', 'Do you want to play chess? We do not have to talk. I will lose. It takes me ages.', 'owen');
   w.tired = Math.max(0, w.tired - 1);
   like('owen', 2);
@@ -832,7 +839,15 @@ async function nicophone() {
   );
   await paper(
     [
-      { text: 'Vale: You did not answer me. On that Friday.', hand: 'print' },
+      {
+        text:
+          {
+            serve: 'Vale: You did not say one word. On that Friday. You just served.',
+            who: 'Vale: You asked me who told me. On that Friday. Nobody has told YOU, have they?',
+            door: 'Vale: You looked at the door. On that Friday. She was out there, was she not?',
+          }[w.letter] ?? 'Vale: You did not answer me. On that Friday.',
+        hand: 'print',
+      },
       { text: 'Vale: Did you ask her?', hand: 'print' },
     ],
     { kind: 'phone' },
@@ -927,7 +942,7 @@ async function jolast() {
       jo: { x: 0.6, z: -9.3, do: 'pockets', look: [0, 1.2, -4], turn: -0.2 },
       sen: { x: -0.6, z: -9.3, do: 'hold', look: 'jo', turn: 0.8 },
     },
-    NIGHT,
+    { ...NIGHT, hold: { letter: 'jo' } },
     ['sen', 'jo'],
     { side: -1 },
   );
@@ -948,6 +963,16 @@ async function jolast() {
       'Eleven people. Eleven, Sen. I am one of the eleven. They want to know what happens to the boy.',
       'jo',
     );
+    if (w.jofilm)
+      await say(
+        'jo',
+        {
+          use: 'They write about that Friday. About your face, when he said it. They say that they had to stop the film there and go for a walk.',
+          not: 'They write that there is a hole in it, in September. I left it out, as you said. They ask what was in there.',
+          mum: 'And they ask about the elbow. I told them that I had asked permission for the elbow.',
+        }[w.jofilm],
+        'jo',
+      );
     await say('sen', 'What did you tell them?');
     await say('jo', 'I said that he is still looking at the door.', 'jo');
     like('jo', 2);
@@ -1075,7 +1100,7 @@ const LIST = [
     who: 'jo',
     if: weeks(1, 2),
     go: joten,
-    edge: 'Jo is sitting in front of a small screen. It is you, four years long, and you are looking at a door.',
+    edge: 'Jo is looking at a small screen. It is you, four years long, and you are looking at a door.',
     passed: 'ten true minutes',
   },
   {
@@ -1152,7 +1177,7 @@ const LIST = [
     who: 'jo',
     if: weeks(5, 5),
     go: jolast,
-    edge: 'Jo is sitting on the steps. She holds an envelope up to the lamp, and tries to read it through the paper.',
+    edge: 'Jo is standing outside, next to the step. She holds an envelope up to the lamp, and tries to read it through the paper.',
     passed: 'an envelope, held up to a lamp',
   },
 ];
@@ -1184,10 +1209,72 @@ const WORDS = {
     'It is late. Coach has forgotten to put out the lamps, and nobody reminds her.',
   ],
 };
+
+// What you see of somebody on the way out, if you went to somebody else: [where, who, more, camera]
+const PAST = [-0.6, 1.5, -5.6, 0.3, 1.1, -10.6, 34];
+const one = (id, a, more, cam = PAST) => ['hall', { [id]: { x: 0.4, z: -10.4, turn: -0.6, ...a } }, more, cam];
+const glimpse = () => ({
+  '2beawall': one('bea', { do: 'behind', look: [-2, 1.5, -5] }),
+  '2beadoor': [
+    'hall',
+    {
+      bea: { x: -0.2, z: -9.8, turn: -0.5, do: 'hold', racket: true, look: [-2, 1.5, -5] },
+      declan: { x: 1.7, z: -10.8, turn: -0.9, do: 'cross', racket: true, look: 'bea' },
+    },
+    {},
+    PAST,
+  ],
+  '2priyalist': one('priya', { do: 'study', look: [0.2, 0.9, -9.6] }, { hold: { paper: 'priya' } }),
+  '2femibet': one('femi', { do: 'knees', look: [0.1, 0.1, -9.6] }),
+  '2luca': [
+    'locker',
+    { luca: spot('locker', 'me', { do: 'cross', grim: true, look: [0.6, 1.5, 2] }) },
+    {},
+    CAM.locker.wide,
+  ],
+  '2daniel': [
+    'hall',
+    {
+      coach: { x: -1, z: -10.8, turn: -0.4, do: 'talk', look: [-4, 1.5, -6] },
+      daniel: { x: 1.2, z: -9.9, turn: -0.5, do: 'study', look: [0.9, 0.9, -9.2] },
+    },
+    { hold: { paper: 'daniel' } },
+    PAST,
+  ],
+  '2corn1': one('coach', { do: 'study', look: [0.2, 0.9, -9.6] }, { hold: { board: 'coach' } }),
+  '2corn2': one('coach', { do: 'sweep', look: [0, 0.1, -9.6] }, { hold: { broom: 'coach' } }),
+  '2notebook': [
+    'office',
+    { coach: spot('office', 'desk', { do: 'study', look: [0.3, 0.9, -0.6] }) },
+    { hold: { book: 'coach' } },
+    CAM.office.wide,
+  ],
+  '2joten': one('jo', { do: 'kneel', look: [0.1, 0.7, -9.6] }, { hold: { laptop: 'jo' } }),
+  '2jotape': ['office', { jo: spot('office', 'desk', { do: 'face', look: [0, 1, 0] }) }, {}, CAM.office.wide],
+  '2calendar': ['home', { dad: { x: 160.6, z: -1.3, turn: -0.8, do: 'hips', look: [159.4, 1.6, -2.3] } }, {}, KITCHEN],
+  '2dad': ['car', { dad: inCar('dad', 0.38, { do: 'wheel', look: [59.4, 1.25, 4] }) }, { still: true }, BOTH],
+  '2mum': ['home', { mum: { x: 161.2, z: -1.35, turn: -0.5, do: 'idle', look: [160.4, 0.9, 0.4] } }, {}, KITCHEN],
+  '2nico': one('sen', { do: 'study', look: 'phone' }, { hold: { phone: 'sen' } }),
+  '2dana': one('dana', { do: 'pockets', look: [-3, 1.5, -8] }),
+  '2jolast': [
+    'street',
+    { jo: spot('street', 'lamp', { do: 'give', look: [-1.2, 1.9, 0] }) },
+    { hold: { letter: 'jo' } },
+    CAM.street.wide,
+  ],
+});
+
 // An evening. first: words of its own for the beginning. court: who is on the open court
 export async function evening({ slots = 2, first, court = [], home = true, more = [] } = {}) {
   const list = [...LIST, ...more],
+    cam = [...WIDE],
     show = async (slot, on) => {
+      const past = slot >= slots && !on.length && glimpse()[w.edges?.at(-1)];
+      if (past) {
+        cam.splice(0, 7, ...past[3]);
+        await scene(past[0], structuredClone(past[1]), { night: true, ...past[2] }, past[3]);
+        return null;
+      }
       const who = {
         sen: { x: 0, z: -8.9, do: w.tired > 2 ? 'worn' : 'hold', racket: true, look: [1, 1.5, 0], turn: 0 },
       };
@@ -1214,7 +1301,7 @@ export async function evening({ slots = 2, first, court = [], home = true, more 
     list,
     court: court.filter(id => (w.bond[id] ?? 0) > -3),
     scene: show,
-    cam: WIDE,
+    cam,
     home: home && [
       'Go home',
       w.tired > 1 ? 'Your legs are finished.' : 'An early night. You do not have many of them.',

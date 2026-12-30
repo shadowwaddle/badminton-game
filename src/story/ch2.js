@@ -20,7 +20,20 @@ function begin() {
     ['mum', w.truth.mum === 'now' ? 2 : 0],
   ])
     w.bond[id] ??= n;
-  for (const k of ['state', 'form', 'graph', 'bea2', 'letter', 'nineall', 'early', 'programme']) delete w[k];
+  for (const k of [
+    'state',
+    'form',
+    'graph',
+    'bea2',
+    'letter',
+    'nineall',
+    'early',
+    'programme',
+    'kneel2',
+    'shouted',
+    'scream',
+  ])
+    delete w[k];
 }
 const DAYS = {
   1: [
@@ -114,7 +127,7 @@ function book() {
       ],
       [
         'Coach',
-        `${f.promise ? 'You promised not to tell your mother.' : 'You told your mother.'} On the last evening she went down on her knees, and you said that it was all right.`,
+        `${f.promise ? 'You promised not to tell your mother.' : 'You told your mother.'} On the last evening she went down on her knees${{ asked: '. You asked her what for, and she could not say it', knelt: ', and you knelt down as well' }[w.kneel2] ?? ''}, and you said that it was all right.`,
       ],
       [
         'Mum',

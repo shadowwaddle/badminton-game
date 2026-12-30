@@ -47,7 +47,9 @@ function book() {
   return {
     line: f.selected
       ? 'You are in the national team. The clock over the door said five past eleven.'
-      : 'You lost the last place by the last three points. There is a year now, and it is empty.',
+      : f.walked3
+        ? 'At eight all you walked off, and gave the last place away. You had one minute of her for it. There is a year now, and it is empty.'
+        : 'You lost the last place by the last three points. There is a year now, and it is empty.',
     rows: [
       row(),
       [
@@ -58,7 +60,12 @@ function book() {
             ? 'The red light went out at four in the morning. She has the last picture of you, and you do not know what is in it.'
             : 'She stays. She has you on film saying it, twice.',
       ],
-      ['Coach', 'She was there for an hour. She asked for you. Somebody does her lamps now.'],
+      [
+        'Coach',
+        f.walked3
+          ? 'She was there for an hour, and you had the last minute of it. "Then there is one of us who can do it." Somebody does her lamps now.'
+          : 'She was there for an hour. She asked for you. Somebody does her lamps now.',
+      ],
       [
         'Mum',
         w.truth['3mum'] === 'now'

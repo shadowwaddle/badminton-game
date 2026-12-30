@@ -11,10 +11,13 @@ import { score, beats, write, court, dad, saturday } from './ch3.roads.js';
 const HALL = { kind: 'academy', bare: true },
   on = (id, me, them, more, cam, camMore) => two(id, me, them, { ...HALL, ...more }, cam, camMore);
 const room = (who, more = {}, cam = CAM.locker.wide) => open('locker', who, { white: true, score: null, ...more }, cam);
-const glass = (extra = {}) => ({ x: 3.1, z: -11, turn: -0.9, ...extra }); // where people stand who are not there to play
+const glass = (extra = {}) => ({ x: 3.1, z: -12.3, turn: -0.7, ...extra }); // where people stand who are not there to play
 const knewNine = () => w.truth['3nine'] === 'now';
 // Fridays, in pencil, on the inside of the door. Seven of them are somebody else's.
 const stroke = () => (w.fridays = (w.fridays ?? 0) + 1);
+// at locker fourteen, the last one on the right
+const ATDOOR = (pose, more) => ({ x: 2.2, z: -0.95, turn: -2.7, do: pose, look: [2, 1.15, -1.45], ...more }),
+  DOOR14 = [0.55, 1.5, 0.95, 1.95, 1.22, -1.35, 34];
 
 // ---- week one
 async function monday1() {
@@ -25,8 +28,8 @@ async function monday1() {
   );
   await room({
     kessler: spot('locker', 'other', { do: 'behind', look: 'coat' }),
-    coat: spot('locker', 'me', { do: 'shoulder', look: 'kessler' }),
-    six: { x: 1.7, z: -0.9, turn: -1.1, do: 'cross', look: 'coat' },
+    coat: spot('locker', 'me', { do: 'hold', racket: true, look: 'kessler' }),
+    six: { x: -1.9, z: -0.8, turn: 1.2, do: 'cross', look: 'coat' },
   });
   await tell(
     'White walls, white lockers, white light. There is no dust. You look for some, and after a while you notice that you are doing it.',
@@ -40,7 +43,7 @@ async function monday1() {
   );
   await tell(
     'He speaks so softly that everybody in the room has stopped moving. He holds out a hand. It takes you a moment to understand that he wants your telephone.',
-    ['coat', 'kessler'],
+    CAM.locker.wide,
   );
   await say(
     'kessler',
@@ -49,10 +52,10 @@ async function monday1() {
   );
   const v = await pick(
     [
-      ['What was the last one called?', 'Ines said that you should ask.', 1],
+      ['"What was the last one called?"', 'Ines said that you should ask.', 1],
       ['(Give him the telephone.)', null, 0],
     ],
-    ['coat', 'kessler'],
+    CAM.locker.wide,
   );
   if (v) {
     await say('kessler', 'Fourteen.~', 'kessler');
@@ -62,7 +65,7 @@ async function monday1() {
       'It is a small grey door with a small grey key. Your telephone lies in there with thirteen others, all face down.',
       'kessler',
     );
-  await room({ sen: spot('locker', 'me', { turn: PI - 0.3, do: 'study', look: [-0.9, 1.35, -1.6] }) }, {}, 'sen');
+  await room({ sen: ATDOOR('idle') }, {}, DOOR14);
   await tell(
     'Locker fourteen has been wiped out. They have missed one thing. On the inside of the door, low down, somebody has made strokes in pencil. One for every Friday. There are seven. There is no eighth.',
   );
@@ -105,7 +108,7 @@ async function monday1() {
     {
       six: { x: 0.9, z: -9.4, turn: -PI / 2, do: 'hold', racket: true, look: 'sen' },
       sen: { x: -0.9, z: -9.4, turn: 1.2, do: r.won ? 'worn' : 'tired', racket: true, look: 'kessler' },
-      kessler: { x: 1.9, z: -10.6, turn: -0.9, do: 'study', look: 'sen' },
+      kessler: { x: 1.9, z: -10.5, turn: -0.9, do: 'study', look: 'sen' },
     },
     HALL,
     'kessler',
@@ -135,7 +138,7 @@ async function supper1() {
   await say('nine', 'Do you like poppy seed? Say yes. Please say yes.', 'nine');
   await tell(
     'He looks at the door, and takes a piece of cake out of a sock. He breaks it in two behind his back, and then he holds out his hand, turned so that you cannot see that yours is the bigger half.',
-    ['sen', 'nine'],
+    CAM.locker.bench,
   );
   await say(
     'nine',
@@ -148,7 +151,7 @@ async function supper1() {
       ['Sen.', null, 1],
       ['Fourteen.', 'It is easier afterwards.', 0],
     ],
-    ['sen', 'nine'],
+    CAM.locker.bench,
   );
   await say(
     'nine',
@@ -171,7 +174,7 @@ async function nineoclock(n) {
   );
   if (n === 1) {
     await tell(
-      "Nine o'clock. Fourteen people stand in a white room with their backs to each other, and talk quietly to somewhere else.",
+      "Nine o'clock. Fourteen people in a white room have their backs to each other, and talk quietly to somewhere else.",
     );
     await paper([{ text: 'MUM. 18.10. Missed.', hand: 'print' }], { kind: 'phone' });
     await tell(
@@ -245,7 +248,7 @@ async function friday1() {
       sen: { x: 0.45, z: -0.5, turn: -1.9, do: 'idle', look: 'six' },
     },
     {},
-    ['six', 'sen'],
+    CAM.locker.wide,
   );
   await tell(
     'The sheet has been hanging there since six. It hangs with its face to the door. At noon he turns it round.',
@@ -267,10 +270,10 @@ async function friday1() {
   );
   const v = await pick(
     [
-      ['It is you. Today.', 'You do not even know him.', 1],
-      ['(Pass him the salt.)', 'He has six more hours.', 0],
+      ['"It is you. Today."', 'He would know it before everybody else does. He would know it from you.', 1],
+      ['(Pass him the salt.)', 'He has six more hours in which he does not know it.', 0],
     ],
-    ['six', 'sen'],
+    CAM.locker.wide,
   );
   reckon('3eleven', v ? 'now' : 'after');
   await tell(
@@ -314,11 +317,7 @@ async function friday1() {
       : 'You will be last in about three weeks, if nothing changes. I say so because nobody else will.',
     'elias',
   );
-  await room(
-    { sen: spot('locker', 'me', { turn: PI - 0.3, do: 'study', look: [-0.9, 1.35, -1.6] }) },
-    { night: true },
-    'sen',
-  );
+  await room({ sen: ATDOOR('study') }, { night: true, hold: { pen: 'sen' } }, DOOR14);
   stroke();
   await tell(
     'In the evening you make a stroke on the inside of the door, under the seven. You try to remember what number eleven looked like. You can remember his backhand.',
@@ -355,7 +354,7 @@ const LIST = [
     id: 'ca.elias',
     t: 'Number two plays chess',
     s: 'He has put out both sides.',
-    edge: 'In the corridor there is a chess board. It is your move. It has been your move for two days.',
+    edge: 'On the bench by the lockers there is a chess board. It is your move. It has been your move for two days.',
     passed: 'a chess board that was waiting for a move',
     go: chess,
   },
@@ -408,7 +407,7 @@ async function evening(slots) {
       await room(
         {
           sen: spot('locker', 'left', { do: 'lap', look: [0.4, 1, 0.6] }),
-          six: { x: 1.6, z: -1, turn: -1.1, do: 'cross', look: [0.2, 1.1, 0.2] },
+          six: { x: 2.1, z: -0.4, turn: -1.1, do: 'cross', look: [0.2, 1.1, 0.2] },
         },
         { night: true, score: 'night' },
       );
@@ -438,7 +437,7 @@ async function names() {
   );
   await tell(
     'She moves the ice. Under it lies a school exercise book, and it has become wet at one corner. There are names in it, one under the other. Behind each stands a number.',
-    ['sen', 'six'],
+    CAM.locker.bench,
   );
   await say(
     'six',
@@ -503,10 +502,10 @@ async function roof() {
 async function chess() {
   await room(
     {
-      elias: spot('locker', 'right', { do: 'study', look: 'sen' }),
+      elias: spot('locker', 'right', { do: 'lap', look: 'sen' }),
       sen: spot('locker', 'left', { do: 'lap', look: 'elias' }),
     },
-    { night: true },
+    { night: true, hold: { chess: [0, 0.49, -0.56, Math.PI / 2] } }, // on the bench, between them
     CAM.locker.bench,
   );
   await say('elias', 'Vale was here in July. They offered him the first bed.', 'elias');
@@ -516,7 +515,7 @@ async function chess() {
     'We do not use them. Yes. He looked at the bed, and he asked who had slept in it. Kessler said that it was not important. Vale folded the blanket, put it back, and walked to the station. It is eleven kilometres.',
     'elias',
   );
-  await tell('He moves a knight for you, since you are not doing it.', ['sen', 'elias']);
+  await tell('He moves a knight for you, since you are not doing it.', [0, 1.5, 1.2, 0, 0.86, -0.62, 43]);
   await say(
     'elias',
     'He writes to me. He asks how you are. I write back that I am not allowed to say, and he can see from that that you are still here.',
@@ -601,7 +600,7 @@ async function tea() {
       ['And if he had died?', null, 1],
       ['(Drink the tea.)', null, 0],
     ],
-    ['sen', 'kessler'],
+    CAM.office.wide,
   );
   if (v) {
     await tell('He thinks about it. He really does. It is the thing about him that frightens you most.', 'kessler');
@@ -647,7 +646,11 @@ async function monday2() {
   await day(
     0,
     'Monday',
-    'October. There is a new number eleven. He is sixteen, and he has asked you where the salt is.',
+    `October. There is a new number eleven. He is sixteen, and he has asked you where the salt is. ${
+      w.truth['3eleven'] === 'now'
+        ? 'The old one has sent you a card, from a wedding. "Thank you for the salt."'
+        : 'You pass it to him, and you do not look at him while you do it.'
+    }`,
   );
   await open(
     'hall',
@@ -659,10 +662,14 @@ async function monday2() {
     'kessler',
   );
   await say('kessler', 'I am going to throw a shuttle up. You will hit it when I say so.', 'kessler');
+  move('kessler', { do: 'idle', look: [-0.9, 2.5, -9.5] });
+  move('sen', { do: 'cheer', look: [0.9, 2.5, -9.5] });
   await tell(
-    'He throws it up. You stand under it with your racket behind your head. He does not say anything. It lands on your foot.',
+    'He throws it up. You stand under it with your racket in the air. He does not say anything. It lands on your foot.',
     ['sen', 'kessler'],
   );
+  move('kessler', { do: 'behind', look: 'sen' });
+  move('sen', { do: 'hold', look: 'kessler' });
   await say('kessler', 'Again.', 'kessler');
   await tell('Again. It lands on your foot. After the ninth one you understand that he is not going to say it.', [
     'sen',
@@ -696,7 +703,7 @@ async function monday2() {
     {
       kessler: { x: 0.9, z: -9.5, turn: -PI / 2, do: 'behind', look: 'sen' },
       sen: { x: -0.9, z: -9.5, turn: PI / 2, do: 'worn', racket: true, look: 'kessler' },
-      six: { x: 2.4, z: -10.9, turn: -1.1, do: 'shoulder', racket: true, look: 'sen' },
+      six: { x: 2.4, z: -10.7, turn: -1.1, do: 'shoulder', racket: true, look: 'sen' },
     },
     HALL,
     'kessler',
@@ -737,7 +744,7 @@ async function secret() {
       sen: spot('office', 'me', { do: 'idle', look: 'kessler' }),
     },
     { score: null },
-    ['kessler', 'sen'],
+    CAM.office.wide,
   );
   await say('kessler', 'You eat with number nine.', 'kessler');
   await say('sen', 'He has cake.');
@@ -754,10 +761,10 @@ async function secret() {
   await say('kessler', 'He would run less.', 'kessler');
   const v = await pick(
     [
-      ['Go and tell him.', 'He believes that he has a chance.', 1],
-      ['(Say nothing.)', 'He is happy. He is the only one in here who is.', 0],
+      ['Go and tell him.', 'He believes that he has a chance. After that he will not.', 1],
+      ['(Say nothing.)', 'He is happy, and he runs for nothing. Now there are two who know it.', 0],
     ],
-    ['kessler', 'sen'],
+    CAM.office.wide,
   );
   reckon('3nine', v ? 'now' : 'after');
   await room(
@@ -779,7 +786,7 @@ async function secret() {
     );
     await tell(
       'He breaks it in two, in front of you this time. He holds the halves next to each other, and bites a bit off one, until they are the same.',
-      ['sen', 'nine'],
+      CAM.locker.bench,
     );
     await say('nine', 'You are the first one who has said it. It is quite nice, in a horrible way.~', 'nine');
     like('nine', 3);
@@ -799,6 +806,8 @@ async function secret() {
     );
   }
 }
+const HALE = [1.15, 1.4, 1.1, 1.95, 0.95, -0.95, 36], // Viktor, in front of the open locker
+  WALL = [-0.3, 1.5, 2.4, -0.3, 0.95, -0.5, 40]; // at the foot of the wall
 async function wednesday2() {
   await day(
     1,
@@ -810,7 +819,7 @@ async function wednesday2() {
     {
       sam: { x: 0.9, z: -9.4, turn: -PI / 2, do: 'cheer', racket: true, look: 'sen' },
       sen: { x: -0.9, z: -9.4, turn: PI / 2, do: 'hold', racket: true, look: 'sam' },
-      kessler: glass({ do: 'study', look: 'sam' }),
+      kessler: glass({ x: 2.4, z: -12.4, do: 'study', look: 'sam' }),
     },
     HALL,
     'sam',
@@ -834,8 +843,20 @@ async function wednesday2() {
     }),
   });
   if (!r.won) write('Samuel Boateng');
-  await on('sam', { do: r.won ? 'worn' : 'tired' }, { do: 'worn', racket: true });
-  await tell(`${score(r)}. He puts both arms around you at the net. Kessler looks at his shoes until it is over.`);
+  await on('sam', { do: 'worn' }, { do: 'worn', racket: true });
+  await tell(`${score(r)}.`);
+  await open(
+    'hall',
+    {
+      sam: { x: 0.2, z: -9.4, turn: -PI / 2, do: 'hug', look: 'sen' },
+      sen: { x: -0.2, z: -9.4, turn: PI / 2, do: 'hug', look: 'sam' },
+      kessler: glass({ x: 2.4, z: -12.4, do: 'behind', look: [1.6, 0, -11.2] }),
+    },
+    HALL,
+    ['sen', 'sam'],
+  );
+  await tell('He puts both arms around you at the net. Kessler looks at his shoes until it is over.');
+  await on('sam', { do: r.won ? 'worn' : 'tired' }, { do: 'worn', racket: true }, {}, 'sam');
   await say(
     'sam',
     'You are twice as good as in the spring, and half as much fun. Ring me if you want to get out. I have a brother with a van.',
@@ -844,22 +865,22 @@ async function wednesday2() {
   // the one who was fourteen
   await room(
     {
-      viktor: { x: -0.6, z: -0.9, turn: PI - 0.5, do: 'kneel', look: [-0.9, 0.9, -1.6] },
-      sen: spot('locker', 'other', { turn: -1.9, do: 'worn', racket: true, look: 'viktor' }),
+      viktor: { x: 2.05, z: -0.95, turn: PI, do: 'knees', look: [2, 0.8, -1.45] },
+      sen: { x: 0.35, z: -0.25, turn: 2.2, do: 'worn', racket: true, look: 'viktor' },
     },
     {},
-    ['sen', 'viktor'],
+    [1.5, 1.5, 2.6, 1.2, 1, -0.9, 38],
   );
   await tell(
     'In the changing room somebody is kneeling in front of locker fourteen. He has found the strokes on the inside of the door. He is counting them with his finger.',
   );
-  await say('viktor', 'Seven. I did the seven. I thought that they would have painted over it.', 'viktor');
+  await say('viktor', 'Seven. I did the seven. I thought that they would have painted over it.', HALE);
   await tell(
     'Viktor Hale. In the spring he left everything that he had on the court in the state championships, and had to be carried. In June they gave him a bed.',
-    'viktor',
+    HALE,
   );
   await say('sen', 'You were fourteen.');
-  move('viktor', { do: 'idle', look: 'sen', turn: 1 });
+  move('viktor', { do: 'idle', look: 'sen', turn: -0.9 });
   await say(
     'viktor',
     'I was fourteen. You are the first one here who has not told me that it does not matter. I have asked for a match, against whoever has the bed. Do you mind?',
@@ -901,7 +922,7 @@ async function wednesday2() {
       sen: spot('street', 'me', { turn: 2, do: 'hold', racket: true, look: 'nine' }),
     },
     { night: true },
-    ['sen', 'nine'],
+    WALL,
   );
   await tell(
     "Two strings have gone. Kessler's man comes for the rackets on Fridays. You play at ten. Number nine knows somebody who knows a place, and he is kneeling at the foot of the wall with his hands folded, like a step.",
@@ -909,16 +930,23 @@ async function wednesday2() {
   await say(
     'nine',
     'I stay here. I will say that you are in the bath. If it takes long, I will say that you are very dirty.~',
-    'nine',
+    WALL,
   );
+  const below = () =>
+    open(
+      'street',
+      { nine: spot('street', 'step', { turn: -0.2, do: 'cross', look: [-0.5, 2.4, 2] }) },
+      { night: true },
+      [-0.5, 3, 1.4, 0.1, 1.05, -0.75, 38], // from the top of the wall
+    );
+  await below();
   await tell(
     'From the top of the wall you look down. He has pushed his hands up into his sleeves, and waves with an elbow.',
-    'nine',
   );
   await rin(1);
+  await below();
   await tell(
-    'At four in the morning he is still sitting there. He has frost on his cap. "I had to say it twice," says number nine.',
-    null,
+    'At four in the morning he is still standing there. He has frost in his hair. "I had to say it twice," says number nine.',
   );
 }
 async function friday2() {
@@ -933,7 +961,7 @@ async function friday2() {
       sen: { x: -0.6, z: -0.5, turn: 1.5, do: 'idle', look: 'six' },
     },
     {},
-    ['six', 'sen'],
+    CAM.locker.wide,
   );
   await say('sen', 'Three? He beat me on Tuesday. He beats everybody.');
   await say('six', 'Yes. He beats everybody in the same way since August.', 'six');
@@ -978,8 +1006,10 @@ async function friday2() {
     HALL,
     ['sen', 'elias'],
   );
+  await tell(`${score(r)}. Thirteen people are looking past you.`);
   await tell(
-    `${score(r)}. The man behind the glass has got up. You know his face from the wall over your bed, from every wall over every bed. Anton Reyk. He looks at your knees, and then at the clock, and goes.`,
+    `The man behind the glass has got up. You know his face from the wall over your bed, from every wall over every bed. Anton Reyk, the best in the world. He looks at your knees, and then at the clock, and goes.`,
+    'anton',
   );
   await say(
     'elias',
@@ -989,11 +1019,7 @@ async function friday2() {
     'elias',
   );
   if (r.won) like('elias', 1);
-  await room(
-    { sen: spot('locker', 'me', { turn: PI - 0.3, do: 'study', look: [-0.9, 1.35, -1.6] }) },
-    { night: true },
-    'sen',
-  );
+  await room({ sen: ATDOOR('study') }, { night: true, hold: { pen: 'sen' } }, DOOR14);
   w.fridays = 7;
   await tell(
     'Number three has left his bed so tidy that it looks as if nobody had ever slept in it. You make a stroke. It is your seventh. That makes you as old as Viktor Hale.',
@@ -1012,10 +1038,10 @@ async function saturday2() {
   await room(
     {
       nine: spot('locker', 'right', { do: 'lap', look: 'sen' }),
-      sen: spot('locker', 'me', { turn: 1.4, do: 'shoulder', look: 'nine' }),
+      sen: spot('locker', 'me', { turn: 1.4, do: 'pockets', look: 'nine' }),
     },
     {},
-    ['sen', 'nine'],
+    CAM.locker.wide,
   );
   await say('sen', 'Are you not going home?');
   await say(
@@ -1026,9 +1052,12 @@ async function saturday2() {
     'nine',
   );
   await saturday({
-    cam: ['sen', 'nine'],
+    cam: CAM.locker.wide,
     go: ['Take the train home.', 'You could be there at ten past six.'],
-    line: 'Three hours. At ten past six you are walking down your own street. The car is standing at the red light at the corner. In your pocket the telephone rings. You see her through the windscreen, with hers at her ear, looking straight ahead.',
+    line: [
+      'Three hours. You have not told them that you are coming.',
+      'At ten past six you are walking down your own street. The car is standing at the red light at the corner. In your pocket the telephone rings. You see her through the windscreen, with hers at her ear, looking straight ahead.',
+    ],
     stay: ['Stay behind the wall.', 'The hall will be empty.', () => evening(2)],
   });
 }
@@ -1151,11 +1180,11 @@ async function wednesday3() {
   await tell('He has cake. He has already broken it behind his back.', 'nine');
   const v = await pick(
     [
-      ['Us.', 'He has asked you.', 'now'],
-      ['Eat your cake.', 'He would hear it. He would be alone with it.', 'after'],
-      ['I do not know.', 'Then he sleeps tonight, and tomorrow night.', 'never'],
+      ['"It is us."', 'He has asked you. He would have two days to get used to it.', 'now'],
+      ['"Eat your cake."', 'He would hear it all the same, and be alone with it.', 'after'],
+      ['"I do not know."', 'It is a lie. He sleeps tonight, and finds out on the court.', 'never'],
     ],
-    ['sen', 'nine'],
+    CAM.locker.bench,
   );
   reckon('3friday', v);
   if (v === 'now') {
@@ -1168,17 +1197,17 @@ async function wednesday3() {
     );
     const p = await pick(
       [
-        ['I promise.', null, 1],
-        ['(Say nothing.)', null, 0],
+        ['"I promise."', 'Then you have to play properly against him.', 1],
+        ['(Say nothing.)', 'You are not sure that you will.', 0],
       ],
-      ['sen', 'nine'],
+      CAM.locker.bench,
     );
     w.promised9 = !!p;
     await tell(
       p
         ? 'He holds out his hand, and there is poppy seed on it. You shake it.'
         : 'He looks at your knees, and then at you, and then he nods as if you had answered.',
-      ['sen', 'nine'],
+      CAM.locker.bench,
     );
     like('nine', 2);
   } else if (v === 'after') {
@@ -1209,7 +1238,7 @@ async function friday3() {
   await day(
     2,
     'Friday',
-    'It has begun to snow. Court one has been swept twice. There is a chair with arms behind the glass, and somebody is sitting in it.',
+    'It has begun to snow. Number nine against number fourteen, to eleven points. The one who loses goes home today, for good. In the chair with the arms, behind the glass, somebody is sitting.',
   );
   await open(
     'hall',
@@ -1281,13 +1310,15 @@ async function friday3() {
   const v = await pick(
     [
       [
-        'Play.',
-        ahead ? 'Three more points. You have learned to wait.' : 'He needs three. So do you, and a few more.',
+        'Play to win.',
+        `${ahead ? 'You are ahead.' : 'He is ahead.'} If you beat him, he goes home at four o'clock.`,
         1,
       ],
       [
-        'Let him have it.',
-        w.promised9 ? 'You promised him that you would not.' : 'Nobody would be able to prove it.',
+        'Let him win.',
+        w.promised9
+          ? 'Then it is you who goes home. You promised him that you would not do it.'
+          : 'Then it is you who goes home. Nobody would be able to prove it.',
         0,
       ],
     ],
@@ -1359,7 +1390,7 @@ async function lostIt(r) {
     ['sen', 'nine'],
   );
   await tell(
-    `${score(r)}. He has beaten you. He stands there with both arms up, in a hall in which nobody has ever lifted an arm. Then he sees your face, and takes them down again.`,
+    `${score(r)}. He has beaten you. He stands there with his racket in the air, in a hall in which nobody has ever lifted an arm. Then he sees your face, and takes it down again.`,
   );
   await say('nine', 'I am sorry. I am so sorry. I won! I am sorry.', 'nine');
   await say(
@@ -1376,7 +1407,7 @@ async function lostIt(r) {
     'Yes. And I do not think that you will ever do it better. I would like you to go home on a good day. Fourteen lost, because he waited once too often. That can be trained.',
     'kessler',
   );
-  await tell('He says it to be kind. That is what you will not get out of your head.', ['kessler', 'nine']);
+  await tell('He says it to be kind. That is what you will not get out of your head.', 'kessler');
   await gate(false);
   note(
     'Friday',
@@ -1443,14 +1474,14 @@ async function gate(given) {
   await open(
     'street',
     {
-      nine: spot('street', 'other', { turn: -1.2, do: 'shoulder', look: 'sen' }),
+      nine: spot('street', 'other', { turn: -1.2, do: 'shoulder', racket: true, look: 'sen' }),
       sen: spot('street', 'me', { turn: 1.5, do: 'idle', look: 'nine' }),
     },
     { snow: true, score: 'grief' },
     ['sen', 'nine'],
   );
   await tell(
-    'Ten to four. The gate is open. It is snowing on his cap. The changing room has a window onto this road. There are ten people standing at it, and all of them are looking at something else.',
+    'Ten to four. The gate is open. It is snowing on his hair. The changing room has a window onto this road. There are ten people standing at it, and all of them are looking at something else.',
   );
   if (given) {
     await say('nine', 'I would rather have lost, you know. If you beat me, I am somebody who lost to you.', 'nine');
@@ -1459,8 +1490,8 @@ async function gate(given) {
     await say('nine', 'I could have done it, could I not? In the spring. If I had had until the spring.', 'nine');
     const v = await pick(
       [
-        ['No. He told me in October.', 'You said that you would tell him some time.', 'now'],
-        ['Yes.', 'He is going anyway.', 'never'],
+        ['"No. Kessler told me in October."', 'It is late for that. But he has asked you.', 'now'],
+        ['"Yes."', 'It is not true. He is going home anyway.', 'never'],
       ],
       ['sen', 'nine'],
     );
@@ -1496,16 +1527,17 @@ async function gate(given) {
     { kind: 'note' },
   );
   await rest(1600);
-  await room(
-    { sen: spot('locker', 'me', { turn: PI - 0.3, do: 'idle', look: [-0.9, 1.35, -1.6] }) },
-    { night: true },
-    'sen',
-  );
+  await room({ sen: ATDOOR('idle') }, { night: true }, DOOR14);
   await tell(
     'In locker fourteen, on top of your clean shirts, there is a sock. In it is a piece of cake. It has been broken in two, and he has put in the bigger half.',
   );
   await rest(900);
-  await tell("You sit down on the bench with Coach's book, and write: Emil Varga. You write it out in full.", 'sen');
+  await room(
+    { sen: spot('locker', 'right', { do: 'study', look: [0.4, 0.8, 0.2] }) },
+    { night: true, hold: { book: 'sen' } },
+    CAM.locker.bench,
+  );
+  await tell("You sit down on the bench with Coach's book, and write: Emil Varga. You write it out in full.");
   write('Emil Varga');
   if (w.sixty) {
     await room(
@@ -1514,7 +1546,7 @@ async function gate(given) {
         sen: spot('locker', 'left', { turn: 1, do: 'study', look: 'six' }),
       },
       { night: true },
-      ['six', 'sen'],
+      CAM.locker.wide,
     );
     await say('six', 'I missed him at the gate. I was not quick enough. How do you spell it?', 'six');
     await tell('You spell it for her. She blows on it until it is dry.', 'six');
@@ -1532,7 +1564,7 @@ async function saturday3() {
       sen: spot('locker', 'me', { do: 'idle', look: 'kessler' }),
     },
     {},
-    ['kessler', 'sen'],
+    CAM.locker.wide,
   );
   await say(
     'kessler',

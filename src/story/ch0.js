@@ -38,7 +38,7 @@ async function final() {
   );
   await tell(
     'A man in work shoes. He is out of breath. He has a cap in his hand, and he has never been in a place like this before.',
-    'shoes',
+    [-0.5, 1.5, -6.5, 0.35, 0.95, -9.6, 38],
   );
   await tell('He says something. You can see it. In here nobody can hear it.', 'lena');
   await rest(900);
@@ -50,10 +50,10 @@ async function final() {
       shoes: { x: 0.62, z: -9.6, turn: -1.3, do: 'idle', look: 'lena' },
       young: { x: -2.6, z: -11.4, turn: 0.9, do: 'hips', look: 'lena' },
     },
-    NIGHT,
-    'lena',
+    { ...NIGHT, hold: { offered: [-0.5, 0.03, -8.9, 0.9, 1.57] } },
+    [0.5, 1.6, -7, -0.4, 0.35, -9.2, 40],
   );
-  await tell('Your racket lies on the floor. You do not remember letting go of it.', 'lena');
+  await tell('Your racket lies on the floor. You do not remember letting go of it.');
   await say('young', 'Lena.', 'young');
   await open(
     'hall',
@@ -65,7 +65,7 @@ async function final() {
     [0.5, 1.45, -4.6, 0, 1.2, -9, 38],
   );
   await say('young', 'Lena! It is nine all!', 'young');
-  await tell('Eight thousand people watch you walk. It is a long way to a door, when it is quiet.', 'lena');
+  await tell('Four thousand people watch you walk. It is a long way to a door, when it is quiet.', 'lena');
   sound.door();
   await ui.curtain(true);
   ui.hush();
@@ -95,7 +95,7 @@ async function yard() {
   await say('mumthen', 'Elbow.', 'mumthen');
   await tell(
     'She has not raised her voice. She has a plate in her hand. She does not look as if she had said anything.',
-    'mumthen',
+    [0.9, 1.5, -0.9, 1.98, 1.36, -2.8, 34],
   );
   await tell('You lift your elbow. You hit it again.', CAM.yard.little);
   sound.sting('pick', 2);

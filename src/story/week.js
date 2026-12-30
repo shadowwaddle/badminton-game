@@ -82,12 +82,24 @@ const placed = (where, more = {}) => {
           : null);
   return name && (more.night && !/room|bus|night/.test(name) ? `${name}, at night` : name);
 };
+// what hangs behind the court
+const banner = () =>
+  w.ch === 5 && w.week === 1
+    ? ['HARBOUR', 'OPEN']
+    : w.ch === 5 && w.week > 3
+      ? ['CONCORD', 'GAMES']
+      : w.ch === 4 && w.week === CHAPTERS[4].weeks.length
+        ? ['NATIONAL', 'FINALS']
+        : undefined;
+// what its clock runs towards, where the text says what time it is
+const HOURS = { '4-5': 15 * 60, '5-5': 14 * 60, '5-6': 10 * 60 + 10 },
+  hour = () => HOURS[`${w.ch}-${w.week}`];
 const open = async (where, who, more, cam, camMore) => {
   await ui.curtain(true);
   ui.hush();
   ui.film(true);
   bw(more?.bw); // long ago
-  await stage(where, who, more);
+  await stage(where, who, where === 'corridor' ? { banner: banner(), hour: hour(), ...more } : more);
   // rain is asked for by the scene; whoever switched it on by hand switches it off as well
   if (more?.rain)
     ((wet = true),
@@ -241,8 +253,7 @@ function dress() {
   aged(w.ch);
   set.look(w.ch);
   board();
-  if (w.ch > 1 && knows('fourth')) set.rule4('BAD NEWS WAITS UNTIL THE LAST POINT.');
-  else set.paintRules(knows('waits') ? 0.25 : 0);
+  set.paintRules(knows('waits') || knows('fourth') ? 0.25 : 0); // it stays under its paint until the last day
 }
 const end = async () => {
   await ui.curtain(true);

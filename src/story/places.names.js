@@ -91,7 +91,7 @@ export const PLACES = {
     x: 360,
     what: 'A street at night: a house with a front door and one step on the right, a street lamp on the left, dark houses with a few windows lit. more: { snow: true } or { rain: true }.',
     spots: {
-      door: { x: 1.0, z: -1.25, turn: -0.75 },
+      door: { x: 1.05, z: -1.42, y: 0.13, turn: -0.75 },
       step: { x: 0.1, z: -0.75, turn: 2.1 },
       me: { x: -0.7, z: -0.3, turn: 0.4 },
       lamp: { x: -1.5, z: -0.6, turn: 0.7 },

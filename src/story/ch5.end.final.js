@@ -54,8 +54,8 @@ async function friend() {
       'sen',
     );
   await tell('You tape your grips, across from each other. For a while it is the only sound there is.', [
-    'sen',
     'nico',
+    'sen',
   ]);
   if (F().ten === 'now') await say('nico', 'The last time we sat here, you told me to go.', 'nico');
   else
@@ -70,7 +70,15 @@ async function friend() {
         'nico',
         'Then you came and stood in the rain, and told me what it was. I have thought about which of the two I remember.',
         'nico',
-      ));
+      ),
+      w.truth['5loud'] &&
+        (await say(
+          'nico',
+          w.truth['5loud'] === 'now'
+            ? 'And you said it where he had said it. I counted the cameras. There were eleven.'
+            : 'You have never said it where he said it. I noticed. I am sitting here all the same.',
+          'nico',
+        )));
   move('nico', { do: 'give', look: 'sen' });
   await say('nico', 'Whatever happens out there. Now, not after.', 'nico');
   await tell(
@@ -86,13 +94,13 @@ async function friend() {
       ['(Put your fist against his.)', null, 0],
       ['"Even at nine all?"', null, 1],
     ],
-    ['sen', 'nico'],
+    ['nico', 'sen'],
   );
   if (v) await say('nico', 'What do you think it is for?', 'nico');
   else
     await tell(
       'The ink is not quite dry. When he takes his hand away, it stands on yours as well, the wrong way round.',
-      ['sen', 'nico'],
+      ['nico', 'sen'],
     );
   reckon('5corridor', 'now');
   await tell('Players, please.', CAM.corridor.clock);
@@ -106,10 +114,12 @@ async function friend() {
 }
 // ---- the corridor, at war. What he has done is only ever shown. Gives back true if you have asked him again.
 async function enemy() {
-  const priya = silent() ? { priya: { x: 1.12, z: -1.75, turn: -PI / 2, sit: true, do: 'cross', look: 'nico' } } : {};
+  const priya = silent()
+    ? { priya: { x: 1.12, z: -1.75, turn: -PI / 2, sit: true, do: 'cross', away: true, look: 'nico' } }
+    : {};
   const people = more => ({
-    nico: { ...spot('corridor', 'nico'), do: 'study', racket: true, look: [0.7, 0.8, -0.7], grim: true },
-    sen: { ...spot('corridor', 'me'), do: 'lap', racket: true, look: 'nico' },
+    nico: { ...spot('corridor', 'nico'), do: 'study', racket: true, away: true, look: [0.7, 0.8, -0.7], grim: true },
+    sen: { ...spot('corridor', 'me'), do: 'lap', racket: true, away: true, look: 'nico' },
     ...priya,
     ...more,
   });
@@ -117,9 +127,9 @@ async function enemy() {
   await tell(
     "The same corridor. They are all the same corridor. Two benches, a desk, a clock over the doors. It is ten o'clock.",
   );
-  await tell('You are both wearing the same jacket. It has the name of a country on it, and no other name.', [
-    'sen',
+  await tell('You both have the jacket of the same country on. There is no name on it, only the country.', [
     'nico',
+    'sen',
   ]);
   await tell('He does not look up. He has not said a word to you today, and he has done it politely.', 'nico');
   sound.phone();
@@ -131,16 +141,17 @@ async function enemy() {
     CAM.corridor.wide,
   );
   await tell(
-    'A steward comes round the corner, quickly, with a piece of paper. She looks along the corridor for somebody. She sees the jacket.',
+    'A steward comes round the corner, quickly, with a piece of paper. She is looking for a player of your country. There are two of them, and Nico is nearer.',
   );
   await tell('She bends down to Nico, and whispers. She has her hand on his shoulder while she does it.', [
     'nico',
     'steward',
   ]);
   move('nico', { do: 'study' });
+  move('steward', { do: 'behind' });
   await tell('He reads. It is a short piece of paper. He reads it for a long time.', 'nico');
   await tell('He folds it, once.', 'nico', { near: 0.85 });
-  await open('corridor', people(), { score: null }, ['sen', 'nico']);
+  await open('corridor', people(), { score: null }, ['nico', 'sen']);
   await say('sen', 'What?');
   move('nico', { look: 'sen', do: 'lap' });
   ui.hush();
@@ -173,20 +184,27 @@ async function enemy() {
     );
   } else if (v === 'water') {
     clock.skip(4);
+    await open(
+      'corridor',
+      people({ steward: { x: -0.3, z: -1.25, turn: -0.9, do: 'give', look: 'sen' } }),
+      { score: null, hold: { bottle: 'steward' } },
+      ['steward', 'sen'],
+    );
     await tell(
       'The steward gives you a bottle. She does not let go of it at once. "It is very brave," she says, "that you are still going to play." You suppose that she means your ankle.',
-      CAM.corridor.desk,
+      ['steward', 'sen'],
     );
   }
+  if (v === 'water') await open('corridor', people(), { score: null, hold: { bottle: 'sen' } }, ['nico', 'sen']); // she has gone again
   if (silent()) (await say('priya', 'Nico. What is it?', 'priya'), await say('nico', 'Not now.', 'nico'));
   if (v)
     v = await quick(
       [
         ['(Do your laces.)', null, 'laces'],
         ['"Good luck."', null, 'luck'],
-        ['(Ask him again.)', null, 'again'],
+        ['(Ask him again.)', 'He said "nothing". You do not believe him.', 'again'],
       ],
-      ['sen', 'nico'],
+      ['nico', 'sen'],
     );
   if (v === 'again') return askagain();
   if (v === 'laces') {
@@ -204,13 +222,13 @@ async function enemy() {
     );
   }
   await tell('The doors open. The light comes in along the floor. "Players, please."', CAM.corridor.clock);
-  await tell('He stands up, and lets you go first. He has never let anybody go first.', ['sen', 'nico']);
+  await tell('He stands up, and lets you go first. He has never let anybody go first.', ['nico', 'sen']);
   v = await quick(
     [
       ['(Go out.)', null, 'go'],
-      ['(Ask him again.)', 'You know that face. You have worn it.', 'again'],
+      ['(Ask him again.)', 'He is keeping something from you. You know that face. You have worn it.', 'again'],
     ],
-    ['sen', 'nico'],
+    ['nico', 'sen'],
   );
   if (v === 'again') return askagain();
   clock.stop();
@@ -234,7 +252,7 @@ async function askagain() {
     { kind: 'note' },
   );
   await tell(
-    'Coach Okafor is dying. She is in Riverside, two hours from here by car. The final begins in four minutes, and it lasts an hour.',
+    'Coach Okafor is dying. She is in Riverside, two hours from here by car. The final begins in six minutes, and it lasts an hour.',
     'sen',
     { near: 0.9 },
   );
@@ -242,7 +260,7 @@ async function askagain() {
   await say('sen', 'I know what it is like.');
   await say('nico', 'I know you do.', 'nico');
   await tell(
-    'The clock over the doors says six minutes past ten. On the other side of them eight thousand people have begun to clap, slowly, all together.',
+    'The clock over the doors says four minutes past ten. On the other side of them eight thousand people have begun to clap, slowly, all together.',
     CAM.corridor.clock,
   );
   await say('nico', 'If you go, there is no final. I will not play anybody else for it. Go. Go!', 'nico');
@@ -255,7 +273,7 @@ async function askagain() {
         0,
       ],
     ],
-    ['sen', 'nico'],
+    ['nico', 'sen'],
   );
   reckon('5corridor', go ? 'now' : 'after');
   if (!go) return stay();
@@ -366,7 +384,7 @@ async function final() {
             look: war ? [-1.4, 1.9, -6] : 'sen',
           },
           sen: { x: -0.85, z: -9.3, turn: PI / 2, do: 'worn', racket: true, look: 'nico' },
-          ...(silent() && { priya: { x: 2.4, z: -10.4, turn: -0.95, do: 'cross', look: 'nico' } }),
+          ...(silent() && { priya: { x: 2.4, z: -10.4, turn: -0.95, do: 'cross', away: true, look: 'nico' } }),
         },
         ['sen', 'nico'],
         { crowd: 1 },
@@ -436,7 +454,7 @@ async function nine() {
       dad: { x: 0.65, z: 2.2, turn: -1.05, do: 'worn', look: 'sen' },
       nico: { x: 0.9, z: -2.6, turn: -0.2, do: 'hold', racket: true, look: 'dad' },
     },
-    [0.5, 0.42, 5.4, 0.35, 0.5, 0, 40],
+    [0.25, 0.62, 4.5, 0.62, 0.16, 2.2, 32],
     { crowd: 1, score: null },
   );
   await tell(
@@ -463,7 +481,11 @@ async function nine() {
     near: 0.85,
   });
   if (all()) return row();
-  await say('dad', "It's Coach. She is dying, Sen. The home rang. It's today.", 'dad');
+  await say(
+    'dad',
+    "It's Coach. She is dying, Sen. The home in Riverside rang. It's today. The taxi is outside.",
+    'dad',
+  );
   if (F().knew) {
     await say('sen', 'I know. They told me before the match.', 'sen');
     await tell('He looks at you as if you had said it in another language.', 'dad', { near: 0.9 });
@@ -491,10 +513,14 @@ async function nine() {
     [
       [
         'Lay down the racket, and go to Coach.',
-        'You give up the final at nine all. It is two hours by car, and she may still be there.',
+        'You give up the final at nine all, and nobody can give it back to you. It is two hours by car. She may still be alive.',
         'go',
       ],
-      ['Play the last two points.', 'It would take a minute. Dad would not wait, and nor would she.', 'gold'],
+      [
+        'Play the last two points.',
+        'In a few minutes you could be the best in the world. Dad will not wait for you. Coach may die without you.',
+        'gold',
+      ],
     ],
     ['sen', 'dad'],
   );

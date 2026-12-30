@@ -23,6 +23,7 @@ export function proves() {
   if (!knows('date')) clue('date', 'It is on the note. Her mother, and the time.');
   if (!knows('proof')) clue('proof', 'Nobody who reads that note can go on saying that she choked.');
 }
+const COUNTER = [-0.05, 1.5, 2, 0, 1.2, -0.6, 40]; // both of them, with the counter between them
 const shop = (me, rin, cam = CAM.shop.wide, more = {}) =>
   open(
     'shop',
@@ -65,13 +66,14 @@ async function first() {
     CAM.shop.wall,
   );
   await say('coat', 'Two are gone. In the middle. I play at ten.');
-  await tell('She holds out her hand. You put the old racket in it. Now she looks up: at the racket.', ['coat', 'rin']);
+  await shop({ do: 'idle' }, { do: 'study' }, COUNTER, { hold: { offered: 'rin' } });
+  await tell('She holds out her hand. You put the old racket in it. Now she looks up: at the racket.');
   await say('rin', 'You play with this. Against people.', 'rin');
   await say('coat', 'Every day.');
   await say('rin', 'How tight?', 'rin');
   await tell(
     'That was the first time. You have been back four times since then. She has never asked for your name. She has written it down.',
-    CAM.shop.counter,
+    COUNTER,
   );
   await paper(
     [
@@ -82,7 +84,7 @@ async function first() {
     ],
     { kind: 'log' },
   );
-  await shop({ do: 'cross' }, { do: 'talk' }, 'rin');
+  await shop({ do: 'pockets' }, { do: 'study' }, 'rin', { hold: { offered: 'rin' } });
   await say('rin', 'You string this tighter every week.', 'rin');
   await say('coat', 'It is faster.');
   await say('rin', 'You know what happens to things that you string tighter every week?', 'rin');
@@ -108,7 +110,7 @@ async function first() {
   move('rin', { do: 'give' });
   await tell(
     'She holds the handle to her ear and turns it. You hear it too: something very light, going from one side to the other.',
-    ['coat', 'rin'],
+    COUNTER,
   );
   await say('rin', 'There is something rolled up under this grip.', 'rin');
   await say('coat', 'Open it.');
@@ -122,16 +124,16 @@ async function first() {
   move('rin', { do: 'study' });
   const v = await pick(
     [
-      ['How long does it take?', 'You could stay.', 1],
-      ['What do I owe you?', 'You play at ten.', 0],
+      ['"How long does it take?"', 'You could stay.', 1],
+      ['"What do I owe you?"', 'You pay, and go to bed. You play at ten.', 0],
     ],
-    ['coat', 'rin'],
+    COUNTER,
   );
   if (!v) {
     await say('rin', 'Twelve. And your number is stupid.', 'rin');
     await tell(
       'You put the money on the counter. She strings it at twenty-four and a half, exactly, and does not say what she thinks of it. She has already said it.',
-      CAM.shop.counter,
+      COUNTER,
     );
     note('Rin', 'She strings rackets at night, under the railway. There is something under the grip of yours.');
   } else {
@@ -148,7 +150,7 @@ async function first() {
         ['The second one.', null, 1],
         ['It is the same string.', 'You heard her hand not move.', 2],
       ],
-      ['coat', 'rin'],
+      CAM.shop.wide,
     );
     await say('rin', e === 2 ? 'Hm.' : 'It was the same string. You wanted there to be a tighter one.', 'rin');
     if (e === 2) await tell('It is the first time that she has looked at you instead of the racket.', 'rin');
@@ -207,20 +209,17 @@ const PAID = {
 async function second() {
   const lent = (w.fate.rin ?? 0) > 0;
   await shop({ do: 'hold', racket: true });
-  await tell('The light is on. She takes the old racket, looks at both sides of it, and gives it back.', [
-    'coat',
-    'rin',
-  ]);
+  await tell('The light is on. She takes the old racket, looks at both sides of it, and gives it back.', COUNTER);
   await say('rin', 'There is nothing wrong with this.', 'rin');
   await say('coat', 'No.');
   await say('rin', 'Then what is it?', 'rin');
   const p = PAID[w.fate.cost] ?? ['I did something this week, and it worked.', 'And?', 'That is all. It worked.'];
   const t = await pick(
     [
-      [p[0], 'You have not said it to anybody.', 1],
-      ['Nothing. I was in the area.', 'Dad says that, too.', 0],
+      [`"${p[0]}"`, 'You have not said it to anybody.', 1],
+      ['"Nothing. I was in the area."', 'Then you go on carrying it alone. Dad says that, too.', 0],
     ],
-    ['coat', 'rin'],
+    COUNTER,
   );
   if (t) {
     await say('coat', p[0]);
@@ -233,7 +232,7 @@ async function second() {
     near();
   } else {
     await say('rin', 'Nobody is in this area.~', 'rin');
-    await tell('She lets you sit down anyway.', ['coat', 'rin']);
+    await tell('She lets you sit down anyway.', CAM.shop.wide);
   }
   await sit({ racket: true, do: 'lap' }, { do: 'idle' });
   await tell(
@@ -246,14 +245,14 @@ async function second() {
   await say('rin', 'Then somebody has wound it again. After her.', 'rin');
   const v = await pick(
     [
-      ['Open it.', 'Here, with somebody next to you.', 'open'],
+      ['Open the grip now.', 'You will know what is in there, and take it with you into the selection.', 'open'],
       [
-        'Later.',
-        knows('morning') ? 'You think you know whose hand it was in.' : 'It has waited for thirty years.',
+        'Leave it closed until after the selection.',
+        `${knows('morning') ? 'You think you know whose hand it was in.' : 'It has waited for thirty years.'} You want to win first.`,
         'later',
       ],
     ],
-    ['coat', 'rin'],
+    CAM.shop.wide,
   );
   w.fate.grip = v;
   if (v === 'open') await opened();
@@ -280,21 +279,33 @@ async function opened() {
   reckon('3grip', 'now');
   await tell(
     'She puts out the big lamp and leaves the small one. She lays a clean cloth on the counter. She washes her hands.',
-    CAM.shop.counter,
+    COUNTER,
   );
   await say('rin', 'You do it. I will tell you where to pull.', 'rin');
   await open(
     'shop',
-    { coat: spot('shop', 'me', { do: 'study', look: 'rin' }), rin: spot('shop', 'rin', { do: 'post', look: 'coat' }) },
+    {
+      coat: spot('shop', 'me', { do: 'study', racket: true, look: [-0.3, 1.1, -0.4] }),
+      rin: spot('shop', 'rin', { do: 'post', look: 'coat' }),
+    },
     { night: true, score: null },
-    CAM.shop.counter,
+    COUNTER,
   );
   await tell(
     "White tape. Under it leather, dark from somebody's hand. Under the leather a layer that is meant for ankles, and it has been put on by somebody who has bandaged a great many of them.",
   );
   await tell('And then a piece of paper, rolled as thin as a match.');
   await rest(900);
-  await tell('Rin turns the lamp round to you, and herself to the wall.', ['coat', 'rin']);
+  await open(
+    'shop',
+    {
+      coat: spot('shop', 'me', { do: 'study', look: [-0.3, 1.1, -0.4] }),
+      rin: spot('shop', 'rin', { do: 'post', look: 'coat' }),
+    },
+    { night: true, score: null, hold: { paper: 'coat' } },
+    CAM.shop.wide,
+  );
+  await tell('Rin turns the lamp round to you, and herself to the wall.', CAM.shop.wide);
   move('rin', { turn: PI, do: 'cross', look: [0.85, 1.6, -2.2] });
   ui.hush();
   await rest(1200);
@@ -303,18 +314,22 @@ async function opened() {
   await rest(1800);
   proves();
   await tell('The first line is Coach. You would know that hand anywhere. It has written your name on a wall.', 'coat');
-  await tell('Every final begins at ten.', 'coat', { near: 0.85 });
+  await tell(
+    'Ten past eight. And every final begins at ten. It was your grandmother who was dying. Coach knew it for two hours before your mother played, and your mother was not told.',
+    'coat',
+    { near: 0.85 },
+  );
   await tell('The second line is one word, in another hand. It leans, like somebody at a bar.', 'coat', { near: 0.85 });
   sound.train();
   await rest(1400);
   await say('rin', 'Is it bad?');
   const v = await pick(
     [
-      ['(Give it to her.)', null, 1],
-      ['She did not choke.', 'You are not talking to Rin.', 2],
-      ['It is old.', null, 0],
+      ['(Give it to her.)', 'She would be the first one who knows it.', 1],
+      ['"She did not choke."', 'You are not really talking to Rin.', 2],
+      ['"It is old."', 'Then she asks nothing more.', 0],
     ],
-    ['coat', 'rin'],
+    CAM.shop.wide,
   );
   move('rin', { turn: -PI / 2, do: v === 1 ? 'study' : 'idle', look: 'coat' });
   if (v === 1) {
@@ -339,7 +354,7 @@ async function opened() {
   await rest(1100);
   await tell(
     'You fold it once and put it into your wallet, behind the rail card. She winds the grip back on. There is nothing under it now.',
-    CAM.shop.counter,
+    COUNTER,
   );
   await say('rin', 'There is a hollow where it was. I could fill it.', 'rin');
   await say('coat', 'Leave it.');
@@ -363,7 +378,7 @@ async function coatlent() {
   await say('rin', 'It is four below, and you have come in that.', 'rin');
   await tell(
     "She takes a coat off a hook. A man's, from the railway, with a number on the collar. It weighs as much as a child.",
-    ['coat', 'rin'],
+    CAM.shop.wide,
   );
   await say('coat', 'I will bring it back.');
   await say('rin', 'I did not ask.', 'rin');
@@ -379,7 +394,7 @@ async function coatlent() {
     await rest(1800);
     await tell(
       'It has fifty-one wagons. You both know it afterwards, because neither of you had anything else to do.~',
-      ['coat', 'rin'],
+      CAM.shop.wide,
     );
     note('Rin', 'Fifty-one wagons. And you have her coat.');
   } else {

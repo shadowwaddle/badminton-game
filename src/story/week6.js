@@ -41,7 +41,7 @@ import {
 } from './year.js';
 import { FOES } from './foes.js';
 import { evening } from './evening.js';
-import { king, LIST } from './ladder.js';
+import { king } from './ladder.js';
 const BOTH = [60, 1.4, 1.72, 60, 1.13, 0, 36],
   KITCHEN = [159.95, 1.42, 2.55, 160.35, 1.17, -0.5, 42],
   DOOR = { x: -5.3, z: -11.3 };
@@ -73,6 +73,14 @@ export async function monday() {
   if (id === 'priya') {
     await say('priya', 'Arai.', 'priya');
     await tell('She has never called you by your last name.', ['sen', 'priya']);
+    if (w.ice !== undefined)
+      await say(
+        'priya',
+        w.ice
+          ? 'You got me the ice, on Saturday, and you did not say why I needed it. We both knew why.'
+          : 'You said it out loud, on Saturday. That it should have been my second match. Thank you for that. It does not help.',
+        'priya',
+      );
     await say('priya', 'I have slept for a week. So now we are even, and I want to know.', 'priya');
   } else if (id === 'nico') {
     await say('nico', 'Him.', 'nico');
@@ -87,7 +95,7 @@ export async function monday() {
     await say('dana', 'Arai. I am leaving in June. I would like the last one to be difficult.', 'dana');
     await say('coach', 'You will get your wish.');
   }
-  await two('dana', { do: 'hold' }, { do: 'study' }, {}, 'dana');
+  await two('dana', { do: 'hold' }, { do: 'study' }, { hold: { book: 'dana' } }, 'dana');
   await say(
     'dana',
     id === 'dana' ? 'I should not tell you this, since it is me. I have counted.' : 'I have counted something for you.',
@@ -119,10 +127,10 @@ export async function wednesday() {
   await open(
     'hall',
     {
-      coach: { x: -3.9, z: -10.8, turn: -2.2, do: 'study', look: [-4.6, 1, -11.8] },
-      coat: { x: -2.4, z: -9.8, turn: -2.4, do: 'pockets', look: 'coach' },
+      coach: { x: -3.9, z: -10.8, turn: -2.2, do: 'reach', look: [-4.6, 1, -11.8] },
+      coat: { x: -2.2, z: -11, turn: -1.4, do: 'pockets', look: 'coach' },
     },
-    { night: true, lamp: { x: -3.4, z: -10.4, r: 5, dark: 0.94 } },
+    { night: true, lamp: { x: -3.4, z: -10.4, r: 5, dark: 0.94 }, hold: { key: 'coach' } },
     ['coach', 'coat'],
   );
   await tell(
@@ -157,9 +165,17 @@ export async function wednesday() {
     );
     await tell('She looks at the wall, at the white patch, for a long time.', 'coach');
     await say('coach', '... Will you come with me?', 'coach');
+    await open(
+      'office',
+      {
+        coach: { x: 0.6, z: -1.35, turn: -0.35, do: 'phone', look: [0.2, 1, 0] },
+        coat: { x: -0.65, z: -0.9, turn: 1.1, do: 'pockets', look: 'coach' },
+      },
+      { night: true },
+      [0, 1.5, 2.1, 0, 1.15, -0.9, 38],
+    );
     await tell(
-      'You sit next to her while she calls. She spells her own name twice, and gets it right both times. Monday, at nine. She writes it on her hand. Then she gives you the pen, and you write it on yours.',
-      ['coach', 'coat'],
+      'You stand next to her while she calls. She spells her own name twice, and gets it right both times. Monday, at nine. She writes it on her hand. Then she gives you the pen, and you write it on yours.',
     );
     like('coach', 2);
     note('Coach', "Monday, nine o'clock. It is written on her hand, and on yours.");
@@ -203,11 +219,17 @@ export async function thursday() {
     await say('mum', 'I will be outside.', 'mum');
     await say('coat', 'I know. You are always outside.', 'coat');
     await tell('She turns the water on. It runs for a long time, and she is not washing anything.', 'mum');
-  } else
-    await tell(
-      'You hang your coat over the chair. When you come back for it later, she is standing there in the dark, and she has it in her hands.',
-      'coat',
+  } else {
+    await open(
+      'home',
+      { mum: { x: 161.2, z: -0.95, turn: -0.35, do: 'both', look: [161, 0.9, 0] } },
+      { night: true, hold: { cloth: 'mum' } },
+      [160.75, 1.55, 1.35, 161.2, 1.1, -0.95, 38],
     );
+    await tell(
+      'You hang the towel from your bag over the chair to dry. When you come back for it later, she is standing there in the dark, and she has it in her hands.',
+    );
+  }
 }
 // Whoever has asked nobody works it out alone, from Jo's film.
 async function joFilm() {
@@ -255,6 +277,7 @@ async function joFilm() {
 export async function friday() {
   const id = (w.rival ??= rival()),
     t = rank() <= 4 ? 'top' : rank() <= 10 ? 'mid' : 'low';
+  // somebody who says things at once is told things at once; the last word on it is his own, in the interval
   w.tells = w.wish === 'now' ? !['sheet', 'road', 'father', 'key'].every(k => w.truth[k] !== 'now') : straight();
   await day(
     4,
@@ -275,6 +298,13 @@ export async function friday() {
   await tell(
     'Everybody has stayed. Milo is standing on a bench. Owen has brought his father, who is holding an old score book, and has not opened it.',
   );
+  if (w.slice)
+    await tell(
+      w.slice === 'yes'
+        ? 'Right at the back Declan is holding up a pizza box. SEN is written on it, in felt pen. Aoife is clapping already, and nothing has happened yet.'
+        : 'Declan and Aoife are sitting right at the back. You once told them that you were not one of them. They have come all the same. They are not clapping.',
+      'sen',
+    );
   await say(
     id,
     {
@@ -359,22 +389,59 @@ export async function friday() {
   else await after();
   await lastcar(r);
 }
-// The middle of the match. If you have been somebody who says things, somebody says it to you.
+// The middle of the match. If you have been somebody who says things, Jo says it to you. If not, she says that it can wait. You decide.
 async function interval(s, id) {
-  if (!w.tells) {
-    await two('jo', { do: 'worn' }, { do: 'film', grim: true }, { crowd: 0.5, hold: { phone: 'jo' } }, 'jo');
-    await tell(
-      'Water. Two minutes. Jo is standing at the line with her phone, and she has stopped filming. You have never seen her stop.',
+  const nil = n => (n ? word(n) : 'nil'),
+    at = `${Cap(nil(s[0]))}-${nil(s[1])}.`,
+    told = w.tells;
+  await two(
+    'jo',
+    { do: 'worn' },
+    { do: told ? 'talk' : 'film', grim: true },
+    { crowd: 0.5, hold: { phone: 'jo' } },
+    'jo',
+  );
+  await tell(
+    'Water. Two minutes. Jo is standing at the line with her phone, and she has stopped filming. You have never seen her stop.',
+  );
+  if (told) {
+    await say(
+      'jo',
+      w.wish === 'after'
+        ? 'You said after the match. In open week I asked you, and you said after. But this will not be there after.'
+        : 'Something is happening. Now, in this hall. It will not be there after the match.',
+      'jo',
     );
+    await say('jo', 'I know that you have a match. Do you want to know?', 'jo');
+  } else {
     await say('sen', 'What?');
-    await say('jo', 'Nothing.', 'jo');
-    await say('jo', `${Cap(word(s[0]))}-${word(s[1])}. Go. Go!`, 'jo');
+    await say(
+      'jo',
+      w.wish === 'after'
+        ? 'There is something. But you said: after the match. It is after the match that you want to know things.'
+        : 'There is something. It can wait. With you, things can always wait until after the match.',
+      'jo',
+    );
+  }
+  w.tells = await pick(
+    [
+      [
+        '"Tell me. Now."',
+        `The score is ${at.toLowerCase().slice(0, -1)}, and you will play the rest with it in your head.`,
+        true,
+      ],
+      ['"After. I have a match."', 'You will hear it. Whatever it is may be over by then.', false],
+    ],
+    ['sen', 'jo'],
+  );
+  if (!w.tells) {
+    await say('sen', 'After. I have a match.');
+    await tell('She looks at something behind you, by the door, and then at you. She does not say it twice.', 'jo');
+    await say('jo', `Okay. After. ${at} Go. Go!`, 'jo');
     return;
   }
-  await two('jo', { do: 'worn' }, { do: 'talk', grim: true }, { crowd: 0.5 }, 'jo');
-  await say('jo', 'Sen. I know you have a match. I am telling you now. I am not going to tell you after.', 'jo');
-  await say('sen', 'What?');
-  await say('jo', 'The door.', 'jo');
+  await say('sen', 'Tell me. Now.');
+  await say('jo', 'The door, Sen. Look at the door.', 'jo');
   await open(
     'hall',
     {
@@ -382,15 +449,19 @@ async function interval(s, id) {
       sen: { x: -0.6, z: -8.2, turn: -2.3, do: 'hold', racket: true, look: 'mum' },
     },
     { crowd: 0.4 },
+    [1.1, 1.65, -5.6, -3.6, 1.15, -10.6, 34],
+  );
+  await tell('There is somebody in the doorway.');
+  await tell(
+    'She is inside. One step. Her coat is dripping on the floor, and one of her hands is still on the frame of the door, as if the building might drive off.',
     'mum',
     { near: 1.5 },
   );
-  await tell(
-    'She is inside. One step. Her coat is dripping on the floor, and one of her hands is still on the frame of the door, as if the building might drive off.',
-  );
   sound.tune(2, 0.17, 1.15);
   await tell(
-    'You have looked at that door after every point since the first week. You do not know what to do with your face.',
+    w.asked6
+      ? 'Your mother. You have looked at that door after every point since the first week. Last night you said please.'
+      : 'Your mother. You have looked at that door after every point since the first week. You do not know what to do with your face.',
     'sen',
   );
   await tell(
@@ -414,22 +485,23 @@ async function gone() {
   await tell(
     'When you turn round to the door there is nobody in it. There is water on the floor, in the shape of two shoes. They point inwards.',
   );
-  note('Mum', 'She stood in the door for one step and four points. Jo told you while it was still true.');
+  note('Mum', 'She stood in the door for one step and four points. You wanted to know it at once. So you saw her.');
 }
 async function after() {
-  await two('jo', { do: 'worn' }, { do: 'pockets', grim: true }, { night: true }, 'jo');
-  await say('jo', 'I was going to tell you after.', 'jo');
-  await say('sen', 'Tell me what?');
+  await two('jo', { do: 'worn' }, { do: 'give', grim: true }, { night: true, hold: { phone: 'jo' } }, 'jo');
+  await say('jo', 'It is after.', 'jo');
+  await say('sen', 'Tell me what it was.');
   await tell(
-    'She turns the phone round. The door of the hall. A woman in a wet coat, one step inside, with one hand on the frame. She stays for four points. You are playing in the corner of the picture, and you do not look round.',
+    'She turns the phone round. The door of the hall. Your mother, in a wet coat, one step inside, with one hand on the frame. She stays for four points. You are playing in the corner of the picture, and you do not look round.',
     ['sen', 'jo'],
   );
-  await say(
-    'jo',
-    w.wish === 'after'
-      ? 'You said after. In the open week. I asked you.'
-      : 'You had a match. You always say that you had a match.',
-    'jo',
+  await say('sen', 'Why did you not tell me?');
+  await say('jo', 'I asked you. She was still standing there. You said after.', 'jo');
+  await tell(
+    w.asked6
+      ? 'Last night you asked her to come in. She came in. She will think that you did not want to look.'
+      : 'She has never come in before. She may never do it again.',
+    'sen',
   );
   sound.tune(0, 0.15, 1.2);
   await open(
@@ -441,7 +513,7 @@ async function after() {
   await tell('There is water on the floor, in the shape of two shoes. They point inwards.');
   await tell('You put your own feet next to them. You do not know why.', 'sen');
   clue('mum', 'She came one step into the hall. You were told after.');
-  note('Mum', 'She stood in the door for one step and four points. Jo told you after.');
+  note('Mum', 'She stood in the door for one step and four points. You wanted to hear it after the match. So you did.');
 }
 async function lastcar(r) {
   await ui.curtain(true);
@@ -470,6 +542,7 @@ async function lastcar(r) {
     await tell('The wipers go across. For the first time she does not look at the road.', BOTH);
     await say('mum', 'It was raining.', 'mum');
     await say('coat', 'It is always raining.', 'coat');
+    if (w.asked6) await say('mum', 'You said please.', 'mum');
     await say('mum', '... Your elbow was better.', 'mum');
     await tell('It is the longest conversation about badminton that you have ever had with her.', BOTH);
     like('mum', 1);

@@ -21,15 +21,23 @@ const FAR = {
   4: () => [
     'The old racket broke in your last match. In its handle was a note to your mother, from Coach: "Your mother. Come now. 8.10." Somebody else had written under it: "After."',
     'So she played on, and did not know. When she was told, at nine all, she ran. She was twenty minutes too late.',
-    'On the night before that match Coach was clear for one hour, and asked for you. You were told after.',
-    'Now you travel from one small tournament to the next. In May there is one more place in the national team.',
+    w.fate.walked3
+      ? 'While you played that match, Coach was clear for one hour, and asked for you. At eight all you walked off the court to hear it. You heard one sentence, and then it was gone.'
+      : 'While you played that match, Coach was clear for one hour, and asked for you. You were told after.',
+    w.fate.selected
+      ? 'You have a place in the national team. It sends you from one small tournament to the next, on slow trains, with an old player called Tomas.'
+      : 'You were not chosen for the national team. You play in small halls, for very little money. In May there is one last place.',
   ],
   5: () => [
     'It was Marco Vale who wrote "After" on that note. Ten minutes before the national final he rang you: he was dying, and you were to tell his son after the match.',
     w.fate.ten === 'now'
       ? 'You told Nico at once. He ran, your mother drove him, and he was in time.'
       : `You did not tell Nico at once.${peace() ? ' Later you did, and he has forgiven you.' : ' He has not forgiven you.'}`,
-    'You are the national champion, but nobody played the final against you.',
+    w.fate.final4 === 'won'
+      ? 'You played the final and won it. You are the national champion.'
+      : w.fate.final4 === 'lost'
+        ? 'You played the final and lost it. Nico is the national champion.'
+        : 'You are the national champion, because Nico left to go to his father.',
     w.week > 3 && !out()
       ? `Now it is the Concord Games, the biggest tournament there is. ${jo() ? 'Jo is on your side.' : 'You and Jo hardly speak.'} ${mum() ? 'Your mother has come into a hall again.' : 'Your mother still waits outside.'}`
       : 'Now you play against the best in the world. In the front row there are four seats for your people.',

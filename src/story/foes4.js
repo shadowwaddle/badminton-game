@@ -90,7 +90,7 @@ export default {
     s: 6.9,
     has: { stamina: 1.2, smash: 0.6, speed: -0.4 },
     moves: ['jump', 'round', 'backhand', 'load'],
-    who: 'He has been number five for six years. He knows to the metre how far it is to four.',
+    who: 'He was second for six years. He knows to the metre how far it is to first.',
     mine: [
       'I have time.',
       'You will have to do that forty more times.',
@@ -100,7 +100,7 @@ export default {
       'Once more. Good. Once more.',
     ],
     theirs: [
-      'Yes. That is what four looks like.',
+      'Yes. That is what first looks like.',
       'So.',
       'You are in a hurry. It works. I hate that.',
       'I used to have that one.',

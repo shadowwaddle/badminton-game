@@ -34,9 +34,7 @@ export const LINES = [
   [/^She sits down\. She drinks your water/, { bottle: 'coach|priya', do: 'drink' }],
   [/Over the edge of the bottle you see Priya/, { bottle: 'me', do: 'drink' }],
   [/at the gate, with his cap in his hand/, { cap: 'dad' }],
-  [/He takes the programme out of your hand/, { board: 'marco' }],
   [/thin man with a limp holds the door/, { board: false, paper: 'me' }],
-  [/She sees what is lying on your knees/, { board: 'me' }],
   [/rolled-up towel in her hand/, { cloth: 'mum' }],
   [/She gives you a piece of paper\. It is the form/, { paper: 'priya' }],
   [/She gives you a form\. It is already/, { paper: 'priya' }],
@@ -151,7 +149,6 @@ export const LINES = [
   [/He washes the plate, dries it/, { plate: 'anton' }],
   [/He is holding the stopwatch/, { watch: 'lin' }],
   [/somebody has left a bag of oranges/, { orange: 'me' }],
-  [/He puts his telephone down on the chair, face up/, { phone: 'dad' }],
   [/Dad has the car keys in his hand/, { key: 'dad' }],
   [/^She drinks\. She puts the bottle down exactly/, { bottle: 'noor', do: 'drink' }],
   [/There is a pen on the desk\. No/, { pen: 'me' }],
@@ -181,7 +178,6 @@ export const LINES = [
   [/You put the white envelope on the counter/, { letter: 'rin' }],
   [/He drinks half a glass of water/, { glass: 'hill|anton', do: 'drink' }],
   [/He picks up all the shuttles, his and yours/, { tube: 'hill|nico' }],
-  [/^It weighs nothing\. After a while/, { shuttle: 'me' }],
 ];
 // Whoever stands there as if there were something in his hands, and nobody has said what.
 const USUAL = {

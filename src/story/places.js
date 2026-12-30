@@ -359,6 +359,7 @@ const MAKE = {
       -8.86,
     );
     glow(1.5, 1.5, 0xdfe9f8, 0.3, 0, 2.5, -8.84);
+    let hour = 20 * 60; // when it is over, in minutes
     g.clock = (left = 600) => {
       const c = face.getContext('2d');
       c.fillStyle = '#f3f1e8';
@@ -369,7 +370,7 @@ const MAKE = {
         const big = i % 5 === 0;
         c.fillRect(-(big ? 4 : 1.5), -120, big ? 8 : 3, big ? 26 : 12);
         c.rotate(Math.PI / 30);
-      } // the match begins on the hour
+      }
       const hand = (a, l, w, col = '#1a1c24') => {
           c.save();
           c.rotate(a);
@@ -377,8 +378,8 @@ const MAKE = {
           c.fillRect(-w / 2, -l, w, l + 16);
           c.restore();
         },
-        m = 60 - left / 60;
-      hand(((7 + m / 60) / 12) * 2 * Math.PI, 66, 13);
+        m = hour - left / 60;
+      hand((m / 720) * 2 * Math.PI, 66, 13);
       hand((m / 60) * 2 * Math.PI, 100, 8);
       hand((-left / 60) * 2 * Math.PI, 104, 3, '#7e1f3c');
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -396,21 +397,24 @@ const MAKE = {
       [1.485, -3.4, -1],
       [-1.485, -2.1, 1],
     ]) {
-      const m = flat(
-        0.8,
-        1.1,
-        label(0.8, 1.1, '', {
-          lines: ['', 'NATIONAL', 'FINALS', ''],
-          size: 0.5,
-          paper: s > 0 ? '#7e1f3c' : '#1d2c60',
-          ink: '#f3efe0',
-        }),
-        x,
-        1.6,
-        z,
-      );
+      const said = words =>
+          label(0.8, 1.1, '', {
+            lines: ['', ...words, ''],
+            size: 0.5,
+            paper: s > 0 ? '#7e1f3c' : '#1d2c60',
+            ink: '#f3efe0',
+          }),
+        m = flat(0.8, 1.1, said(['PLAYERS', 'ONLY']), x, 1.6, z);
       m.rotation.y = s * L;
+      (g.banners ??= []).push([m, said]);
     }
+    // whose hall this is
+    let words = '';
+    g.show = ({ banner = ['PLAYERS', 'ONLY'], hour: h = 20 * 60 }) => {
+      if (h !== hour) ((hour = h), g.clock());
+      if (words === (words = String(banner))) return;
+      for (const [m, said] of g.banners) (m.material.map.dispose(), (m.material.map = said(banner)));
+    };
   },
   hospital(T) {
     const { g, box, flat, glow, pool, frame } = T;
@@ -423,8 +427,9 @@ const MAKE = {
       dark: 0x101a1d,
     });
     // a window at the far end, and the night in it
-    (flat(1.5, 1.5, 0x182540, 0, 1.55, -8.97),
-      frame(1.5, 1.5, 0xcfd9d4, 0, 1.55, -8.92),
+    const pane = flat(1.5, 1.5, 0x182540, 0, 1.55, -8.97);
+    g.show = ({ day }) => pane.material.color.set(day ? 0xb9cbd6 : 0x182540);
+    (frame(1.5, 1.5, 0xcfd9d4, 0, 1.55, -8.92),
       box(0.05, 1.5, 0.06, 0xcfd9d4, 0, 1.55, -8.92),
       glow(3, 2.6, 0x7fa0dc, 0.4, 0, 1.5, -8.8),
       pool(1.8, 4, 0x8fb0e4, 0.4, 0, -7.2));
@@ -451,7 +456,7 @@ const MAKE = {
     const other = flat(5, 3.2, fade(0xa89c88, 0x8d806d), 2.4, 1.6, 0, true);
     other.rotation.y = -L;
     // the tall window on the left, in the back wall
-    (flat(
+    const pane = flat(
       1.15,
       1.75,
       tex(64, 128, (c, w, h) => {
@@ -464,12 +469,16 @@ const MAKE = {
       -1.25,
       1.55,
       -2.18,
-    ),
-      frame(1.15, 1.75, 0xe9e2d2, -1.25, 1.55, -2.15),
+    );
+    (frame(1.15, 1.75, 0xe9e2d2, -1.25, 1.55, -2.15),
       box(0.045, 1.75, 0.06, 0xe9e2d2, -1.25, 1.55, -2.15),
       box(1.15, 0.04, 0.06, 0xe9e2d2, -1.25, 1.7, -2.15));
     for (const s of [-1, 1]) box(0.24, 2.1, 0.08, 0xc9b89a, -1.25 + s * 0.74, 1.5, -2.08);
-    (glow(3.4, 3.2, 0xfff0cc, 0.6, -1.2, 1.5, -2), pool(2.2, 2.8, 0xffeac0, 0.5, -0.6, -0.8));
+    const sun = [glow(3.4, 3.2, 0xfff0cc, 0.6, -1.2, 1.5, -2), pool(2.2, 2.8, 0xffeac0, 0.5, -0.6, -0.8)];
+    const evening = night => {
+      pane.material.color.set(night ? 0x1b2745 : 0xffffff);
+      for (const m of sun) m.visible = !night;
+    };
     // the armchair and the other one
     g.sit = new THREE.Group();
     g.add(g.sit);
@@ -542,7 +551,8 @@ const MAKE = {
       (g.middle.visible = !!more.bed),
       (g.aside.visible = g.sit.visible = !more.bed),
       (g.steps.visible = !!more.ladder),
-      (g.other.visible = !more.ladder)
+      (g.other.visible = !more.ladder),
+      evening(more.night)
     );
     g.show({});
   },
@@ -662,7 +672,27 @@ const MAKE = {
     (mist(0xc9d2d4, 0.35, 0, 1, -13, 34, 5), mist(0xc9d2d4, 0.2, -3, 0.5, -7, 16, 2));
   },
   street({ g, box, flat, glow, pool, floor, tube, frame, night, mist, far, put, lam }) {
-    (far(0x0c1426, -22), glow(26, 12, 0x2f4a80, 0.35, 0, 2, -20));
+    // [what, its colour by night, by day], and what only shines at night
+    const dye = [[far(0x0c1426, -22), 0x0c1426, 0x9fb0c2]],
+      lit = [glow(26, 12, 0x2f4a80, 0.35, 0, 2, -20)];
+    // to the left and to the right it goes on: the same sky, and houses across the road
+    for (const s of [-1, 1]) {
+      const sky = flat(60, 60, 0x0c1426, s * 19, 8, 0);
+      sky.rotation.y = -s * L;
+      dye.push([sky, 0x0c1426, 0x9fb0c2]);
+      for (const [z, h] of [
+        [-1, 4.4],
+        [3.6, 5.6],
+        [8.4, 3.8],
+      ]) {
+        dye.push([box(2, h, 4.2, 0x161f34, s * 11, h / 2, z), 0x161f34, 0x6f7f95]);
+        for (const k of [-1, 1]) {
+          const m = flat(0.5, 0.7, 0xffffff, s * 9.98, 1.9, z + k);
+          m.rotation.y = -s * L;
+          dye.push([m, k * s > 0 && h > 4 ? 0xffd9a0 : 0x23304e, 0x4d5c74]);
+        }
+      }
+    }
     g.ground = floor(0x2a3348, 22, 24, -6);
     g.walk = box(5, 0.08, 16, 0x343d52, 2.6, 0.02, -4);
     for (const [x, w, h, z] of [
@@ -671,13 +701,13 @@ const MAKE = {
       [2.4, 3.8, 5.4, -11],
       [-6.5, 3, 4, -4],
     ]) {
-      box(w, h, 2, 0x161f34, x, h / 2, z);
+      dye.push([box(w, h, 2, 0x161f34, x, h / 2, z), 0x161f34, 0x6f7f95]);
       for (let i = 0; i < 6; i++)
         if ((i * 7 + Math.round(x)) % 3) {
           const wx = x - w * 0.3 + (i % 3) * w * 0.3,
             wy = 1.2 + Math.floor(i / 3) * 1.5;
-          (flat(0.42, 0.62, i % 4 ? 0x23304e : 0xffd9a0, wx, wy, z + 1.02),
-            i % 4 || glow(1.4, 1.6, 0xffb060, 0.4, wx, wy, z + 1.05));
+          dye.push([flat(0.42, 0.62, 0xffffff, wx, wy, z + 1.02), i % 4 ? 0x23304e : 0xffd9a0, 0x4d5c74]);
+          if (!(i % 4)) lit.push(glow(1.4, 1.6, 0xffb060, 0.4, wx, wy, z + 1.05));
         }
     }
     // the house: a wall, one step, a door and the lamp over it
@@ -686,15 +716,13 @@ const MAKE = {
     (box(0.92, 2.06, 0.06, 0x4a2230, 1.12, 1.16, -1.68),
       frame(0.96, 2.1, 0x8f98a8, 1.12, 1.16, -1.66),
       tube(0.02, 0.05, 0xc9a24a, 1.44, 1.12, -1.63),
-      flat(0.36, 0.3, 0xffdca0, 1.12, 1.85, -1.64));
+      dye.push([flat(0.36, 0.3, 0xffdca0, 1.12, 1.85, -1.64), 0xffdca0, 0x56657c]));
     (tube(0.055, 0.12, 0xffe9c0, 1.78, 2.15, -1.6),
-      glow(2.4, 2.4, 0xffc070, 0.75, 1.7, 2.1, -1.5),
-      pool(3, 2.4, 0xffb866, 0.5, 1, -0.9));
+      lit.push(glow(2.4, 2.4, 0xffc070, 0.75, 1.7, 2.1, -1.5), pool(3, 2.4, 0xffb866, 0.5, 1, -0.9)));
     // the street lamp
     (tube(0.035, 3.2, 0x1a2233, -1.9, 1.6, -1.2),
       box(0.5, 0.05, 0.1, 0x1a2233, -1.68, 3.2, -1.2),
-      glow(2.6, 2.6, 0xdfe8ff, 0.6, -1.5, 3.12, -1.15),
-      pool(3.6, 3, 0xbccdf4, 0.4, -1.3, -0.8));
+      lit.push(glow(2.6, 2.6, 0xdfe8ff, 0.6, -1.5, 3.12, -1.15), pool(3.6, 3, 0xbccdf4, 0.4, -1.3, -0.8)));
     g.snow = snowfall(260, [-4.5, 4.5], [0, 4.2], [-6, 3]);
     g.add(g.snow);
     g.white = [box(5.02, 0.07, 16, 0xb9c6dc, 2.6, 0.075, -4), box(1.17, 0.05, 0.56, 0xc9d5ea, 1.12, 0.15, -1.45)];
@@ -706,7 +734,9 @@ const MAKE = {
     g.show = more => (
       (g.snow.visible = !!more.snow),
       g.white.forEach(m => (m.visible = !!more.snow)),
-      wet.forEach(m => (m.visible = !more.snow))
+      wet.forEach(m => (m.visible = !more.snow && !more.day)),
+      lit.forEach(m => (m.visible = !more.day)),
+      dye.forEach(([m, dark, light]) => m.material.color.set(more.day ? light : dark))
     );
     g.tick = (t, H) => ((g.snow.material.uniforms.t.value = t), (g.snow.material.uniforms.high.value = H));
     g.show({});
@@ -829,9 +859,9 @@ const MAKE = {
   },
   dorm({ g, box, flat, glow, pool, floor, tube, chair, frame, label, put, lam }) {
     (floor(boards(0x7a5a42, 0x6d5039, 8), 9, 7, -0.4), flat(8, 3.4, fade(0x5a4a5a, 0x4a4050), 0, 1.7, -2.3, true));
-    (flat(1.5, 1, 0x101a33, -1.1, 1.75, -2.27),
-      frame(1.5, 1, 0xe0d6c2, -1.1, 1.75, -2.24),
-      box(0.04, 1, 0.05, 0xe0d6c2, -1.1, 1.75, -2.24));
+    const pane = flat(1.5, 1, 0x101a33, -1.1, 1.75, -2.27);
+    g.show = ({ day }) => pane.material.color.set(day ? 0xb9cbd6 : 0x101a33);
+    (frame(1.5, 1, 0xe0d6c2, -1.1, 1.75, -2.24), box(0.04, 1, 0.05, 0xe0d6c2, -1.1, 1.75, -2.24));
     (box(2.6, 0.9, 0.55, 0x6b5a4a, 1.9, 0.45, -1.98),
       box(2.7, 0.05, 0.62, 0xc9b89a, 1.9, 0.92, -1.96),
       box(1.9, 0.55, 0.3, 0x5a6a5c, 2, 2.05, -2.12));
@@ -873,7 +903,7 @@ const MAKE = {
       0.62,
       label(0.46, 0.62, '', {
         size: 0.5,
-        lines: ['WASHING UP', 'Mon Toby', 'Tue Toby', 'Wed Toby', 'Thu Toby', 'Fri Ines (no)'],
+        lines: ['WASHING UP', 'Mon Arai', 'Tue Toby', 'Wed Weiss', 'Thu Toby', 'Fri Ines (no)'],
       }),
       0.42,
       1.65,
@@ -972,7 +1002,7 @@ const MAKE = {
     // Rin's flat
     (floor(boards(0x7a5a42, 0x6b4d38, 7), 8, 7, -0.4),
       flat(8, 3.6, fade(0x4b3d3a, 0x5a4640), 0, 1.8, -2.4, true),
-      flat(1.3, 1.1, 0x14203c, 0.6, 1.6, -2.37),
+      (g.pane = flat(1.3, 1.1, 0x14203c, 0.6, 1.6, -2.37)),
       frame(1.3, 1.1, 0xd9cbb2, 0.6, 1.6, -2.34),
       box(1.3, 0.04, 0.05, 0xd9cbb2, 0.6, 1.6, -2.34));
     g.lit = Array.from({ length: 6 }, (_, i) =>
@@ -1010,7 +1040,8 @@ const MAKE = {
       (cold.visible = !more.warm),
       (g.snow.visible = !!more.snow),
       (warm.visible = !!more.warm),
-      g.lit.forEach(m => (m.visible = !!more.warm))
+      g.pane.material.color.set(more.day ? 0xb9cbd6 : 0x14203c),
+      g.lit.forEach(m => (m.visible = !!more.warm && !more.day))
     );
     g.tick = (t, H) => {
       ((g.snow.material.uniforms.t.value = t), (g.snow.material.uniforms.high.value = H * 0.7));
@@ -1276,6 +1307,7 @@ export const LIGHT = {
   care: [0xffeccb, 1.02, [-1, 0.75, -0.05], 0x6a6f7c],
   grave: [0xd3dce0, 0.82, [-0.35, 1, 0.5], 0x6a7884],
   street: [0xffc58a, 0.8, [0.75, 0.75, 0.35], 0x35466f],
+  streetday: [0xe4e9ee, 0.95, [-0.5, 1, 0.6], 0x8593a6],
   station: [0xffba84, 0.95, [0.55, 0.45, -0.55], 0x55618a],
   train: [0xffdcae, 0.78, [0, 1, 0.5], 0x3b4a70],
   dorm: [0xffcf9a, 0.92, [0.2, 1, 0.7], 0x4f4a68],

@@ -22,6 +22,7 @@ import {
   sunday,
   home4,
   goHome,
+  clasp,
 } from './ch4.kit.js';
 
 async function friday() {
@@ -72,6 +73,7 @@ async function friday() {
   });
   await after('oskar', r);
   sfx.crowd(r.won ? 'won' : 'lost', 0.7, r.won);
+  clasp('oskar');
   await tell(
     `${res(r)} ${r.won ? 'He bends down a long way to shake your hand.' : 'He says sorry to you, and then to your racket.'}`,
   );
@@ -86,7 +88,7 @@ async function vera() {
       vera: spot('corridor', 'standnico', { do: 'pockets', look: 'sen' }),
     },
     {},
-    ['sen', 'vera'],
+    ['vera', 'sen'],
   );
   await say('vera', 'Vera Kline. I sell rackets. That is to say, I sell people who hold them.', 'vera');
   await say(
@@ -94,10 +96,11 @@ async function vera() {
     'I have watched you for half a year. When you lose a point you say "Again". You are the only one who says it as if it were good news.',
     'vera',
   );
+  move('vera', { do: 'cross' });
   await tell('On the back of her hand it says AGAIN, in blue. She does not hide it.', 'vera');
   await say('vera', 'I like you. That has nothing to do with the work. It makes the work a little worse.', 'vera');
   move('vera', { do: 'give' });
-  await tell('She gives you a page from a newspaper, in a plastic cover. It is older than you are.', ['sen', 'vera']);
+  await tell('She gives you a page from a newspaper, in a plastic cover. It is older than you are.', ['vera', 'sen']);
   await paper(
     [
       { text: 'NINE ALL', hand: 'print' },
@@ -128,7 +131,7 @@ async function vera() {
   await tell('It is in your wallet, folded once, behind the rail card. You open your mouth.', 'sen');
   await say('vera', 'No. Stop. If you know it, do not tell me. I mean that. I would print it.', 'vera');
   move('vera', { do: 'give' });
-  await tell('She holds out a pen. It is black, and heavier than it looks.', ['sen', 'vera']);
+  await tell('She holds out a pen. It is black, and heavier than it looks.', ['vera', 'sen']);
   await say('vera', 'Thursday week. Keep the pen until then. People should get used to the weight.', 'vera');
   note('The offer', '"She walked. He won\'t." It is more than your parents make in three years. You have a pen.');
 }
@@ -145,7 +148,7 @@ async function home() {
       coat: atTable(-0.45, { look: 'dad' }),
       mum: { ...spot('home', 'sink'), do: 'idle', look: 'dad' },
     },
-    {},
+    { day: true },
     KITCHEN,
   );
   await tell('The taxi has failed its inspection. Dad is reading the letter out, like a report from school.');
@@ -163,8 +166,12 @@ async function home() {
   await tell('Dad looks at the coat as well. It crackles.', ['mum', 'coat']);
   const v = await pick(
     [
-      ['They want my face. And your name.', 'She has earned the right to hear it from you.', 'now'],
-      ['A contract. I will tell you when I know more.', 'You know everything there is to know.', 'after'],
+      ['They want my face. And your name.', 'Tell her now. She has earned the right to hear it from you.', 'now'],
+      [
+        'A contract. I will tell you when I know more.',
+        'You know everything there is to know. You keep it from her.',
+        'after',
+      ],
     ],
     ['mum', 'coat'],
   );
@@ -175,7 +182,7 @@ async function home() {
     await say('mum', 'Which one?', 'mum');
     await say('coat', 'Ito.', 'coat');
     await tell(
-      'It is the first time that you have said it in this kitchen. Dad puts his spoon down without a sound.',
+      'It is the first time that you have said it in this kitchen. Dad puts the letter down without a sound.',
       KITCHEN,
     );
     await say('mum', 'And what do they want it for?', 'mum');
@@ -281,8 +288,16 @@ async function thursday() {
   ui.glow('#ff2a3c', 0.18);
   const v = await pick(
     [
-      ["She walked. He won't.", 'New brakes. A coach of your own. A bed that is longer than you are.', 'signed'],
-      ['Her mother was dying. Print that.', 'It costs you this, and the next two who might have asked.', 'refused'],
+      [
+        `"She walked. He won't." (Say it, and sign.)`,
+        'New brakes for Dad. A coach of your own. Your mother will see it on every bus.',
+        'signed',
+      ],
+      [
+        '"Her mother was dying. Print that." (Do not sign.)',
+        'No money, and nobody will offer you any soon. Everybody will know what happened to her.',
+        'refused',
+      ],
     ],
     'sen',
   );
@@ -361,7 +376,7 @@ async function november() {
       'dmitri',
       no
         ? 'My mother has cut you out. Page eleven. She has put you next to her own mother, on the fridge.'
-        : 'My wife asked me who the boy at the bus stop is. I have been in this team for six years. I have never been at a bus stop.',
+        : 'My wife asked me who the boy at the bus stop is. I have been the reserve of this team for six years. I have never been at a bus stop.',
       'dmitri',
     );
   } else
@@ -369,7 +384,7 @@ async function november() {
       'hill',
       no
         ? 'I read it. Page eleven. I rang my mum. She thought that something had happened.'
-        : 'You are TEN METRES HIGH! I had to take the photo down! There is no room for both of you!',
+        : 'You are TEN METRES HIGH! At home I have a photo of you, and it is ten CENTIMETRES! I do not know which of you to believe!',
       'hill',
     );
   const r = await play(id, 'tie', {
@@ -514,10 +529,10 @@ async function light(no) {
     await open(
       'home',
       {
-        mum: { ...spot('home', 'by'), do: 'hold', look: [160.5, 0.95, 0.5] },
+        mum: { x: 160.8, z: -1.05, turn: -0.5, do: 'carry', look: [160.5, 0.95, 0.5] },
         coat: { x: 159.5, z: -1.1, turn: 1.4, do: 'pockets', look: 'mum' },
       },
-      { night: true },
+      { night: true, hold: { box: 'mum' } },
       KITCHEN,
     );
     await tell(

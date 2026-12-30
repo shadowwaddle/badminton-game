@@ -264,7 +264,7 @@ export default {
       'I saw it. I wrote it a letter. It was gone.',
       'Yes. That is how you do it. Do not do it to me.',
       'Ten years ago I would have complained about that.',
-      'Good. Very good. Damn.',
+      'Good. Very good. Oh dear.',
       'You are reading me. Stop reading me.',
       'Go on. Say that you did not see the knee.',
     ],

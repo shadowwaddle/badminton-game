@@ -47,7 +47,7 @@ import {
 } from './year.js';
 import { FOES } from './foes.js';
 import { evening } from './evening.js';
-import { LIST, king } from './ladder.js';
+import { listAt, king } from './ladder.js';
 const BOTH = [60, 1.4, 1.72, 60, 1.13, 0, 36],
   BUS = [110, 1.62, 2.35, 110, 1.05, -0.4, 44];
 const Cap = s => s.replace(/^./, c => c.toUpperCase());
@@ -75,7 +75,7 @@ export async function monday() {
     'coach',
   );
   if (last && !last.mine) {
-    shot(LIST);
+    shot(listAt(rank()));
     await tell(`She has moved your name down one place. You are number ${rank()}.`);
     await say(
       'coach',
@@ -222,7 +222,7 @@ export async function wednesday() {
   if (seat && !r.won && n < 14) {
     put('sen', n + 1);
     board();
-    await tell(`On the wall, Coach swaps two names. You are number ${rank()}.`, LIST);
+    await tell(`On the wall, Coach swaps two names. You are number ${rank()}.`, listAt(rank()));
   } else if (!seat && r.won) {
     put('sen', n - 1);
     board();
@@ -330,7 +330,10 @@ export async function giveBack() {
   await say('coat', 'You left this.', 'coat');
   hold('bag', 'nico');
   move('nico', { do: 'hold' });
-  await tell('He opens it. He counts the rackets. Then he looks at you, for a long time.', 'nico');
+  await tell(
+    'He opens it. He counts the rackets. Then he looks at you, for a long time.',
+    [-3, 1.35, -7.9, -4.4, 1, -10.6, 34],
+  );
   await say('nico', 'You could have won tomorrow.');
   await say('coat', 'I want to beat you. Not your bag.');
   await say('nico', '... Do not tell my father that I forgot it.', 'nico');
@@ -360,10 +363,7 @@ export async function takeHome() {
   );
   await tell('Midnight. You have put it on the table, because you did not know where else to put it.');
   move('mum', { look: [160.5, 0.95, 0.5] });
-  await tell(
-    'Mum comes in for a glass of water. She reads the name on the bag. She does not pick up the glass.',
-    'mum',
-  );
+  await tell('Mum comes in for a glass of water. She reads the name on the bag. She does not drink.', 'mum');
   await say('mum', 'Where is that from?');
   const v = await pick(
     [
@@ -574,7 +574,7 @@ export async function after(r, armed, enough) {
     else
       (await say('nico', 'Good match.', 'nico'),
         await tell(
-          'He does not say one word about the racket. He holds it behind his back so that nobody has to look at it.',
+          'He does not say one word about the racket. He holds it low, against his leg, so that nobody has to look at it.',
           ['sen', 'nico'],
         ));
   } else {
@@ -599,7 +599,7 @@ export async function after(r, armed, enough) {
       sen: { x: 0.7, z: -9.4, turn: -PI / 2, do: 'hold', racket: true, look: 'father' },
       nico: { x: 2.7, z: -10.6, turn: -1, do: 'behind', look: 'father' },
     },
-    { crowd: 0.2 },
+    { crowd: 0.2, hold: { paper: 'nico' } },
     'father',
   );
   await tell(
@@ -620,36 +620,46 @@ export async function after(r, armed, enough) {
   await say('father', 'Nico. The car.');
   clue('father', 'He said it to you himself, and stopped in the middle.');
   if (!r.won) clue('she', 'Nico\'s father began a sentence with "She", and closed his coat.');
+  if (r.won) move('nico', { do: 'study' });
   await tell(
     r.won
       ? 'Nico takes the paper sign off the chair, folds it twice, and puts it in his pocket.'
       : 'Nico looks back once. It is not a friendly look, but it is a look.',
     'nico',
   );
+  await open(
+    'hall',
+    {
+      sen: { x: -0.7, z: -9.5, turn: PI / 2, do: r.won ? 'hold' : 'worn', racket: true, look: 'coach' },
+      coach: { x: 0.7, z: -9.6, turn: -PI / 2, do: 'cross', look: 'sen' },
+    },
+    {},
+    ['sen', 'coach'],
+  );
   if (!enough && w.stake === 'mid')
     (await say(
       'coach',
       `I will take ${full(w.list.filter(id => id !== 'sen')[5]).split(' ')[1]} to the District. Not better than you. Readier.`,
-      null,
+      'coach',
     ),
       await say('sen', 'And me?'),
-      await say('coach', 'You will come along to Saltmere and be angry. It is a good place for it.', null));
+      await say('coach', 'You will come along to Saltmere and be angry. It is a good place for it.', 'coach'));
   else if (!enough && w.stake === 'low')
     await say(
       'coach',
       "The seat goes to somebody else. The bags do not carry themselves, though. Friday week, one o'clock.",
-      null,
+      'coach',
     );
   else if (enough && w.stake === 'mid')
-    await say('coach', 'Six. You are the sixth. Tell your mother to pack you something warm.', null);
+    await say('coach', 'Six. You are the sixth. Tell your mother to pack you something warm.', 'coach');
   else if (enough && w.stake === 'low')
-    await say('coach', 'The seat is yours. It is the one without a seat belt light. Do not touch the light.', null);
-  else if (r.won) await say('coach', 'First. In pencil. I do not own a pen, Arai. Nobody is ever in pen.', null);
+    await say('coach', 'The seat is yours. It is the one without a seat belt light. Do not touch the light.', 'coach');
+  else if (r.won) await say('coach', 'First. In pencil. I do not own a pen, Arai. Nobody is ever in pen.', 'coach');
   else
     await say(
       'coach',
       'Second best in the hall, on a bad day. I have seen people give up on less. I have seen people give up on more.',
-      null,
+      'coach',
     );
   note(
     'Friday',

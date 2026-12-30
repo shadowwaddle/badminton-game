@@ -21,9 +21,7 @@ import {
 } from './kit.js';
 import { play, rank, like, learn, note, clue, word, reckon, saw, knows } from './year.js';
 import { evening } from './evening.js';
-import { LIST } from './ladder.js';
-const BOTH = [60, 1.4, 1.72, 60, 1.13, 0, 36],
-  PAPER = { x: -0.7, z: -10.4, turn: PI / 2, do: 'study', look: 'sen' };
+const BOTH = [60, 1.4, 1.72, 60, 1.13, 0, 36];
 export const six = () => rank() <= 6;
 
 export async function monday() {
@@ -53,10 +51,10 @@ async function dana() {
   await open(
     'hall',
     {
-      dana: { x: 0.7, z: -10.2, turn: -PI / 2, do: 'study', look: 'sen' },
+      dana: { x: 0.7, z: -10.2, turn: -PI / 2, do: 'give', look: 'sen' },
       sen: { x: -0.7, z: -10.2, turn: PI / 2, do: 'hold', racket: true, look: 'dana' },
     },
-    { night: true },
+    { night: true, hold: { paper: 'dana' } },
     ['sen', 'dana'],
   );
   await say('dana', 'You sat in front. In the bus.', 'dana');
@@ -108,9 +106,13 @@ async function decide(when) {
           : 'She will be angry with somebody she loves.',
         'priya',
       ],
-      ['Go to Coach, alone.', 'Nobody else has to know. She only has to sign it.', 'coach'],
+      ['Go to Coach, alone.', 'Nobody else has to know. She only has to sign it, and not forget it.', 'coach'],
       when === 'noon'
-        ? ['Let it be twelve.', six() ? 'You promised. It is only one District.' : 'Then it is your place.', 'no']
+        ? [
+            'Let it be twelve.',
+            six() ? 'Priya does not play, and nobody asks Coach anything.' : 'Priya does not play. You do.',
+            'no',
+          ]
         : ['Not yet.', 'It is only ' + { mon: 'Monday', wed: 'Wednesday' }[when] + '.', null],
     ],
     when === 'mon' ? ['sen', 'dana'] : undefined,
@@ -168,7 +170,10 @@ async function toPriya(when) {
 async function toCoach() {
   w.sheet = 'pocket';
   reckon('sheet', 'now');
-  await two('coach', { do: 'give' }, { do: 'study', look: 'sen' }, { night: true }, ['sen', 'coach']);
+  await two('coach', { do: 'give', racket: false }, { do: 'idle' }, { night: true, hold: { paper: 'sen' } }, [
+    'sen',
+    'coach',
+  ]);
   await say('sen', 'You wrote the wrong name.');
   await tell('She takes the sheet. She holds it further away, and then nearer.', 'coach');
   await say('coach', 'Ito.', 'coach');
@@ -311,6 +316,7 @@ async function pocket() {
 }
 // Everybody answers this one. It comes back in week six.
 async function jo() {
+  const front = [0, 1.5, -6.5, 0, 1.18, -9.2, 34];
   await open(
     'hall',
     {
@@ -318,8 +324,7 @@ async function jo() {
       jo: { x: 0.6, z: -9.2, turn: -0.4, do: 'pockets', look: [0, 1, -4] },
     },
     { night: true },
-    ['sen', 'jo'],
-    { side: -1 },
+    front,
   );
   await say('jo', 'We have not played. It is open week, and we have not played.');
   await say('sen', 'I would win.');
@@ -331,10 +336,10 @@ async function jo() {
   );
   const v = await pick(
     [
-      ['Now. Always.', null, 'now'],
-      ['After the match.', null, 'after'],
+      ['Now. Always.', 'Whatever it is. Even if it costs you the match.', 'now'],
+      ['After the match.', 'She would know it, and watch you play, and say nothing.', 'after'],
     ],
-    ['sen', 'jo'],
+    front,
   );
   w.wish = v;
   if (v === 'now')
@@ -344,6 +349,7 @@ async function jo() {
       'jo',
     );
   else await say('jo', 'Okay. After.', 'jo');
+  await two('jo', { racket: false }, { do: 'study' }, { night: true, hold: { phone: 'jo' } }, 'jo');
   await tell('She types something into her phone. You think that it is for the film.', 'jo');
 }
 
@@ -366,13 +372,13 @@ export async function friday() {
         sen: { x: -0.7, z: -9.7, turn: PI - 0.6, do: 'pockets', look: 'priya' },
       },
       {},
-      'priya',
+      [-1.7, 1.7, -7.4, 1.1, 1.35, -11.6, 36],
     );
     await tell(
       'She is standing in front of the wall. She reads the list from the top, and then from the bottom, in case that helps.',
     );
     await say('priya', 'There is an Ito where I am.', 'priya');
-    if (w.sheet === 'passed' && !six()) await tell('Below it, in the same type: FIRST RESERVE, ARAI, S.', LIST);
+    if (w.sheet === 'passed' && !six()) await tell('Below it, in the same type: FIRST RESERVE, ARAI, S.', 'priya');
     move('priya', { look: 'sen', turn: -PI / 2 });
     await say(
       'priya',
@@ -496,6 +502,15 @@ async function form() {
   );
   await say('mum', 'Seatbelt.');
   await say('coat', 'You have to sign something. For the District.', 'coat');
+  await open(
+    'car',
+    {
+      mum: inCar('mum', 0.38, { do: 'wheel', look: [60.38, 1.05, 0.4] }),
+      coat: inCar('coat', -0.38, { do: 'lap', look: 'mum' }),
+    },
+    { night: true, still: true, hold: { paper: [60.38, 1.04, 0.33, 0, -0.62] } },
+    'mum',
+  );
   await tell(
     'She puts the form on the steering wheel. Name. Address. Name of the mother. She writes quickly, and then she stops.',
     'mum',
@@ -507,7 +522,7 @@ async function form() {
   const v = await pick(
     [
       ['What does Ito mean?', 'You do not know why you ask.', 1],
-      ['(Put it in your bag.)', null, 0],
+      ['(Put it in your bag.)', 'She does not want to talk about it. That is easy to see.', 0],
     ],
     'coat',
   );

@@ -39,3 +39,5 @@ export function armed(id, look) {
     };
   return { ...l, racket: a === OLD ? [OLD, OLD] : [l.frame, l.frame2], grip: a === OLD ? 0x4a2f20 : l.grip };
 }
+// The one that was Lena's, wherever it lies and whoever holds it
+export const OLD_ONE = { ...WOODEN, racket: [OLD, OLD], grip: 0x4a2f20, stringMark: 'none' };

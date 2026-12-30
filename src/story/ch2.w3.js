@@ -1,24 +1,9 @@
 // Senior year, week three: one place. The scout tells you, and not Priya.
-import { w, say, tell, day, inCar, ahead, board, ui, sound, sfx, pick, rest } from './kit.js';
+import { w, say, tell, day, hold, move, inCar, ahead, board, ui, sound, sfx, pick, rest } from './kit.js';
 import { play, learn, like, note, clue, knows, rank, reckon, did } from './year.js';
 import { evening } from './ch2.free.js';
 import { spot, CAM } from './places.names.js';
-import {
-  scene,
-  to,
-  pair,
-  beats,
-  notices,
-  score,
-  hush,
-  remark,
-  closer,
-  Cap,
-  word,
-  BOTH,
-  sheetNow,
-  F,
-} from './ch2.kit.js';
+import { scene, to, pair, beats, notices, score, spoken, hush, closer, BOTH, sheetNow, F } from './ch2.kit.js';
 
 // ---- Monday: the last row
 export async function monday() {
@@ -209,7 +194,12 @@ export async function wednesday() {
   await tell(
     'Eight-ten. She has run so much that she has gone grey. Coach has put you in the chair behind her. In the pause she comes over, and stands in front of you, and waits.',
   );
-  await tell('She will do exactly what you say. That is new, and it is a little frightening.', 'sen');
+  await tell(
+    w.stay
+      ? 'In September you played with her until the last lamp was out. She has been the last to leave every evening since then. She will do exactly what you say. It is a little frightening.'
+      : 'In September you sent her home, tomorrow at six. She has been here at six every single day since then. She will do exactly what you say. It is a little frightening.',
+    'sen',
+  );
   const v = await pick(
     [
       ['"Lie to her. With the shoulder."', 'She has practised it in front of the mirror.', 'lie'],
@@ -280,7 +270,7 @@ export async function thursday() {
   await evening({
     slots: 1,
     home: false,
-    first: 'Everybody has gone home to sleep. There is time for one thing, and then for one front door.',
+    first: 'The last ones are going home to sleep. There is time for one thing, and then for one front door.',
   });
   await scene(
     'street',
@@ -313,9 +303,14 @@ export async function thursday() {
     if (!F().place) {
       await say('coat', 'Good luck tomorrow.', 'coat');
       await say('priya', 'I do not need luck. I have a sandwich and a grandmother.', 'priya');
+      await scene(
+        'street',
+        { coat: spot('street', 'me', { do: 'pockets', look: [-2.2, 1.3, 2], turn: -0.8 }) },
+        { night: true },
+        CAM.street.wide,
+      );
       await tell(
         'The door closes. The light on the step stays on until you have reached the corner. Somebody is standing behind the curtain, so that you can see where you are going.',
-        CAM.street.long,
       );
       note('Priya', 'You stood in front of her door, and wished her luck.');
     }
@@ -514,16 +509,15 @@ async function eleven(s, now) {
       priya: { x: 0.7, z: -9.4, do: 'worn', racket: true, look: 'sen' },
       sen: { x: -0.7, z: -9.5, do: 'worn', racket: true, look: 'priya' },
     },
-    { ...HALL, score: null },
+    { ...HALL, score: null, hold: { bottle: 'sen' } },
     ['sen', 'priya'],
   );
-  await tell(
-    `${Cap(word(s[0]))}-${word(s[1])}. There is only one bottle. You have shared one bottle since you were fourteen.`,
-  );
+  await tell(`${spoken(s)}. There is only one bottle. You have shared one bottle since you were fourteen.`);
   if (now) {
     await say('priya', 'Are you holding back?', 'priya');
     await say('sen', 'No.');
     await say('priya', 'Good. I hate you. Do not stop.', 'priya');
+    hold('bottle', 'priya');
     await tell('She wipes the bottle before she gives it back to you. She has never done that before.', [
       'sen',
       'priya',
@@ -565,7 +559,7 @@ async function over(r, real, knew) {
     {
       priya: { x: 0.75, z: -9.4, do: r.won ? 'tired' : 'worn', racket: true, look: 'sen' },
       sen: { x: -0.75, z: -9.5, do: r.won ? 'worn' : 'tired', racket: true, look: 'priya' },
-      ...(!now && { scout: { x: 2.4, z: -10.4, do: 'behind', look: 'priya' } }),
+      ...(!now && { scout: { x: 0.05, z: -11, do: 'behind', look: 'priya' } }),
     },
     { ...HALL, score: null },
     ['sen', 'priya'],
@@ -582,6 +576,8 @@ async function over(r, real, knew) {
       'priya',
     );
     if (!r.won) await say('sen', 'I wanted every one of them.', 'sen');
+    to('priya', [-0.8, 1.15, -9.4], { x: -0.15, z: -9.35, do: 'post' });
+    move('sen', { do: 'worn' });
     await tell(
       'She puts her forehead against your shoulder, for as long as it takes to breathe in. It is wet and hot. Then she hits you on the arm, quite hard.',
       ['sen', 'priya'],

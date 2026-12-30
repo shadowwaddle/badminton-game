@@ -1,5 +1,5 @@
 // Week 3 of chapter 4: too tight. One weekend without a racket, or a qualifier. Four empty seats. And a man who is called to the telephone, and goes.
-import { w, say, tell, open, day, ui, sound, sfx, paper, pick, rest, lesson } from './kit.js';
+import { w, say, tell, open, day, move, ui, sound, sfx, paper, pick, rest, lesson } from './kit.js';
 import { play, learn, like, note, reckon, taught, can, word } from './year.js';
 import { spot, CAM } from './places.names.js';
 import { free } from './free.js';
@@ -65,9 +65,11 @@ async function thursday() {
   }
   await tell('She is not angry. It would be easier if she were.', 'rin');
   await say('rin', 'I string things for a living. I know the sound just before it goes.', 'rin');
+  move('coat', { racket: false, do: 'idle' });
+  move('rin', { racket: true, do: 'study' });
   await tell(
     'She takes the racket out of your hand, and taps it once against her knee. It rings. You had thought that it was a beautiful sound.',
-    ['coat', 'rin'],
+    ['rin', 'coat'],
   );
   await say('rin', 'Thirty-one. The rackets are fine. I am not talking about the rackets.', 'rin');
   await say(
@@ -77,20 +79,28 @@ async function thursday() {
   );
   await say('coat', 'There is a qualifier on Saturday.', 'coat');
   await say('rin', 'I know. I have strung half of it.', 'rin');
-  await tell('A train goes over. Everything in the room waits until it is past.', ['coat', 'rin']);
+  await tell('A train goes over. Everything in the room waits until it is past.', ['rin', 'coat']);
   const v = await pick(
     [
-      ['Yes.', 'No number in front of your name. One more match in November, and the hard half of the draw.', 'stayed'],
-      ['After Saturday. We go on Sunday.', 'You hear nothing wrong with it.', 'went'],
+      [
+        'Yes. The racket stays here.',
+        'You miss the qualifier. They cross out your name, and in November it will be harder.',
+        'stayed',
+      ],
+      [
+        'After Saturday. We go on Sunday.',
+        'You play the qualifier. She does not ask for much, and she does not ask twice.',
+        'went',
+      ],
     ],
-    ['coat', 'rin'],
+    ['rin', 'coat'],
   );
   f().tight = v;
   reckon('4rin', v === 'stayed' ? 'now' : 'after');
   if (v === 'stayed') {
     await tell(
       'She puts out her hand, palm up. It takes you a moment. You give her the racket. She hangs it on the wall between two others, and puts out the light over it.',
-      ['coat', 'rin'],
+      ['rin', 'coat'],
     );
     await say('rin', 'It will not cry.~', 'rin');
     like('rin', 2);
@@ -106,7 +116,7 @@ async function thursday() {
     else await tell('She says it the way you read out a label, to see what is in the bottle.', 'rin');
     await tell(
       'She strings it at thirty-one. She does it twice as carefully as usual. On Friday morning, when you leave, she is still asleep, or the shop is still dark. You leave her a note, with the black pen.',
-      ['coat', 'rin'],
+      ['rin', 'coat'],
     );
     like('rin', -1);
     note('Rin', '"One weekend. No racket." You said: after Saturday.');
@@ -130,12 +140,13 @@ async function sea() {
       rin: spot('hotel', 'bed', { do: 'lap', look: 'coat' }),
     },
     CAM.hotel.wide,
-    { night: false },
+    { night: false, day: true },
   );
   await tell(
     'A stove, a table, a window with grey water in it. You have washed the cups. You have washed them again. You do not know what people do with their hands.',
   );
   await say('rin', 'What do you do, when you are not playing?', 'rin');
+  move('coat', { turn: -0.6, look: 'rin' });
   await tell('You think about it. It is a serious question, and you want to get it right.', 'coat');
   await say('coat', 'I wait until I am playing.', 'coat');
   await say('rin', 'Now they are crossing you out.', 'rin');
@@ -153,10 +164,11 @@ async function sea() {
   await say('rin', 'This is not a racket. This is wood. Hold it there. And there.', 'rin');
   await flat(
     {
-      coat: spot('hotel', 'bed', { do: 'reach', look: 'rin', turn: 0.9 }),
-      rin: spot('hotel', 'bed2', { do: 'reach', look: 'coat', turn: -0.9 }),
+      coat: spot('hotel', 'bed', { do: 'both', look: 'rin', turn: 0.9 }),
+      rin: spot('hotel', 'bed2', { do: 'both', look: 'coat', turn: -0.9 }),
     },
     [0.05, 1.25, 1.5, 0.02, 0.95, -0.6, 32],
+    { night: false, day: true, hold: { stub: 'rin' } },
   );
   await tell('Glue. She puts the two ends together. She lays your hands around it, and hers around yours.');
   await say('coat', 'How long?', 'coat');
@@ -171,7 +183,7 @@ async function sea() {
   await rest(900);
   await tell(
     'Only on Sunday, when she locks up, do you notice it. The room had a door. You had not looked at it once.',
-    ['coat', 'rin'],
+    ['rin', 'coat'],
   );
   learn('control', 0.5);
   learn('timing', 0.4);
@@ -380,16 +392,19 @@ async function monday() {
     );
     await tell(
       'Somebody has drawn a line under one word. It is a thin line, very straight, as if along a string.',
-      'coat',
+      CAM.street.door,
     );
+    move('coat', { turn: 0.5, look: [0.7, 1.2, 1.4] });
     await tell(
       'You know that word in another hand. You have it in your wallet. You do not take it out to compare. The A leans a little.',
       'coat',
       { near: 0.86 },
     );
+    move('coat', { do: 'phone' });
     sound.phone();
     await tell('You ring her. You hear it ring, on the other side of the door, in the dark.', 'coat');
     await rest(1800);
+    move('coat', { do: 'idle' });
     await tell(
       'On the step there is a parcel. Two pieces of old wood, in a cloth. And a label, in very small writing: "It would have needed four hands."',
       'coat',
@@ -473,10 +488,10 @@ async function wednesday() {
   );
   const v = await pick(
     [
-      ['The four seats with the ribbon. Who are they for?', 'It is none of your business.', 1],
-      ['Good luck.', 'He does not need it.', 0],
+      ['The four seats with the ribbon. Who are they for?', 'He may say that it is none of your business.', 1],
+      ['Good luck.', 'You do not ask about the seats. He does not need luck.', 0],
     ],
-    ['sen', 'anton'],
+    ['anton', 'sen'],
   );
   if (v) {
     f().anton = true;
@@ -487,7 +502,7 @@ async function wednesday() {
     await say('anton', 'Six years.', 'anton');
     await say('sen', 'Do you look up, when you play? To see?');
     await say('anton', 'You are the one who looks at the door. Tell me. Does it help?', 'anton');
-    await tell('You have no answer. It seems to do him good.', ['sen', 'anton']);
+    await tell('You have no answer. It seems to do him good.', ['anton', 'sen']);
     await say(
       'anton',
       'As long as they buy their own tickets, you are all right. It is when you begin to buy them that you should be careful.',

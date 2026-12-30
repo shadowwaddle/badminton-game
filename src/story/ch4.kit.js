@@ -25,6 +25,11 @@ export const you = n => (a, b, won) => won && a === n;
 export const them = n => (a, b, won) => !won && b === n;
 export const spun = (a, b, won, g) =>
   won && /Spinning/.test(g?.last?.name ?? '') && g.last.player === g.players[0].index;
+// They shake hands at the net: both upright, near enough that the hands meet.
+export const clasp = id => {
+  move('sen', { x: -0.4, z: -9.5, turn: PI / 2, do: 'shake', racket: true, look: id });
+  move(id, { x: 0.4, z: -9.5, turn: -PI / 2, do: 'shake', racket: true, look: 'sen' });
+};
 // Two people in some other hall, face to face
 export const pair = (id, me = {}, him = {}, more = {}, cam, camMore) =>
   open(
@@ -66,7 +71,7 @@ export async function sunday(slot) {
       coat: { x: 159.6, z: -1.2, turn: 0.5, do: 'pockets', look: [160.45, 1.2, -0.05] },
       dad: atTable(0.45, { do: 'study', look: [160.4, 0.8, 0.42] }),
     },
-    { night: !!slot },
+    { night: !!slot, day: !slot },
     KITCHEN,
   );
   return slot
@@ -92,6 +97,14 @@ async function ladder() {
   );
   await say('coach', 'You are the one who does the lamps.', 'coach');
   await say('coat', 'Yes.', 'coat');
+  if (w.truth['4lamp'])
+    await say(
+      'coach',
+      w.truth['4lamp'] === 'now'
+        ? 'You came through the snow once. The ladder had a short leg. I held it.'
+        : 'You were late once. I had moved my chair out of the way. I waited until five.',
+      'coach',
+    );
   await say(
     'coach',
     'Do not stand on the top step. People who stand on the top step are found in the morning.',
@@ -129,11 +142,11 @@ async function ladder() {
   like('coach', 1);
   note('Coach', 'She likes the man who does the lamps. He never stands on the top step.');
 }
-async function logbook() {
+async function logbook(slot) {
   await open(
     'home',
     { dad: atTable(0.45, { do: 'study', look: [160.4, 0.8, 0.42] }), coat: atTable(-0.45, { look: 'dad' }) },
-    {},
+    { day: !slot },
     KITCHEN,
   );
   await tell(
@@ -166,7 +179,7 @@ async function logbook() {
       ['Who was this?', 'You know the date. You have it in your wallet.', 1],
       ['(Turn the page.)', 'He is humming.', 0],
     ],
-    ['coat', 'dad'],
+    ['dad', 'coat'],
   );
   clue('fare', 'You added up his old books, and one line had no sum.');
   if (v) {
@@ -209,7 +222,7 @@ async function kitchen() {
       'mum',
     );
     await say('mum', 'Quieter. That is what she always said. Your feet are talking.', 'mum');
-    await tell('You take off your own laces, and give her one.', ['coat', 'mum']);
+    await tell('You take off your own laces, and give her one.', ['mum', 'coat']);
     learn('footwork', 0.5);
     note('Mum', 'She has put on her old shoes. For the kitchen floor, at night. One lace is yours.');
   } else {
@@ -222,8 +235,8 @@ async function kitchen() {
     await say('coat', 'Why?', 'coat');
     await say('mum', 'They belong to a boy who did not know anything. I wanted to keep them clean.', 'mum');
     await tell('She gives you a plate to dry. You dry it. It is not a conversation, but there is a plate in it.~', [
-      'coat',
       'mum',
+      'coat',
     ]);
     learn('timing', 0.3);
     note('Mum', 'Your old medals are in a box. "They belong to a boy who did not know anything."');
@@ -234,10 +247,10 @@ async function nicocard() {
   await open(
     'locker',
     {
-      nico: spot('locker', 'right', { do: 'study', look: [0.3, 0.9, -0.2] }),
+      nico: spot('locker', 'right', { do: 'lap', look: 'coat' }),
       coat: spot('locker', 'me', { x: -0.9, do: 'pockets', look: 'nico' }),
     },
-    { white: true },
+    { white: true, hold: { card: [0.05, 0.47, -0.55, 0.2] } },
     CAM.locker.wide,
   );
   await tell(
@@ -289,7 +302,7 @@ async function nicocard() {
   const v = await pick(
     [
       ['Go this year. Do not wait for the season.', 'It is as much as you can say without saying it.', 1],
-      ['It is a nice card.', 'It is a nice card.', 0],
+      ['It is a nice card.', 'You say nothing about the word. It is a nice card.', 0],
     ],
     ['nico', 'coat'],
   );
@@ -308,7 +321,7 @@ async function josroom() {
   if (joOff()) {
     await open(
       'home',
-      { coat: atTable(-0.45, { do: 'head', look: [160, 0.8, 0.4] }) },
+      { coat: atTable(-0.45, { do: 'study' }) },
       { night: true, hold: { phone: 'coat' } },
       CAM.home.table,
     );
@@ -371,7 +384,7 @@ async function priyanow() {
       [-0.6, 1.6, -5.4, 0.9, 1.2, -9.8, 42],
     );
     await tell(
-      "Priya sits by the side of Nico's court, with her leg on a second chair. She has a board on her lap. She says one word, and he plays a different match.",
+      "Priya stands by the side of Nico's court, on her good leg, with a board on her arm. She says one word, and he plays a different match.",
     );
     await say('priya', 'Again. He does not hold it for the shuttle. He holds it for you. So do not look.', 'priya');
     await tell(
@@ -484,7 +497,7 @@ async function shop() {
   if (close()) {
     await tell(
       'She puts her coat round your shoulders without getting up. You have given it back four times. It is always in your bag again.',
-      ['coat', 'rin'],
+      ['rin', 'coat'],
     );
     await tell(
       'The glass with the chip is yours now. At three she writes your number on a label. 31. She writes it very small.',

@@ -70,3 +70,4 @@ export const coming = () =>
     f().free === 'home' && 'femi',
     f().free === 'rally' && 'bea',
   ].filter(Boolean);
+export { clasp } from './ch4.kit.js';

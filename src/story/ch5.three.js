@@ -19,6 +19,7 @@ import {
   NATION,
   KITCHEN,
   Cap,
+  clasp,
 } from './ch5.kit.js';
 const OLD = { night: true, lamp: { r: 7, dark: 0.92 } },
   TEAM = { bare: true, kind: 'national', crowd: -1, night: true };
@@ -55,14 +56,18 @@ export async function monday() {
       [
         'Go to Coach.',
         gone()
-          ? 'It has been a long time. She may not know what you are for.'
-          : 'She thinks that you are the man who does the lamps.',
+          ? 'She does not sleep, and she may not know what you are for. You lose a week of training.'
+          : 'She does not sleep, and she thinks that you are the man who does the lamps. You lose a week of training.',
         'rally',
       ],
-      ['Stay, and train.', 'Four hundred shuttles a day. You have never been able to do nothing else.', 'perfect'],
-      ['Go home.', 'You have been there for eleven nights this year. Dad has counted them, in a friendly way.', 'home'],
+      ['Stay, and train.', 'Four hundred shuttles a day, and nobody else. Coach and Dad will have to wait.', 'perfect'],
+      [
+        'Go home.',
+        'Eleven nights this year. Dad has counted them, in a friendly way. You lose a week of training.',
+        'home',
+      ],
     ],
-    ['coat', 'dmitri'],
+    ['dmitri', 'coat'],
   );
   f().free = v;
   await by({ rally: carpet, perfect: key, home: dinner })();
@@ -105,9 +110,9 @@ async function carpet() {
     {},
     CAM.care.wide,
   );
-  await say('nurse', 'We have turned the carpet round twice. Look at it.', 'nurse');
+  await say('nurse', 'We have had this floor polished twice. Look at it.', 'nurse');
   await tell(
-    'It is a good, thick, green carpet. It is worn through in four places, one near each corner. There is a fifth one, in the middle.',
+    'It is a good floor, of oak. It is worn pale in four places, one near each corner. There is a fifth one, in the middle.',
     CAM.care.wide,
   );
   await say(
@@ -149,7 +154,7 @@ async function carpet() {
     'It goes in the order in which it came. Backwards. What they learned last goes first. What they learned first stays, until the end.',
     'nurse',
   );
-  await tell('You look at the carpet.', 'coat');
+  await tell('You look at the floor.', 'coat');
   await say('coat', 'Can I take her out? For one evening.', 'coat');
   await say(
     'nurse',
@@ -268,14 +273,14 @@ async function rally() {
     CAM.street.wide,
   );
   await tell(
-    'She is wearing her good coat over her nightdress. She has let you put her shoes on. You have tied them twice.',
+    'Friday, eleven at night, the door of the old hall. She has dressed by herself, for training. She has let you tie her shoes. You have tied them twice.',
   );
   await say(
     'dad',
     'I will wait out here. Somebody always has to wait outside. It is the most important job in badminton.',
     'dad',
   );
-  await tell('You turn the key. It is the same key, and it still has to be lifted a little.', 'coat');
+  await tell('You turn the key. It is the same key, and it still has to be lifted a little.', CAM.street.door);
   await open(
     'hall',
     {
@@ -288,6 +293,7 @@ async function rally() {
   );
   await tell('One lamp. She stands at the edge of it, as you stand at the edge of water.');
   await say('sen', 'Would you like to hit a few?');
+  move('coach', { do: 'hold', racket: true, look: 'sen', turn: -0.9 });
   await tell(
     'She looks at the racket. She looks at her hand. The hand goes out by itself, and closes, and it is the right grip.',
     'coach',
@@ -337,7 +343,7 @@ const end = (pose, cam) =>
   open(
     'hall',
     {
-      coach: { x: 0.7, z: -9.6, turn: -1, do: pose, look: 'sen' },
+      coach: { x: 0.7, z: -9.6, turn: -1, do: pose, racket: true, look: 'sen' },
       sen: { x: -0.7, z: -9.5, turn: 1.1, do: 'worn', racket: true, look: 'coach' },
     },
     LATE,
@@ -428,7 +434,7 @@ async function brush(n) {
   } else if (n >= 19)
     (await say('coach', 'S...', 'coach'),
       await tell(
-        'It is only breath. It might have been a name, and it might have been the start of a sentence. She buttons up her coat.',
+        'It is only breath. It might have been a name, and it might have been the start of a sentence. She pulls her sleeves straight, first the left one, then the right one.',
         ['sen', 'coach'],
       ));
   else
@@ -645,8 +651,8 @@ async function steps6() {
   await say('hill', 'Come and eat with us. There are fish fingers. She would fall off her chair.', 'hill');
   const go = await pick(
     [
-      ['"I have two hundred left."', 'It is true.', 0],
-      ['"Save me one."', 'You hear yourself say it. You could go.', 1],
+      ['"I have two hundred left."', 'You stay in the hall, by yourself.', 0],
+      ['"Save me one."', 'You stay as well. But you say it as if you could come.', 1],
     ],
     ['sen', 'hill'],
   );
@@ -700,8 +706,8 @@ async function steps6() {
 // ================ Home
 async function dinner() {
   await put('street', { priya: ['door', 'hips', 'coat'], coat: ['step', 'hold', 'priya'] }, { night: true }, [
-    'coat',
     'priya',
+    'coat',
   ]);
   await tell('Priya opens the door. It is your door. She has a tea towel over her shoulder.');
   await say('priya', 'You are late. It has burned already.', 'priya');
@@ -712,8 +718,8 @@ async function dinner() {
       coat: atTable(-0.45, { look: 'dad' }),
       dad: atTable(0.45, { look: 'coat' }),
       priya: home()
-        ? { x: 159.35, z: -1.35, turn: 0.95, do: 'idle', look: 'mum' }
-        : { x: 161.35, z: -1.45, turn: -0.35, do: 'idle', look: 'dad' },
+        ? { x: 159.35, z: -1.35, turn: 0.95, do: 'idle', away: true, look: 'mum' }
+        : { x: 161.35, z: -1.45, turn: -0.35, do: 'idle', away: true, look: 'dad' },
       ...T,
     },
     { night: true },
@@ -762,12 +768,12 @@ async function steps() {
   const v = await pick(
     plays()
       ? [
-          ['"I should have said it to you first."', 'Not to the hall.', 1],
-          ['"I would say it again."', 'It is true as well.', 0],
+          ['"I should have said it to you first."', 'You told a whole hall about her knee, and not her.', 1],
+          ['"I would say it again."', 'It is true as well. It is not what you came for.', 0],
         ]
       : [
-          ['"I saw it slide."', 'She knows. That is not the point.', 1],
-          ['"You asked me to."', 'It is true as well.', 0],
+          ['"I saw your knee go, and I said that you were fine."', 'You have never said it to her.', 1],
+          ['"You asked me to lie."', 'It is true as well. It is not what you came for.', 0],
         ],
     ['sen', 'priya'],
   );
@@ -857,6 +863,7 @@ async function steps() {
       : 'I got all the way. I just did it sitting down. So now you.',
     'priya',
   );
+  clasp('priya');
   await tell('She holds out her hand. It is disgusting. So is yours.', ['sen', 'priya']);
   learn('stamina', 0.3);
   note(
@@ -921,7 +928,7 @@ async function evening() {
   await tell(
     'Midnight, behind the house. The washing line is still there. Dad has found the plastic racket. It is much too small for him, and he still has his work shoes on.',
   );
-  await tell('You miss three in a row. It is dark, and you are laughing.', ['coat', 'dad']);
+  await tell('You miss three in a row. It is dark, and you are laughing.', ['dad', 'coat']);
   if (home()) {
     await tell('Above you a window opens.', CAM.street.door);
     await say('mum', 'Elbow.', null);
@@ -969,11 +976,11 @@ export async function sunday() {
         coach: ['coach', 'lap', [-0.9, 1.2, -1.4]],
       },
       {},
-      ['coat', 'nurse'],
+      ['nurse', 'coat'],
     );
     await say(
       'nurse',
-      'She has slept since Friday night. She ate a little soup, and went on sleeping. The carpet has had two nights off.',
+      'She has slept since Friday night. She ate a little soup, and went on sleeping. The floor has had two nights off.',
       'nurse',
     );
     await say('coat', 'Is that good?', 'coat');
@@ -1097,6 +1104,15 @@ export async function sunday() {
     NATION(0.1),
   );
   await closer('mei', ['sen', 'mei']);
+  await put(
+    'hall',
+    {
+      dmitri: [[0.8, -9.9], 'idle', 'sen', { away: true }],
+      sen: [[-0.8, -9.6], 'worn', 'dmitri', { racket: true }],
+    },
+    { ...NATION(0.1), score: null, hold: { book: 'dmitri' } },
+    ['sen', 'dmitri'],
+  );
   await say(
     'dmitri',
     by({
@@ -1104,12 +1120,12 @@ export async function sunday() {
       perfect: 'So. In my whole life I have not seen anybody so ready.',
       home: 'So. You are not ready. You look well.',
     }),
-    null,
+    'dmitri',
   );
   if (f().free === 'perfect')
     await tell(
       'He closes his book. He does not look pleased. He looks like somebody who has polished something on a birthday.',
-      'sen',
+      'dmitri',
     );
   await missed();
   note(

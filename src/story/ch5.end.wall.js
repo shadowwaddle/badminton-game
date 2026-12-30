@@ -27,7 +27,7 @@ export async function wall() {
   const by = {
     row: ['coach', { x: -1.5, z: -10.3, turn: 1.9, do: 'behind', look: I }],
     walk: ['mum', { x: -1.2, z: -10.4, turn: 1.9, do: 'pockets', look: I }],
-    late: ['nico', { x: -1.2, z: -10.4, turn: 1.9, do: 'hold', look: I }],
+    late: ['nico', { x: -1.2, z: -10.4, turn: 1.9, do: 'hold', away: true, look: I }],
     lost: ['noor', { x: -1.2, z: -10.4, turn: 1.9, do: 'hips', look: I }],
   }[end];
   await rule4(); // the white patch
@@ -117,7 +117,7 @@ export async function wall() {
     );
   if (end === 'late')
     await tell(
-      'Nico puts the lid on the pot. He presses it down all the way round, with his thumb. On the bench behind him lies a gold medal, and neither of you takes it home.',
+      `Nico puts the lid on the pot. He presses it down all the way round, with his thumb. On the bench behind him lies a gold medal. ${w.truth['5even'] === 'now' ? 'Somebody at the home has found it under a chair, and posted it.' : 'It has been in your coat since that morning.'} Neither of you takes it home.`,
       'nico',
     );
   if (end === 'pen')
@@ -163,7 +163,7 @@ async function film() {
         ? 'There is a parcel on the desk. A film, and a card. "You said that I should go on filming. So I did. J."'
         : 'There is a parcel on the desk, without a letter. On the film it says, in handwriting that you would know anywhere: FOR SEN. NOT FINISHED.',
     );
-    await tell("Coach's old television takes a minute to get warm.", I);
+    await tell("Coach's old television takes a minute to get warm.", [-0.2, 1.45, 1.35, -0.6, 1.35, -0.5, 34]);
   }
   await tell(begins, null);
   await reel();
@@ -329,12 +329,12 @@ export async function nineall() {
     {
       dad: { x: 3.6, z: 1.6, turn: -1.5, do: 'hips', look: 'mum' },
       mum: { x: -0.2, z: 1.3, turn: 1.3, do: 'worn', racket: true, look: 'dad' },
-      nico: { x: 1, z: 3.4, turn: 2.2, do: 'worn', racket: true, look: 'dad' },
+      nico: { x: -1, z: 2.5, turn: 1.6, do: 'worn', racket: true, look: 'dad' },
       sen: { x: -0.7, z: -1.5, turn: 0.5, do: 'worn', racket: true, look: 'mum' },
       ...chair,
     },
     { score: null },
-    [-1.5, 1.1, 5.2, 1.4, 0.95, 1, 44],
+    [0.6, 1.3, 5.5, 2.2, 0.75, 1.5, 42],
   );
   await tell('Brown shoes. They stop exactly in front of the line. He does not step over it.');
   await say('dad', "Why are you still here? It is ten o'clock. The food is cold.", 'dad');

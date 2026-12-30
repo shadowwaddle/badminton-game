@@ -42,7 +42,7 @@ import {
   times,
 } from './year.js';
 import { evening } from './evening.js';
-import { king, points, LIST } from './ladder.js';
+import { king, points } from './ladder.js';
 const BOTH = [60, 1.4, 1.72, 60, 1.13, 0, 36],
   BUS = [110, 1.62, 2.35, 110, 1.05, -0.4, 44],
   KITCHEN = [159.95, 1.42, 2.55, 160.35, 1.17, -0.5, 42];
@@ -73,7 +73,7 @@ export async function monday() {
     {
       dana: { x: 0.8, z: -9.6, turn: -PI / 2 + 0.1, do: 'hold', racket: true, look: 'sen' },
       sen: { x: -0.8, z: -9.6, turn: PI / 2, do: 'hold', racket: true, look: 'dana' },
-      coach: { x: 2.6, z: -11, turn: -0.9, do: 'behind', look: 'sen' },
+      coach: { x: 0.1, z: -7.3, turn: PI, do: 'behind', look: 'sen' },
     },
     {},
     ['sen', 'dana'],
@@ -171,11 +171,14 @@ export async function napkin() {
       coat: atTable(-0.45, { look: 'dad' }),
       mum: { x: 161.35, z: -1.45, turn: -0.35, do: 'idle', look: 'dad' },
     },
-    {},
+    { hold: { paper: [160.34, 0.79, 0.46, 0.25, -1.5], pen: 'dad' } },
     KITCHEN,
   );
   await say('dad', 'Saltmere! I drove a man there once. He cried the whole way. Lovely man.', 'dad');
-  await tell('He draws the road for you on a napkin. He cannot help it. He draws roads for people in shops.', KITCHEN);
+  await tell(
+    'He draws the road for you on a napkin. He cannot help it. He draws roads for people in shops.',
+    [160, 1.55, 2, 160.42, 1.16, -0.4, 42],
+  );
   await say('dad', 'There is a water tower. The big road goes right, so everybody goes right. You go left.', 'dad');
   await say('coat', 'What is on the right?');
   await say(
@@ -186,13 +189,24 @@ export async function napkin() {
   await say('mum', 'Of course she knows the way.', 'mum');
   await tell('She has said it a little too quickly, and to the sink.', KITCHEN);
   await say('dad', 'Take it anyway. Nobody has ever died of a napkin.', 'dad');
+  const near = [159.7, 1.42, 1.9, 159.35, 1.17, -0.6, 38];
+  await open(
+    'home',
+    {
+      dad: atTable(0.45, { look: 'coat' }),
+      coat: atTable(-0.45, { look: 'mum' }),
+      mum: { x: 158.85, z: -0.75, turn: 1.1, do: 'give', look: [159.5, 1.1, -0.4] },
+    },
+    { hold: { paper: [160.34, 0.79, 0.46, 0.25, -1.5] } },
+    near,
+  );
   if (!can('backhand')) {
     await tell(
       'You are holding your fork. Mum looks at your hand for a while. Then she takes hold of your thumb with two fingers, and moves it by one centimetre.',
-      'coat',
+      near,
     );
     await say('mum', 'Flat. Not round it. Flat, along the wide side.', 'mum');
-    await say('coat', 'It is a fork.');
+    await say('coat', 'It is a fork.', near);
     await say('mum', 'It is the same with forks.', 'mum');
     taught('backhand', 'mum', 0.25, { way: 'high' });
     clue('mum', 'She moved your thumb on a fork, by one centimetre. The next day your backhand worked.');
@@ -203,14 +217,14 @@ export async function napkin() {
   } else {
     await tell(
       'Mum sees the new blister. It is on the side of your thumb. There is only one shot that puts one there.',
-      'coat',
+      near,
     );
     await say('mum', 'On the thumb. Good.', 'mum');
-    await say('coat', 'Why is that good?');
+    await say('coat', 'Why is that good?', near);
     await say('mum', 'Good that it is not worse.', 'mum');
     clue('mum', 'She saw a blister on your thumb and said "good".');
   }
-  await tell('You put the napkin in your pocket.', 'coat');
+  await tell('You put the napkin in your pocket.', near);
 }
 
 // ---- Friday: the water tower
@@ -221,7 +235,7 @@ const van = (more = {}) =>
       coach: inCar('coach', 0.38, { do: 'wheel', look: [60.2, 1.3, 6] }),
       coat: inCar('coat', -0.38, { do: 'lap', racket: true, look: 'coach' }),
     },
-    more,
+    { place: 'On the bus', ...more },
     BOTH,
   );
 export async function friday() {
@@ -264,7 +278,11 @@ export async function friday() {
     [
       ['"Coach. It was left."', 'Now. Everybody will hear it.', 'loud'],
       ['"Can we stop? I feel sick."', 'A lie. Then you can show her where nobody sees.', 'quiet'],
-      ['(Say nothing.)', 'She has driven this road for thirty years. Maybe she knows.', 'wait'],
+      [
+        '(Say nothing.)',
+        'She has driven this road for thirty years. If she is wrong, all of you will be late.',
+        'wait',
+      ],
     ],
     BOTH,
   );
@@ -337,11 +355,22 @@ async function old() {
   );
   await say('coach', 'They have taken the chairs away.', 'coach');
   await tell('It is not a complaint. She says it as if it had happened since this morning.', ['coat', 'coach']);
+  const frame = [-3.5, 1.5, -9.2, -5.05, 0.95, -12, 36];
+  await open(
+    'hall',
+    {
+      coat: { x: -4.95, z: -11.7, turn: -2.7, do: 'kneel', look: [-5.2, 0.7, -12.3] },
+      coach: { x: -1.6, z: -10.6, turn: -1.4, do: 'behind', look: 'coat' },
+    },
+    { night: true, bare: true, lamp: { x: -4.8, z: -11, r: 7, dark: 0.45, from: [0.8, 0.5, 0.6], at: -10 } },
+    frame,
+  );
   await tell(
-    'On the door frame people have cut their letters into the wood, year after year. Low down there are two that somebody has put a ring around. An L and an M.',
-    'coat',
+    'On the frame of the door people have cut their letters into the wood, year after year. Low down there are two that somebody has put a ring around. An L and an M.',
+    frame,
   );
   clue('letters', 'In the old hall at Saltmere, with a ring around them. An L, and an M like the one on your racket.');
+  move('coat', { do: 'idle', turn: 1.2, look: 'coach' });
   await say('coach', 'The road was closed. That is what we tell them.', 'coach');
   await tell("You are forty minutes late. Saltmere have been given the first match. It was Femi's. He had not slept.", [
     'coat',
@@ -360,9 +389,9 @@ async function tie(n, seat) {
     {
       salt: { x: 1, z: -9.4, turn: -PI / 2, do: 'hold', racket: true, look: 'sen' },
       sen: { x: -0.9, z: -9.5, turn: PI / 2, do: 'hold', racket: true, look: 'salt' },
-      dana: { x: -2.6, z: -10.8, turn: 1.1, do: 'study', look: 'salt' },
+      dana: { x: 0.1, z: -7.4, turn: PI, do: 'study', look: 'salt' },
     },
-    { crowd: 0.5, bare: true, kind: 'academy' },
+    { crowd: 0.5, bare: true, kind: 'academy', hold: { book: 'dana' } },
     ['sen', 'salt'],
   );
   await say(
@@ -463,7 +492,7 @@ async function tie(n, seat) {
 async function back(r) {
   await ui.curtain(true);
   sound.engine(0.7);
-  await van({ night: true });
+  await van({ night: true, place: 'On the bus, at night' });
   ahead('drive');
   await tell('Everybody in the back is asleep. Only the engine is talking.');
   await tell('The water tower comes up in the headlights. She slows down. She does not look at you.', BOTH);

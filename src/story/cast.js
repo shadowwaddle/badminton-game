@@ -200,6 +200,7 @@ const CAST = {
     ),
   }),
   3: () => ({
+    elias: { ...CAST[2]().elias, number: '2' },
     sen: sen({ height: 'medium', jaw: 'diamond', trim: RED, frame2: RED, number: 14 }),
     coat: coat({ height: 'medium', jaw: 'diamond' }, 0x2b3145),
     robe: coat({ height: 'medium' }, RED),
@@ -581,7 +582,7 @@ const CAST = {
       fringe: 'up',
       top: 'polo',
       trim: 0x7e1f3c,
-      number: 9,
+      number: 4,
     }),
     priya: change('priya', {
       height: 'medium',

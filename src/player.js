@@ -63,7 +63,7 @@ const MARKS = {
   },
 };
 const strings = new Map(); // by colour and mark
-function racket(k, paint) {
+export function racket(k, paint) {
   const m = new THREE.Mesh(solid(racketShape(k)), paint);
   m.castShadow = true;
   const colour = k.strings ?? 0xf3eee0,
