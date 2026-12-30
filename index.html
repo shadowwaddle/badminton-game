@@ -7,35 +7,44 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Feather" />
-    <meta name="theme-color" content="#1b1620" />
+    <meta name="theme-color" content="#0a0f1b" />
     <title>Feather</title>
     <!-- The loading screen is written here in full, so that it is there before anything else has arrived. What it does is in src/loading.js -->
-    <style>@font-face{font-family:Boot;src:url(data:font/woff;base64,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)}html{background:#1b1620}#load{z-index:60;text-align:center;color:#fff3dc;touch-action:none;background:#1b1620;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:20px;font:400 22px/1.15 "Jersey 10",Boot,sans-serif;display:flex;position:fixed;inset:0}#load.gone{opacity:0;pointer-events:none;transition:opacity .22s}#load h1{margin:0;font:400 clamp(64px,21vh,120px)/.85 Boot,sans-serif}#load p{color:#c9b9a4;min-height:1.15em;margin:0}#loadRally{border-bottom:3px solid #2f7d67;width:220px;height:74px;position:relative}#loadRally:before{content:"";background:#fff3dc;width:4px;height:30px;position:absolute;bottom:0;left:108px}#loadRally i,#loadRally b{display:block;position:absolute;bottom:6px;left:0}#loadRally i{animation:1.5s linear infinite loadX}#loadRally b{animation:.75s infinite loadY}#loadRally svg{width:22px;height:22px;animation:1.5s linear infinite loadTurn;display:block}@keyframes loadX{50%{transform:translate(198px)}}@keyframes loadY{0%,to{animation-timing-function:cubic-bezier(.2,.6,.4,1);transform:none}50%{animation-timing-function:cubic-bezier(.6,0,.8,.4);transform:translateY(-46px)}}@keyframes loadTurn{0%{transform:rotate(-140deg)}49.9%{transform:rotate(-40deg)}50%{transform:rotate(140deg)}to{transform:rotate(40deg)}}#loadTrack{background:#3a2f3b;width:220px;height:8px}#loadBar{transform-origin:0 0;background:#ffc94d;width:100%;height:100%;transition:transform .3s ease-out;transform:scaleX(.04)}#load.boot #loadBar.away{transition:transform 7s cubic-bezier(.1,.7,.3,1);transform:scaleX(.55)}#loadVs{align-items:center;gap:22px;font-size:clamp(40px,13vh,76px);line-height:.9;display:none}#loadVs span{background:#3a2f3b;padding:6px 16px 8px;box-shadow:inset 0 -5px #2f7d67}#loadVs span:last-child{box-shadow:inset 0 -5px #d8433f}#loadVs em{color:#ffc94d;font-size:.6em;font-style:normal}#load.match #loadVs{display:flex}#loadTitle{font-size:clamp(40px,13vh,76px);line-height:.9}#loadLine{color:#ffc94d!important}#load:not(.page) #loadTitle,#load:not(.boot) h1,#load:not(.boot) #loadTrack,#load.quick p,#loadAgain,#load.lost #loadRally,#load.lost #loadTrack{display:none}#load.lost #loadAgain{color:#fff3dc;font:inherit;background:#d8433f;border:0;padding:10px 26px 12px;font-size:28px;display:block}@media (prefers-reduced-motion:reduce){#loadRally *{animation:none!important}#loadRally i{bottom:40px;left:60px}}</style>
+    <style>@font-face{font-family:Boot;src:url(data:font/woff2;base64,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)}html{background:#0a0f1b}#load{z-index:60;text-align:center;color:#f3f7fa;touch-action:none;background:radial-gradient(90% 110% at 50% 40%,#1a2744,#0a0f1b);flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:20px;font:450 16px/1.35 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;display:flex;position:fixed;inset:0}#load.gone{opacity:0;pointer-events:none;transition:opacity .22s}#load h1{letter-spacing:-.035em;margin:0;font:350 clamp(64px,24vh,150px)/.95 Boot,Georgia,serif}#load p{color:#a9b8ca;min-height:1.35em;margin:0}#loadRally{border-bottom:1.5px solid #f3f7fa66;width:230px;height:78px;position:relative}#loadRally:before{content:"";background:#f3f7fab3;width:1.5px;height:30px;position:absolute;bottom:0;left:114px}#loadRally i,#loadRally b{display:block;position:absolute;bottom:7px;left:0}#loadRally i{animation:1.5s linear infinite loadX}#loadRally b{animation:.75s infinite loadY}#loadRally svg{width:24px;height:24px;animation:1.5s linear infinite loadTurn;display:block}@keyframes loadX{50%{transform:translate(206px)}}@keyframes loadY{0%,to{animation-timing-function:cubic-bezier(.2,.6,.4,1);transform:none}50%{animation-timing-function:cubic-bezier(.6,0,.8,.4);transform:translateY(-46px)}}@keyframes loadTurn{0%{transform:rotate(-140deg)}49.9%{transform:rotate(-40deg)}50%{transform:rotate(140deg)}to{transform:rotate(40deg)}}#loadTrack{background:#f3f7fa24;border-radius:2px;width:230px;height:4px;overflow:hidden}#loadBar{transform-origin:0 0;background:#f3f7fa;border-radius:2px;width:100%;height:100%;transition:transform .3s ease-out;transform:scaleX(.04)}#load.boot #loadBar.away{transition:transform 7s cubic-bezier(.1,.7,.3,1);transform:scaleX(.55)}#loadVs,#loadTitle{letter-spacing:-.025em;font:380 clamp(40px,15vh,92px)/1 Shippori Mincho B1,Georgia,serif}#loadVs{grid-template-columns:1fr auto 1fr;align-items:baseline;gap:0 .45em;width:100%;display:none}#loadVs span{text-overflow:ellipsis;white-space:nowrap;text-align:right;padding:.04em 0 .12em;overflow:hidden}#loadVs span:last-child{text-align:left;color:#e0525c}#loadVs em{letter-spacing:0;color:#a9b8ca;font-size:.42em;font-style:normal}#load.match #loadVs{display:grid}#loadLine{color:#a9cfe8!important}#load:not(.page) #loadTitle,#load:not(.boot) h1,#load:not(.boot) #loadTrack,#load.quick p,#loadAgain,#load.lost #loadRally,#load.lost #loadTrack{display:none}#load.lost #loadAgain{color:#0c1322;background:#f3f7fa;border:0;border-radius:4px;min-height:48px;padding:10px 28px 12px;font:600 20px/1.1 Boot,Georgia,serif;display:block}@media (prefers-reduced-motion:reduce){#loadRally *{animation:none!important}#loadRally i{bottom:40px;left:60px}}</style>
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2h10l-3 8H6z' fill='%23fff8e8'/><circle cx='8' cy='12' r='3' fill='%23e8604c'/></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 15.5 4.6 3.4Q12 .8 19.4 3.4Z' fill='%23f3f7fa'/><path d='M8.6 14.6h6.8l-.5 3.6a3 3 0 0 1-5.8 0Z' fill='%23e0525c'/></svg>"
     />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <script type="module" crossorigin src="./assets/index-CstfIMNn.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BLXQ4ufn.js">
-    <link rel="modulepreload" crossorigin href="./assets/maker-MXX1d_pr.js">
-    <link rel="stylesheet" crossorigin href="./assets/maker-BQBVqmdk.css">
-    <link rel="stylesheet" crossorigin href="./assets/index-DR2scSy7.css">
+    <script type="module" crossorigin src="./assets/index-H_DT--op.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/stage-6dsqwTeT.js">
+    <link rel="modulepreload" crossorigin href="./assets/character-D0xUeO6D.js">
+    <link rel="modulepreload" crossorigin href="./assets/maker-CCkNIuQs.js">
+    <link rel="stylesheet" crossorigin href="./assets/maker-d9Q-TWG1.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-DDSqOiXY.css">
   </head>
   <body>
     <div id="load" class="boot" role="status">
-      <h1>FEATHER</h1>
-      <div id="loadVs"><span id="loadYou"></span><em>VS</em><span id="loadThem"></span></div>
+      <h1>Feather</h1>
+      <div id="loadVs"><span id="loadYou"></span><em>against</em><span id="loadThem"></span></div>
       <div id="loadTitle"></div>
       <p id="loadLine"></p>
       <div id="loadRally">
         <i
           ><b
-            ><svg viewBox="0 0 16 16" shape-rendering="crispEdges">
-              <path d="M2 1h12v3h-1v3h-2v3H5V7H3V4H2z" fill="#fff3dc" />
-              <path d="M5 1h1v8H5zM10 1h1v8h-1zM3 4h10v1H3z" fill="#c9b9a4" />
-              <path d="M5 10h6v4h-1v1H6v-1H5z" fill="#d8433f" /></svg></b
+            ><svg viewBox="0 0 24 24">
+              <path
+                d="M12 16 4.2 3.2Q5.6 1.6 7.3 2.4 8.7.9 10.3 1.7 12 .5 13.7 1.7 15.3.9 16.7 2.4 18.4 1.6 19.8 3.2Z"
+                fill="#f3f7fa"
+              />
+              <path
+                d="m9.6 14.4-2.3-12M14.4 14.4l2.3-12M12 15V1.6M6.4 7.2Q12 9 17.6 7.2"
+                fill="none"
+                stroke="#7f90a8"
+                stroke-width=".9"
+              />
+              <path d="M8.5 14.3h7l-.5 4a3.05 3.05 0 0 1-6 0Z" fill="#e0525c" /></svg></b
         ></i>
       </div>
       <div id="loadTrack"><div id="loadBar"></div></div>
@@ -80,14 +89,16 @@
     <div id="burst"></div>
     <div id="hud" hidden>
       <div id="pads"></div>
-      <button id="pause" aria-label="Pause">II</button>
+      <button id="pause" aria-label="Pause"></button>
       <div id="choices" hidden>
-        <button id="again">Carry on</button><button id="quit">Menu</button
+        <button id="again" class="main">Carry on</button><button id="quit">Menu</button
         ><button id="clipBest" data-clip hidden>Clip the best rally</button>
       </div>
       <div id="score">
-        <div class="row"><b id="serve0"></b><span id="name0">You</span><em id="g0"></em><strong id="s0">0</strong></div>
-        <div class="row"><b id="serve1"></b><span id="name1"></span><em id="g1"></em><strong id="s1">0</strong></div>
+        <div class="side">
+          <b id="serve0"></b><span id="name0">You</span><em id="g0"></em><strong id="s0">0</strong>
+        </div>
+        <div class="side"><b id="serve1"></b><span id="name1"></span><em id="g1"></em><strong id="s1">0</strong></div>
         <div id="foeStamina"><i></i></div>
       </div>
       <div id="legs">
@@ -108,27 +119,29 @@
     </div>
     <div id="menu">
       <section id="home">
-        <h1>FEATHER</h1>
+        <h1>Feather</h1>
         <nav>
-          <button id="versusBtn">Exhibition<small>Against the computer</small></button>
-          <button id="friendBtn">Play a friend<small>One on one, with a code</small></button>
-          <button id="settingsOpen">Settings<small>Sound, tips, backup, reset</small></button>
+          <button id="versusBtn" class="main"><span>Exhibition</span><small>Against the computer</small></button>
+          <button id="careerBtn"><span>Career</span><small>A whole life in badminton</small></button>
+          <button id="friendBtn"><span>Play a friend</span><small>One on one, with a code</small></button>
         </nav>
-        <div class="more">
-          <button id="careerBtn">Career</button>
+        <div class="acts">
           <button id="meBtn">My player</button>
+          <button id="settingsOpen">Settings</button>
           <button id="labBtn" hidden>Editor</button>
         </div>
       </section>
       <section id="versus" hidden>
         <h1>Exhibition</h1>
-        <h2>Opponent</h2>
-        <div class="opts" id="level" role="group" aria-label="Opponent"></div>
-        <h2>Game length</h2>
-        <div class="opts" id="points" role="group" aria-label="Game length">
+        <h3>Opponent</h3>
+        <div class="seg" id="level" role="group" aria-label="Opponent"></div>
+        <h3>Game length</h3>
+        <div class="seg" id="points" role="group" aria-label="Game length">
           <button data-v="11">To 11</button><button data-v="21">To 21</button>
         </div>
-        <div class="more"><button id="versusBack">Back</button><button id="play">Play</button></div>
+        <div class="acts">
+          <button id="versusBack" class="back">Back</button><button id="play" class="main">Play</button>
+        </div>
       </section>
     </div>
     <div id="tips" hidden>
