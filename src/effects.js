@@ -80,7 +80,11 @@ export function handle(e, { rival, demo }) {
     else sfx.crowd('error', joy, e.winner === 0);
     say(
       e.clean ? (e.winner === 0 ? 'Your point' : `${rival}'s point`) : e.why,
-      e.clean ? `${e.why}, ${e.shots} shots` : e.winner === 0 ? 'Your point' : `${rival}'s point`,
+      e.clean
+        ? `${e.why}, ${e.shots} ${e.shots === 1 ? 'shot' : 'shots'}`
+        : e.winner === 0
+          ? 'Your point'
+          : `${rival}'s point`,
       1.6,
     );
     if (e.clean && (e.shots >= 9 || /smash|kill/i.test(e.why))) S.replayDue = S.game.now + 0.8;

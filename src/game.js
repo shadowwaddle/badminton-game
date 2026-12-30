@@ -69,7 +69,8 @@ const ROUND = 0.2,
 // backhand: getting a high one all the way back from there. Whoever has not learned that only has a drop.
 export const MOVES = ['jump', 'load', 'round', 'backhand', 'hold', 'dive', 'rush'];
 const knows = (p, move) => !p.moves || p.moves.includes(move);
-// A move that is new is a weak one: { backhand: { k: 0 to 1, way: 'high' | 'punch' | 'cross' }, jump: { k } }. What is not in there is mastered.
+// A move that is new is a weak one: { backhand: { k: 0 to 1, way: 'high' | 'punch' | 'cross' }, jump: { k } }. What is not in there is mastered,
+// all but the spinning net shot (spin: { k }), which nobody has who was not taught it.
 const green = (p, move) => 1 - (p.knack[move]?.k ?? 1);
 const other = p => 1 - p;
 export const wentIn = (name, p) => /smash|drop/i.test(name) && p.z * p.side > DEEP;
@@ -950,7 +951,7 @@ export class Game {
       (1 - 0.28 * back) *
       (1 - 0.6 * rushed) *
       (1 - 0.5 * stretch * p.can.reachy) *
-      (p.diving && this.now < p.lungeUntil ? 0.62 : 1) *
+      (p.diving && this.now < p.lungeUntil ? 0.62 - 0.12 * green(p, 'dive') : 1) *
       (1 - 0.3 * held) *
       (1 - 0.3 * behind) *
       STROKES[stroke].control *
@@ -1035,10 +1036,18 @@ export class Game {
       z: -p.side * Math.max(0.5, z + gauss(this.rng) * wild * 0.7),
     };
     if (held) name = `Held ${name.toLowerCase()}`;
+    // Taken high and clean, a net shot can be brushed so that it tumbles over the tape. Only for whoever has been taught it.
+    const spun = p.knack.spin && !held && /net shot$/i.test(name) && pt.y > 0.85 && q > 0.72;
+    if (spun) name = `Spinning ${name.toLowerCase()}`;
     this.jar(p, this.traj, this.now, q);
     this.launch(p, pt, to, style, q, name, margin + (1 - q) * 0.4, err, held);
+    if (spun) this.sting *= lerp(0.92, 0.78, p.knack.spin.k);
     if (held)
-      this.fool(this.players[other(p.index)], clamp((held - PERFECT) / (HOLD - PERFECT), 0, 1) * p.can.guile, turned);
+      this.fool(
+        this.players[other(p.index)],
+        clamp((held - PERFECT) / (HOLD - PERFECT), 0, 1) * p.can.guile * (1 - 0.45 * green(p, 'hold')),
+        turned,
+      );
   }
 
   // A hard smash that is only just kept out shakes the racket and pushes the body back. For show: it holds nobody up.

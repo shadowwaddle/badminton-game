@@ -708,12 +708,38 @@ function person() {
   return geo;
 }
 let body = null;
-const SHIRTS = [
+export const SHIRTS = [
   0x4e8690, 0x23475a, 0xb7a585, 0xc06a50, 0x6f8f99, 0x2b3038, 0xd8d8cc, 0x5c7f74, 0x8c9fb4, 0x3d5f7a, 0xcdb27c,
   0x7a5560,
 ];
-export function buildCrowd(scene) {
+// all: [x, y, z, which way, standing (0 or 1), shirt] for each of them. light: uniforms of their own, for people who do not sit in this hall
+export function seated(scene, all, light = {}) {
   body ??= person();
+  const g = new THREE.InstancedBufferGeometry();
+  for (const k in body.attributes) g.setAttribute(k, body.attributes[k]);
+  g.setIndex(body.index);
+  const seat = new Float32Array(all.length * 4),
+    wear = new Uint8Array(all.length * 4),
+    pose = new Float32Array(all.length);
+  all.forEach(([x, y, z, ry, stand, kit], i) => {
+    seat.set([x, y, z, ry], i * 4);
+    wear.set([(kit >> 16) & 255, (kit >> 8) & 255, kit & 255, (rnd() * 255) | 0], i * 4);
+    pose[i] = stand;
+  });
+  g.setAttribute('seat', new THREE.InstancedBufferAttribute(seat, 4));
+  g.setAttribute('wear', new THREE.InstancedBufferAttribute(wear, 4, true));
+  g.setAttribute('pose', new THREE.InstancedBufferAttribute(pose, 1));
+  const joy = { value: 0 },
+    more = { uJoy: joy, uTall: HALL.uTall, ...light },
+    meshes = [false, true].map(ink => {
+      const m = new THREE.Mesh(g, crowdPaint(ink, more));
+      m.frustumCulled = false;
+      scene.add(m);
+      return m;
+    });
+  return { g, joy, meshes };
+}
+export function buildCrowd(scene) {
   const fixed = [],
     seats = [],
     sit = (list, x, y, z, ry, stand = 0, kit) =>
@@ -740,29 +766,8 @@ export function buildCrowd(scene) {
       sit(fixed, x, 0, z, ry, 1); // knocking up next door
   // Whoever comes first sits anywhere, so a hall that is half empty is empty all over.
   const order = seats.map((s, i) => [(i * 0.61803) % 1, s]).sort((a, b) => a[0] - b[0]),
-    all = [...fixed, ...order.map(o => o[1])],
-    g = new THREE.InstancedBufferGeometry();
-  for (const k in body.attributes) g.setAttribute(k, body.attributes[k]);
-  g.setIndex(body.index);
-  const seat = new Float32Array(all.length * 4),
-    wear = new Uint8Array(all.length * 4),
-    pose = new Float32Array(all.length);
-  all.forEach(([x, y, z, ry, stand, kit], i) => {
-    seat.set([x, y, z, ry], i * 4);
-    wear.set([(kit >> 16) & 255, (kit >> 8) & 255, kit & 255, (rnd() * 255) | 0], i * 4);
-    pose[i] = stand;
-  });
-  g.setAttribute('seat', new THREE.InstancedBufferAttribute(seat, 4));
-  g.setAttribute('wear', new THREE.InstancedBufferAttribute(wear, 4, true));
-  g.setAttribute('pose', new THREE.InstancedBufferAttribute(pose, 1));
-  const joy = { value: 0 },
-    more = { uJoy: joy, uTall: HALL.uTall },
-    meshes = [false, true].map(ink => {
-      const m = new THREE.Mesh(g, crowdPaint(ink, more));
-      m.frustumCulled = false;
-      scene.add(m);
-      return m;
-    });
+    all = [...fixed, ...order.map(o => o[1])];
+  const { g, joy, meshes } = seated(scene, all);
   // Fill only this share of the seats. Officials and players next door always stay; below 0 there is nobody at all.
   const fill = share =>
     (g.instanceCount = share < 0 ? 0 : fixed.length + Math.round(seats.length * Math.min(1, share)));

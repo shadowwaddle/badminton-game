@@ -23,7 +23,7 @@ const arm = (h, e, f, t) => ({ h, e, f, t }),
   POCKET = arm([0.185, -0.485, 0.05], [0.75, 0, -1], [-0.3, -1, 0.3], [-0.5, 0.2, 1]),
   HIP = arm([0.165, -0.31, 0.05], [1, -0.1, -0.75], [-0.75, -0.5, 0.55], [-0.2, 0.75, -0.5]),
   // hang: 1 is a head that hangs down until they speak. lean: how far the back leans forward, in radians. sink: how much lower the hips are. back: how far behind the feet. nod: how much the head hangs
-  P = (left, right, more) => ({ left, right, racket: [0.1, -0.66, 0.75], lean: 0.03, sink: 0.012, back: 0, nod: 0, hang: 0, breath: 1, free: 1, ...more }); // prettier-ignore
+  P = (left, right, more) => ({ left, right, racket: [0.1, -0.66, 0.75], lean: 0.03, sink: 0.012, back: 0, nod: 0, hang: 0, breath: 1, free: 1, kneel: 0, ...more }); // prettier-ignore
 export const POSES = {
   idle: P(HANG, HANG),
   pockets: P(POCKET, POCKET, { lean: 0.0, nod: 0.03 }),
@@ -96,8 +96,43 @@ export const POSES = {
     arm([0.145, 0.09, 0.468], [0.35, -1, 0], [-0.05, 0.75, 0.6], [-1, 0.3, 0]),
     arm([0.4, -0.02, 0.36], [0.3, -1, -0.3], [0.8, -0.35, 0.5], [-0.3, 0.6, 0.6]),
   ),
+  // on the floor, holding on to somebody who stands
+  kneel: P(
+    arm([0.12, 0.05, 0.4], [0.6, -1, -0.2], [-0.15, 0.55, 0.9], [-0.6, 0.6, 0]),
+    arm([0.13, 0.02, 0.41], [0.6, -1, -0.2], [-0.15, 0.55, 0.9], [-0.6, 0.6, 0]),
+    { kneel: 1, lean: 0.1, free: 0, breath: 1.6 },
+  ),
+  phone: P(HANG, arm([0.125, 0.165, 0.035], [0.45, -1, 0.3], [-0.15, 1, -0.45], [-0.5, 0.1, 1]), { nod: 0.08 }),
+  hug: P(
+    arm([0.05, -0.06, 0.34], [1, -0.55, 0], [-0.9, 0.15, 0.3], [0.1, 1, 0]),
+    arm([0.05, -0.16, 0.34], [1, -0.55, 0], [-0.9, 0.15, 0.3], [0.1, 1, 0]),
+    { lean: 0.1 },
+  ),
+  face: P(
+    arm([0.06, 0.2, 0.2], [0.55, -1, 0.35], [-0.2, 1, 0.05], [-1, -0.1, -0.4]),
+    arm([0.06, 0.2, 0.2], [0.55, -1, 0.35], [-0.2, 1, 0.05], [-1, -0.1, -0.4]),
+    { lean: 0.12, nod: 0.3, breath: 2 },
+  ),
+  // elbows on the knees; hang is what the neck does
+  head: P(
+    arm([0.045, -0.33, 0.36], [0.8, -0.3, -0.6], [-0.45, -0.5, 0.8], [-0.4, 0.8, 0.4]),
+    arm([0.045, -0.3, 0.37], [0.8, -0.3, -0.6], [-0.45, -0.5, 0.8], [-0.4, 0.8, 0.4]),
+    { lean: 0.56, hang: 0.8, breath: 1.3 },
+  ),
+  sleep: P(
+    arm([0.075, -0.32, 0.24], [0.5, -0.4, -1], [-0.8, -0.2, 0.6], [-0.2, 0.9, 0.3]),
+    arm([0.075, -0.33, 0.25], [0.5, -0.4, -1], [-0.8, -0.2, 0.6], [-0.2, 0.9, 0.3]),
+    { racket: [-0.85, 0.5, 0.3], lean: 0.02, nod: 0.3, hang: 0.55, breath: 0.7 },
+  ),
+  // a sleeve over the eyes
+  wipe: P(arm([0.02, 0.23, 0.215], [-1, -0.25, 0.3], [1, 0.15, -0.1], [0, 1, 0.2]), HANG, { nod: 0.22, lean: 0.06 }),
+  pray: P(
+    arm([0.018, 0.12, 0.2], [0.75, -1, 0.1], [-0.12, 1, 0.12], [0, 0.1, -1]),
+    arm([0.018, 0.12, 0.2], [0.75, -1, 0.1], [-0.12, 1, 0.12], [0, 0.1, -1]),
+    { nod: 0.16, lean: 0.05 },
+  ),
 };
-const NUMBERS = ['lean', 'sink', 'back', 'nod', 'hang', 'breath', 'free'],
+const NUMBERS = ['lean', 'sink', 'back', 'nod', 'hang', 'breath', 'free', 'kneel'],
   SIDES = ['left', 'right'],
   copy = p => ({ racket: [...p.racket], ...Object.fromEntries(NUMBERS.map(n => [n, p[n]])), ...Object.fromEntries(SIDES.map(s => [s, Object.fromEntries('heft'.split('').map(k => [k, [...p[s][k]]]))])) }), // prettier-ignore
   toward = (now, to, k) => {
@@ -125,7 +160,7 @@ export class Stand {
       fwd = V(Math.sin(turn), 0, Math.cos(turn)),
       right = UP.clone().cross(fwd).negate(),
       w = sit ? 0 : this.weight * n.free,
-      hip = V(x, y + (sit ? 0.6 : 1 - n.sink), z)
+      hip = V(x, y + (sit ? 0.6 : 1 - n.sink - 0.485 * n.kneel), z)
         .addScaledVector(right, w * (0.035 + 0.006 * Math.sin(t * 0.45 + this.seed)))
         .addScaledVector(fwd, sit ? -0.05 : -n.back),
       air = Math.sin(t * (1.1 + 0.55 * n.breath) + this.seed) * n.breath,
@@ -141,7 +176,7 @@ export class Stand {
             .clone()
             .lerp(UP, 0.5 - 0.32 * n.hang * (1 - 0.6 * this.lift))
             .normalize(),
-          0.3 - n.nod * 0.12,
+          0.3 - n.nod * 0.12 - (this.at.young ? 0.022 : 0), // a child's neck is shorter
         )
         .addScaledVector(fwd, 0.035 + n.nod * 0.35);
     return { fwd, right, hip, chest, head, su, w, air };
@@ -174,11 +209,17 @@ export class Stand {
       hipRight = b.right.clone().applyAxisAngle(UP, this.twist * 0.3 - w * 0.07),
       feet = [-1, 1].map(s => {
         const free = s * w < 0 ? Math.abs(w) : 0; // the leg that rests stands a little out and in front
-        return V(this.at.x, (this.at.y ?? 0) + 0.07, this.at.z)
+        return V(this.at.x, (this.at.y ?? 0) + 0.07 + 0.02 * n.kneel, this.at.z)
           .addScaledVector(b.right, s * (sit ? 0.12 : 0.085 + free * 0.045 + (n.free ? 0 : 0.03)))
-          .addScaledVector(b.fwd, sit ? 0.36 : free * 0.07 - 0.02);
+          .addScaledVector(b.fwd, sit ? 0.36 : free * 0.07 - 0.02 - 0.36 * n.kneel);
       }),
-      toes = [-1, 1].map(s => b.fwd.clone().applyAxisAngle(UP, -s * (sit ? 0.12 : s * w < 0 ? 0.42 : 0.16))),
+      toes = [-1, 1].map(s =>
+        b.fwd
+          .clone()
+          .applyAxisAngle(UP, -s * (sit ? 0.12 : s * w < 0 ? 0.42 : 0.16))
+          .addScaledVector(UP, -3 * n.kneel) // on their knees the toes point down
+          .normalize(),
+      ),
       hips = [-1, 1].map(s =>
         hip
           .clone()
@@ -188,7 +229,7 @@ export class Stand {
       knees = hips.map((h, i) => {
         const top = h.clone().addScaledVector(su, -LOW),
           ankle = feet[i].clone().addScaledVector(UP, 0.019);
-        return bend(top, ankle, LEG, LEG, toes[i].clone().addScaledVector(UP, sit ? 0.6 : 0))[0];
+        return bend(top, ankle, LEG, LEG, n.kneel > 0.3 ? b.fwd.clone().addScaledVector(UP, -0.7) : toes[i].clone().addScaledVector(UP, sit ? 0.6 : 0))[0]; // prettier-ignore
       }),
       shoulders = [-1, 1].map(s =>
         chest

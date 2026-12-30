@@ -159,6 +159,67 @@ export const PIECES = {
       ],
     ],
   },
+  // somebody is not coming back: one low string, and long silences
+  grief: {
+    beat: 1.6,
+    bars: [
+      [bass(0, 38, 0.12), [2, 'koto', D + 12, 0.1]],
+      [[1, 'koto', D + 8, 0.09]],
+      [bass(0, 34, 0.11), [2, 'long', D + 7, 0.07]],
+      [],
+      [bass(0, 31, 0.11), [1, 'koto', D + 5, 0.1], [3, 'koto', D + 1, 0.09]],
+      [bass(0, 38, 0.1), [2.5, 'bowl', D + 12, 0.03]],
+      [],
+    ],
+  },
+  // under the stands, before a big match: drums far away, and a string that will not settle
+  arena: {
+    beat: 0.72,
+    bars: [
+      [bass(0, 38, 0.13), [0, 'soft', 36, 0.42], [1.5, 'soft', 36, 0.2], [2, 'soft', 41, 0.3]],
+      [
+        [0, 'soft', 36, 0.36],
+        [2, 'mute', D + 12, 0.11],
+        [2.5, 'mute', D + 13, 0.12],
+        [3, 'mute', D + 12, 0.1],
+      ],
+      [
+        bass(0, 39, 0.13),
+        [0, 'soft', 36, 0.42],
+        [1.5, 'soft', 36, 0.2],
+        [2, 'soft', 41, 0.3],
+        [3, 'koto', D + 7, 0.12],
+      ],
+      [
+        [0, 'soft', 36, 0.36],
+        [1, 'mute', D + 8, 0.11],
+        [1.5, 'mute', D + 7, 0.1],
+        [3.5, 'block', 74, 0.05],
+      ],
+    ],
+  },
+  // the first light: the kinder scale, very slowly, and it goes up
+  dawn: {
+    beat: 1.25,
+    bars: [
+      [bass(0, 43, 0.08), [0, 'koto', 55, 0.13], [2, 'koto', 62, 0.12]],
+      [
+        [0, 'koto', 67, 0.13],
+        [2.5, 'koto', 69, 0.1],
+      ],
+      [bass(0, 40, 0.08), [1, 'long', 71, 0.07]],
+      [
+        [1, 'koto', 64, 0.11],
+        [2, 'koto', 67, 0.12],
+        [3, 'koto', 71, 0.11],
+      ],
+      [bass(0, 36, 0.08), [0, 'koto', 74, 0.12]],
+      [
+        [1.5, 'koto', 71, 0.1],
+        [3, 'bowl', 67, 0.03],
+      ],
+    ],
+  },
   // on the way home: long notes, and the road
   road: {
     beat: 1.4,

@@ -180,7 +180,7 @@ export function setVolumes(v) {
   if (!buses) return;
   master.gain.value = volumeGain(volumes.all);
   for (const k in LEVEL) {
-    const g = volumeGain(volumes[WHOSE[k] ?? k]);
+    const g = volumeGain(volumes[WHOSE[k] ?? k]) * (k === 'heart' ? 1 : left);
     // the blast is turned down after it has been driven, or a quieter one would only growl less
     buses[k].gain.value = LEVEL[k] * g;
     sends[k].gain.value = (k === 'crowd' ? 2 : 1) * g;
@@ -193,6 +193,12 @@ export function unlock() {
     warmUp();
   }
   if (ctx.state !== 'running') ctx.resume();
+}
+// Everything steps back but what belongs to a scene: k is what is left of the rest. 1 brings it back.
+let left = 1;
+export function dim(k = 1) {
+  left = k;
+  setVolumes(volumes);
 }
 // For sounds that belong to a scene: they go through the same volumes and the same hall as everything else.
 export const plug = kind => (ctx ? { ctx, out: buses[kind], hall: sends[kind], noise: noiseBuf } : null);

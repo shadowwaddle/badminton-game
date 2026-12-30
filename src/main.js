@@ -198,6 +198,7 @@ if (trying) {
   import(/* @vite-ignore */ '/private/' + 'try.js')
     .then(m => m.default({ $, S, Game, LEVELS, dress, dressed, hall, enter, cover, unlock, toMenu }))
     .catch(e => {
+      console.error(e.stack ?? e);
       const p = document.createElement('p');
       p.style.cssText = 'position:fixed;inset:0;z-index:99;margin:0;padding:15vh 12vw;background:#0a0f1b;color:#f3f7fa';
       p.textContent = `The try-out could not start: ${e.message}`;

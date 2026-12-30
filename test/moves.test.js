@@ -160,3 +160,25 @@ test('a backhand from the back corner is only for whoever is beaten to it: in ti
   assert.ok(way(1.8)?.late, 'caught at the net');
   assert.ok(!way(5)?.back, 'there already');
 });
+
+test('a net shot spins only for whoever was taught it, and it is harder to answer', () => {
+  const at = knack => {
+    const g = new Game({ level: LEVELS.Club, rng: () => 0.5, knacks: [knack, {}], cpu: [false, false] });
+    const p = g.players[0];
+    g.phase = 'rally';
+    g.launch(g.players[1], { x: 0, y: 1.4, z: -2 }, { x: 0.4, z: 1.2 }, { kind: 'loft', elev: 0.7 }, 1, 'Lift', 0.3, 0);
+    Object.assign(p, { x: 0, z: 1.9 });
+    g.press(p, 'drop');
+    for (let i = 0; i < 240 && g.hitter === 1; i++) {
+      const c = g.contact(p);
+      if (p.key && c && g.now >= c.t - 0.01) g.release(p);
+      g.step(1 / 120, {});
+    }
+    return g;
+  };
+  const plain = at({}),
+    spun = at({ spin: { k: 0.5 } });
+  assert.match(plain.last.name, /^(Backhand n|N)et shot$/);
+  assert.match(spun.last.name, /^Spinning/);
+  assert.ok(spun.sting < plain.sting);
+});
